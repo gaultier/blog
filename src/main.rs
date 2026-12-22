@@ -1205,7 +1205,7 @@ fn md_title_add(
     // code, a link, or emphasis. Flatten it to plain text for the slug
     // and the table of contents.
     let mut content = String::new();
-    md_text_append(node, &mut content)?;
+    md_text_append(node, false, &mut content)?;
     if content.is_empty() {
         bail!(
             "heading has no text content: position={:?}",
@@ -1527,18 +1527,6 @@ fn md_footnote_identifier(label: &str) -> String {
         .to_lowercase()
 }
 
-// The text an image is described by: its content, with the markup dropped.
-fn md_alt_text_append(image: NodeRef, out: &mut String) -> anyhow::Result<()> {
-    for (node, _enter) in MdWalk::new(image) {
-        match node.get()? {
-            Node::Text(x) | Node::InlineCode(x) => out.push_str(x),
-            Node::SoftBreak => out.push('\n'),
-            _ => {}
-        }
-    }
-    Ok(())
-}
-
 // A title, rendered to HTML, and to plain text for the places where markup is
 // not allowed: `<title>`, or an Atom feed entry title.
 struct MdTitle {
@@ -1556,7 +1544,7 @@ fn md_title_render(md_content: &str) -> anyhow::Result<MdTitle> {
             Some(p) => md_html_render(&mut html, &mut footnote_defs, p, true, &[])?,
             None => md_html_render(&mut html, &mut footnote_defs, root, false, &[])?,
         }
-        md_text_append(root, &mut text)
+        md_text_append(root, false, &mut text)
     })?;
 
     // Markup is dropped, never expanded: every byte of the text comes from a
@@ -1569,8 +1557,9 @@ fn md_title_render(md_content: &str) -> anyhow::Result<MdTitle> {
     })
 }
 
-// Flatten `root` and what it holds to plain text.
-fn md_text_append(root: NodeRef, out: &mut String) -> anyhow::Result<()> {
+// Flatten `root` and what it holds to plain text, for `<title>` or a feed entry
+// title. For an image's `alt`, the strikethrough markers and code blocks go.
+fn md_text_append(root: NodeRef, alt: bool, out: &mut String) -> anyhow::Result<()> {
     let len_before = out.len();
 
     for (node, _enter) in MdWalk::new(root) {
@@ -1580,8 +1569,9 @@ fn md_text_append(root: NodeRef, out: &mut String) -> anyhow::Result<()> {
             // Keep the strikethrough markers, on enter and exit: the title
             // `Making my static blog generator ~11~ 33 times faster` turns into
             // the meaningless `... 11 33 times faster` without them.
-            Node::Delete => out.push('~'),
-            Node::InlineCode(value) | Node::Code { value, .. } => out.push_str(value),
+            Node::Delete if !alt => out.push('~'),
+            Node::InlineCode(value) => out.push_str(value),
+            Node::Code { value, .. } if !alt => out.push_str(value),
             _ => {}
         }
     }
@@ -1729,7 +1719,7 @@ fn md_html_render<'a>(
             Node::Image { url } => {
                 walk.skip_inside(node);
                 let mut alt = String::new();
-                md_alt_text_append(node, &mut alt)?;
+                md_text_append(node, true, &mut alt)?;
                 content.extend_from_slice(br#"<img src=""#);
                 text_sanitize_for_html_into(content, url, false);
                 content.extend_from_slice(br#"" alt=""#);
@@ -3462,6 +3452,13 @@ mod tests {
         );
         // Nor does an unescaped `&`.
         assert_eq!("Tom &amp; Jerry", title_of("Tom & Jerry"));
+    }
+
+    #[test]
+    fn image_alt_text_has_no_markup() {
+        // No strikethrough markers in `alt`, unlike in a title's text.
+        let html = render_md("![a ~b~ `c` *d*](/x.png)").unwrap();
+        assert!(html.contains(r#"alt="a b c d""#), "{}", html);
     }
 
     #[test]
