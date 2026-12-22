@@ -37,7 +37,8 @@ __attribute__((warn_unused_result)) static Error test_lint_md(const char *md) {
   MdDoc doc = {0};
   Error err = md_parse(bytes_from_cstr(md), test_scratch, &doc);
   assert(ErrKindNone == err.kind);
-  err = md_lint(doc.root, S("test.md"));
+  Titles titles = titles_make(test_scratch);
+  err = md_scan(doc.root, S("test.md"), true, &titles, test_scratch);
   md_close(&doc);
   return err;
 }
@@ -468,7 +469,7 @@ test_heading_lint_requires_headings_to_nest_one_level_at_a_time(void) {
 }
 
 static void test_toc_survives_headings_that_do_not_nest(void) {
-  // `md_lint` rejects these; the renderer still must not misnest.
+  // `md_scan` rejects these; the renderer still must not misnest.
   Title deep_first[] = {test_title("Deep first", 2, 0),
                         test_title("Shallow after", 1, 10)};
   test_assert_tags_balanced(test_render_toc(deep_first, 2));
@@ -891,7 +892,7 @@ static void test_anchors_are_deduplicated_on_the_slug(void) {
          md_parse(S("# Foo!\n\n# Foo?\n\n# Foo!\n"), test_scratch, &doc).kind);
   Titles titles = titles_make(test_scratch);
   assert(ErrKindNone ==
-         md_collect_titles(doc.root, &titles, test_scratch).kind);
+         md_scan(doc.root, S("test.md"), false, &titles, test_scratch).kind);
 
   assert(3 == titles.len);
   assert(bytes_eq_cstr(titles.data[0].slug, "foo"));

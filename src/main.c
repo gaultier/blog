@@ -1343,86 +1343,62 @@ md_alt_text_append(cmark_node *image, Sb *out) {
   return (Error){.kind = ErrKindNone};
 }
 
-// Collect the top level headings, with a unique slug each. The slugs are
-// counted per slug and not per text: `Foo!` and `Foo?` slug alike.
+// Add the title of `heading`, with a unique slug. The slugs are counted per
+// slug and not per text: `Foo!` and `Foo?` slug alike.
 __attribute__((warn_unused_result)) static Error
-md_collect_titles(cmark_node *root, Titles *titles, Arena *arena) {
-  assert(root);
+md_title_add(cmark_node *node, Titles *titles, Arena *arena) {
+  assert(MdKindHeading == md_kind(node));
   assert(titles);
   assert(arena);
+  const usize len_before = titles->len;
 
-  MdWalk walk = md_walk_make(root);
-  cmark_node *node = NULL;
-  bool enter = false;
-  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
-    if (!md_walk_next(&walk, &node, &enter)) {
-      break;
-    }
-    if (!enter) {
-      continue;
-    }
-    const MdKind kind = md_kind(node);
-    if (MdKindUnsupported == kind) {
-      return md_unsupported(node);
-    }
-    // Headings are found at the top, or in paragraphs.
-    if (MdKindRoot == kind || MdKindParagraph == kind) {
-      continue;
-    }
-    md_walk_skip(&walk, node);
-    if (MdKindHeading != kind) {
-      continue;
-    }
+  const i32 level = cmark_node_get_heading_level(node);
+  assert(level >= 1);
+  assert(level <= 6);
 
-    const i32 level = cmark_node_get_heading_level(node);
-    assert(level >= 1);
-    assert(level <= 6);
-
-    // A heading can hold inline code, a link, or emphasis.
-    Sb content = sb_make(arena, 64);
-    const Error err = md_text_append(node, &content);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-    if (0 == content.len) {
-      return blog_error("heading has no text content: position=%d:%d",
-                        md_line(node), md_column(node));
-    }
-
-    const Bytes base_slug = html_slug(sb_bytes(&content), arena);
-    usize counter = 0;
-    for (usize i = 0; i < titles->len; i++) {
-      counter += bytes_eq(titles->data[i].base_slug, base_slug);
-    }
-    Bytes slug = base_slug;
-    if (counter > 0) {
-      Sb sb = sb_make(arena, base_slug.len + 24);
-      sb_append(&sb, base_slug);
-      sb_append_byte(&sb, '-');
-      sb_append_usize(&sb, counter);
-      slug = sb_bytes(&sb);
-    }
-    // The reading end of `html_slug`'s guarantees.
-    assert(0 == slug.len || '-' != slug.data[0]);
-    assert(0 == slug.len || '-' != slug.data[slug.len - 1]);
-    assert(!bytes_find(slug, S("--"), FindOptionsIndexAtNeedleStart).found);
-
-    if (titles->len >= MD_TITLES_MAX) {
-      return blog_error("too many headings: position=%d:%d", md_line(node),
-                        md_column(node));
-    }
-    titles->data[titles->len] = (Title){
-        .text = sb_bytes(&content),
-        .depth = (u8)level,
-        .start_md_line = md_line(node),
-        .slug = slug,
-        .base_slug = base_slug,
-    };
-    titles->len += 1;
+  // A heading can hold inline code, a link, or emphasis.
+  Sb content = sb_make(arena, 64);
+  const Error err = md_text_append(node, &content);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  if (0 == content.len) {
+    return blog_error("heading has no text content: position=%d:%d",
+                      md_line(node), md_column(node));
   }
 
-  assert(walk.done);
-  assert(titles->len <= MD_TITLES_MAX);
+  const Bytes base_slug = html_slug(sb_bytes(&content), arena);
+  usize counter = 0;
+  for (usize i = 0; i < titles->len; i++) {
+    counter += bytes_eq(titles->data[i].base_slug, base_slug);
+  }
+  Bytes slug = base_slug;
+  if (counter > 0) {
+    Sb sb = sb_make(arena, base_slug.len + 24);
+    sb_append(&sb, base_slug);
+    sb_append_byte(&sb, '-');
+    sb_append_usize(&sb, counter);
+    slug = sb_bytes(&sb);
+  }
+  // The reading end of `html_slug`'s guarantees.
+  assert(0 == slug.len || '-' != slug.data[0]);
+  assert(0 == slug.len || '-' != slug.data[slug.len - 1]);
+  assert(!bytes_find(slug, S("--"), FindOptionsIndexAtNeedleStart).found);
+
+  if (titles->len >= MD_TITLES_MAX) {
+    return blog_error("too many headings: position=%d:%d", md_line(node),
+                      md_column(node));
+  }
+  titles->data[titles->len] = (Title){
+      .text = sb_bytes(&content),
+      .depth = (u8)level,
+      .start_md_line = md_line(node),
+      .slug = slug,
+      .base_slug = base_slug,
+  };
+  titles->len += 1;
+
+  assert(titles->len == len_before + 1);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -1432,13 +1408,17 @@ __attribute__((warn_unused_result)) static Titles titles_make(Arena *arena) {
   return (Titles){.data = data};
 }
 
-// Lint an article body. The `<h1>` comes from the `Title:` metadata, so the
-// body starts at `##`, and each heading goes at most one level deeper than the
+// One pass over a body: collect the top level headings into `titles`, and
+// lint if `lint`. The `<h1>` comes from the `Title:` metadata, so the body
+// starts at `##`, and each heading goes at most one level deeper than the
 // previous one. Links, spelling and code block languages are checked too.
-__attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
-                                                         Bytes md_path) {
+__attribute__((warn_unused_result)) static Error
+md_scan(cmark_node *root, Bytes md_path, bool lint, Titles *titles,
+        Arena *arena) {
   assert(MdKindRoot == md_kind(root));
   assert(bytes_ends_with(md_path, S(".md")));
+  assert(titles);
+  assert(arena);
 
   // The `<h1>` from the metadata is what the body nests under.
   u8 previous_heading_depth = 1;
@@ -1470,7 +1450,7 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
       md_walk_skip(&walk, node);
       const Bytes url = md_url(node);
       // TODO: external links.
-      if (!bytes_starts_with(url, S("/"))) {
+      if (!lint || !bytes_starts_with(url, S("/"))) {
         break;
       }
       if (!bytes_starts_with(url, S("/blog/"))) {
@@ -1491,7 +1471,7 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
     }
 
     case MdKindText: {
-      const Bytes word = md_lint_spelling(md_literal(node));
+      const Bytes word = lint ? md_lint_spelling(md_literal(node)) : (Bytes){0};
       if (word.len > 0) {
         return blog_error("incorrect spelling `%.*s`: file=%.*s position=%d:%d",
                           BYTES_FMT(word), BYTES_FMT(md_path), md_line(node),
@@ -1501,6 +1481,9 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
     }
 
     case MdKindCode: {
+      if (!lint) {
+        break;
+      }
       const Bytes lang = md_code_lang(node);
       if (0 == lang.len) {
         return blog_error(
@@ -1515,6 +1498,17 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
     }
 
     case MdKindHeading: {
+      // Headings are titles at the top, or in paragraphs.
+      cmark_node *const parent = cmark_node_parent(node);
+      if (MdKindRoot == md_kind(parent) || MdKindParagraph == md_kind(parent)) {
+        const Error err = md_title_add(node, titles, arena);
+        if (ErrKindNone != err.kind) {
+          return err;
+        }
+      }
+      if (!lint) {
+        break;
+      }
       const i32 level = cmark_node_get_heading_level(node);
       if (level < 2) {
         return blog_error(
@@ -1557,6 +1551,7 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
   }
 
   assert(walk.done);
+  assert(titles->len <= MD_TITLES_MAX);
   assert(previous_heading_depth >= 1);
   assert(previous_heading_depth <= 6);
   return (Error){.kind = ErrKindNone};
@@ -2116,7 +2111,7 @@ md_html_append(Bytes md, Sb *sb, Arena *scratch) {
   }
 
   Titles titles = titles_make(scratch);
-  err = md_collect_titles(doc.root, &titles, scratch);
+  err = md_scan(doc.root, S("index.md"), false, &titles, scratch);
   if (ErrKindNone == err.kind) {
     FootnoteDefs defs = footnote_defs_make(scratch);
     MdRender r = {.sb = sb,
@@ -2641,12 +2636,8 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   if (ErrKindNone != err.kind) {
     return err;
   }
-  err = md_lint(doc.root, path);
-  Titles titles = {0};
-  if (ErrKindNone == err.kind) {
-    titles = titles_make(ctx->scratch);
-    err = md_collect_titles(doc.root, &titles, ctx->scratch);
-  }
+  Titles titles = titles_make(ctx->scratch);
+  err = md_scan(doc.root, path, true, &titles, ctx->scratch);
   if (ErrKindNone == err.kind) {
     md_render_toc(&sb, &titles);
     FootnoteDefs defs = footnote_defs_make(ctx->scratch);
