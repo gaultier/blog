@@ -736,11 +736,22 @@ static void test_metadata_is_parsed_and_trimmed(void) {
 }
 
 static void test_image_url_and_alt_are_escaped(void) {
+  // A real image, with a `&` in its name.
+  const u8 png[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13,
+                    'I',  'H', 'D', 'R', 0,    0,    0,    1,    0, 0, 0, 1};
+  const char tmp[] = "test-a&b.tmp.png";
+  const int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  assert(fd >= 0);
+  assert((ssize_t)sizeof(png) == write(fd, png, sizeof(png)));
+  assert(0 == close(fd));
+  Bytes html = {0};
   // No markup in `alt`, not even the strikethrough markers.
-  const Bytes html =
-      test_render_md_ok("![a \"quoted\" ~b~ `c` *d*](/img/a&b.png)\n");
+  const Error err = test_render_md(
+      "![a \"quoted\" ~b~ `c` *d*](/blog/test-a&b.tmp.png)\n", &html);
+  assert(0 == unlink(tmp));
+  assert(ErrKindNone == err.kind);
   assert(test_contains(html, "alt=\"a &quot;quoted&quot; b c d\""));
-  assert(test_contains(html, "src=\"/img/a&amp;b.png\""));
+  assert(test_contains(html, "src=\"/blog/test-a&amp;b.tmp.png\""));
 }
 
 static void test_tag_names_are_escaped(void) {
@@ -1322,12 +1333,14 @@ static void test_image_sizes_are_read_from_headers(void) {
   assert(test_contains(html, "alt=\"a\" width=\"640\" height=\"300\" "
                              "loading=\"lazy\""));
 
-  // A missing one of the blog is a broken link. Others are not read.
-  assert(ErrKindNone !=
-         test_render_md("![a](/blog/missing.png)\n", &html).kind);
-  assert(ErrKindNone != test_render_md("![a](missing.svg)\n", &html).kind);
-  html = test_render_md_ok("![a](https://example.com/a.png)\n");
-  assert(!test_contains(html, "width="));
+  // A missing one is a broken link, and one from elsewhere is refused.
+  static const char *const invalid[] = {
+      "![a](/blog/missing.png)\n", "![a](missing.svg)\n",
+      "![a](https://example.com/a.png)\n", "![a](/img/a.png)\n",
+      "![a](data:image/png;base64,AA)\n"};
+  for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
+    assert(ErrKindNone != test_render_md(invalid[i], &html).kind);
+  }
 }
 
 static void test_search_text_and_json(void) {

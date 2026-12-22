@@ -1741,7 +1741,7 @@ fn image_size_svg(data: &[u8]) -> Option<(u64, u64)> {
 }
 
 // The file of an image of the blog: a relative URL, or one under `/blog/`.
-// Others, with a scheme or elsewhere on the site, are served from elsewhere.
+// Not one with a scheme, nor elsewhere on the site.
 fn image_local_path(url: &str) -> Option<&str> {
     let path = url.strip_prefix("/blog/").unwrap_or(url);
     if path.is_empty() || path.contains(':') || path.starts_with('/') {
@@ -1862,17 +1862,22 @@ fn md_html_render<'a>(
                 content.extend_from_slice(br#"" alt=""#);
                 text_sanitize_for_html_into(content, &alt, false);
                 content.push(b'"');
-                // The size lets the page lay out before the image loads. One
-                // of the blog's own that cannot be read is a broken link.
-                if let Some(path) = image_local_path(url) {
-                    let (width, height) = image_size(path).ok_or_else(|| {
-                        anyhow!(
-                            "failed to read the size of the image `{}`, missing or not a PNG or SVG",
-                            url
-                        )
-                    })?;
-                    write!(content, r#" width="{}" height="{}""#, width, height)?;
-                }
+                // Every image is a file of the blog: one from elsewhere can
+                // change or go. The size lets the page lay out before the
+                // image loads.
+                let path = image_local_path(url).ok_or_else(|| {
+                    anyhow!(
+                        "image not in the blog, copy it next to the article: `{}`",
+                        url
+                    )
+                })?;
+                let (width, height) = image_size(path).ok_or_else(|| {
+                    anyhow!(
+                        "failed to read the size of the image `{}`, missing or not a PNG or SVG",
+                        url
+                    )
+                })?;
+                write!(content, r#" width="{}" height="{}""#, width, height)?;
                 content.extend_from_slice(br#" loading="lazy" decoding="async" />"#);
             }
             Node::Link { url } => {
@@ -4122,14 +4127,23 @@ mod tests {
 
     #[test]
     fn image_url_and_alt_are_escaped() {
+        // A real image, with a `&` in its name.
+        let tmp = "test-a&b-rs.tmp.png";
+        fs::write(tmp, b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x01\0\0\0\x01").unwrap();
         // No markup in `alt`, not even the strikethrough markers.
-        let html = render_md("![a \"quoted\" ~b~ `c` *d*](/img/a&b.png)\n").unwrap();
+        let html = render_md(&format!("![a \"quoted\" ~b~ `c` *d*](/blog/{})\n", tmp));
+        fs::remove_file(tmp).unwrap();
+        let html = html.unwrap();
         assert!(
             html.contains(r#"alt="a &quot;quoted&quot; b c d""#),
             "{}",
             html
         );
-        assert!(html.contains(r#"src="/img/a&amp;b.png""#), "{}", html);
+        assert!(
+            html.contains(r#"src="/blog/test-a&amp;b-rs.tmp.png""#),
+            "{}",
+            html
+        );
     }
 
     #[test]
@@ -4341,14 +4355,16 @@ mod tests {
                 .contains(r#"alt="a" width="640" height="300" loading="lazy""#)
         );
 
-        // A missing one of the blog is a broken link. Others are not read.
-        assert!(render_md("![a](/blog/missing.png)\n").is_err());
-        assert!(render_md("![a](missing.svg)\n").is_err());
-        assert!(
-            !render_md("![a](https://example.com/a.png)\n")
-                .unwrap()
-                .contains("width=")
-        );
+        // A missing one is a broken link, and one from elsewhere is refused.
+        for md in [
+            "![a](/blog/missing.png)\n",
+            "![a](missing.svg)\n",
+            "![a](https://example.com/a.png)\n",
+            "![a](/img/a.png)\n",
+            "![a](data:image/png;base64,AA)\n",
+        ] {
+            assert!(render_md(md).is_err(), "{}", md);
+        }
     }
 
     #[test]

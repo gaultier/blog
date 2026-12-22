@@ -1703,7 +1703,7 @@ __attribute__((warn_unused_result)) static bool image_size_svg(Bytes data,
 }
 
 // The file of an image of the blog: a relative URL, or one under `/blog/`.
-// Others, with a scheme or elsewhere on the site, are served from elsewhere.
+// Not one with a scheme, nor elsewhere on the site.
 __attribute__((warn_unused_result)) static bool image_local_path(Bytes url,
                                                                  Bytes *dst) {
   assert(dst);
@@ -1899,23 +1899,28 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append(sb, S("\" alt=\""));
       sb_append_html_escaped(sb, sb_bytes(&alt), false);
       sb_append_byte(sb, '"');
-      // The size lets the page lay out before the image loads. One of the
-      // blog's own that cannot be read is a broken link. Input, so an error.
+      // Every image is a file of the blog: one from elsewhere can change
+      // or go. The size lets the page lay out before the image loads. Input,
+      // so errors.
       Bytes path = {0};
-      if (image_local_path(md_url(node), &path)) {
-        ImageSize size = {0};
-        if (!image_size(path, r->scratch, &size)) {
-          return blog_error("failed to read the size of the image `%.*s`, "
-                            "missing or not a PNG or SVG: position=%d:%d",
-                            BYTES_FMT(md_url(node)), md_line(node),
-                            md_column(node));
-        }
-        sb_append(sb, S(" width=\""));
-        sb_append_usize(sb, size.width);
-        sb_append(sb, S("\" height=\""));
-        sb_append_usize(sb, size.height);
-        sb_append_byte(sb, '"');
+      if (!image_local_path(md_url(node), &path)) {
+        return blog_error("image not in the blog, copy it next to the "
+                          "article: `%.*s` position=%d:%d",
+                          BYTES_FMT(md_url(node)), md_line(node),
+                          md_column(node));
       }
+      ImageSize size = {0};
+      if (!image_size(path, r->scratch, &size)) {
+        return blog_error("failed to read the size of the image `%.*s`, "
+                          "missing or not a PNG or SVG: position=%d:%d",
+                          BYTES_FMT(md_url(node)), md_line(node),
+                          md_column(node));
+      }
+      sb_append(sb, S(" width=\""));
+      sb_append_usize(sb, size.width);
+      sb_append(sb, S("\" height=\""));
+      sb_append_usize(sb, size.height);
+      sb_append_byte(sb, '"');
       sb_append(sb, S(" loading=\"lazy\" decoding=\"async\" />"));
       break;
     }
