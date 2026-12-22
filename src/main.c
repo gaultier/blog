@@ -1702,10 +1702,10 @@ __attribute__((warn_unused_result)) static bool image_size_svg(Bytes data,
          dst->height <= IMAGE_SIDE_MAX;
 }
 
-// The size of the local image at `url`, if it can be read.
-__attribute__((warn_unused_result)) static bool
-image_size(Bytes url, Arena *scratch, ImageSize *dst) {
-  assert(scratch);
+// The file of an image of the blog: a relative URL, or one under `/blog/`.
+// Others, with a scheme or elsewhere on the site, are served from elsewhere.
+__attribute__((warn_unused_result)) static bool image_local_path(Bytes url,
+                                                                 Bytes *dst) {
   assert(dst);
   Bytes path = url;
   (void)bytes_eat(&path, S("/blog/"));
@@ -1714,6 +1714,17 @@ image_size(Bytes url, Arena *scratch, ImageSize *dst) {
       '/' == path.data[0]) {
     return false;
   }
+  *dst = path;
+  assert(dst->len > 0);
+  return true;
+}
+
+// The size of the PNG or SVG file at `path`, if it can be read.
+__attribute__((warn_unused_result)) static bool
+image_size(Bytes path, Arena *scratch, ImageSize *dst) {
+  assert(path.len > 0);
+  assert(scratch);
+  assert(dst);
   Sb path_z = sb_make(scratch, path.len + 1);
   sb_append(&path_z, path);
   sb_append_byte(&path_z, 0);
@@ -1888,9 +1899,17 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append(sb, S("\" alt=\""));
       sb_append_html_escaped(sb, sb_bytes(&alt), false);
       sb_append_byte(sb, '"');
-      // The size lets the page lay out before the image loads.
-      ImageSize size = {0};
-      if (image_size(md_url(node), r->scratch, &size)) {
+      // The size lets the page lay out before the image loads. One of the
+      // blog's own that cannot be read is a broken link. Input, so an error.
+      Bytes path = {0};
+      if (image_local_path(md_url(node), &path)) {
+        ImageSize size = {0};
+        if (!image_size(path, r->scratch, &size)) {
+          return blog_error("failed to read the size of the image `%.*s`, "
+                            "missing or not a PNG or SVG: position=%d:%d",
+                            BYTES_FMT(md_url(node)), md_line(node),
+                            md_column(node));
+        }
         sb_append(sb, S(" width=\""));
         sb_append_usize(sb, size.width);
         sb_append(sb, S("\" height=\""));

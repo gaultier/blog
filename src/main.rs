@@ -1740,12 +1740,18 @@ fn image_size_svg(data: &[u8]) -> Option<(u64, u64)> {
         .then_some((width, height))
 }
 
-// The size of the local image at `url`, if it can be read.
-fn image_size(url: &str) -> Option<(u64, u64)> {
+// The file of an image of the blog: a relative URL, or one under `/blog/`.
+// Others, with a scheme or elsewhere on the site, are served from elsewhere.
+fn image_local_path(url: &str) -> Option<&str> {
     let path = url.strip_prefix("/blog/").unwrap_or(url);
     if path.is_empty() || path.contains(':') || path.starts_with('/') {
         return None;
     }
+    Some(path)
+}
+
+// The size of the PNG or SVG file at `path`, if it can be read.
+fn image_size(path: &str) -> Option<(u64, u64)> {
     let mut data = Vec::with_capacity(IMAGE_HEADER_MAX as usize);
     let file = fs::File::open(path).ok()?;
     (&file).take(IMAGE_HEADER_MAX).read_to_end(&mut data).ok()?;
@@ -1856,8 +1862,15 @@ fn md_html_render<'a>(
                 content.extend_from_slice(br#"" alt=""#);
                 text_sanitize_for_html_into(content, &alt, false);
                 content.push(b'"');
-                // The size lets the page lay out before the image loads.
-                if let Some((width, height)) = image_size(url) {
+                // The size lets the page lay out before the image loads. One
+                // of the blog's own that cannot be read is a broken link.
+                if let Some(path) = image_local_path(url) {
+                    let (width, height) = image_size(path).ok_or_else(|| {
+                        anyhow!(
+                            "failed to read the size of the image `{}`, missing or not a PNG or SVG",
+                            url
+                        )
+                    })?;
                     write!(content, r#" width="{}" height="{}""#, width, height)?;
                 }
                 content.extend_from_slice(br#" loading="lazy" decoding="async" />"#);
@@ -4310,8 +4323,32 @@ mod tests {
         assert_eq!(None, image_size_svg(b"<html>"));
 
         // Remote, or missing.
-        assert_eq!(None, image_size("https://example.com/a.png"));
-        assert_eq!(None, image_size("/blog/nonexistent.png"));
+        // Only the blog's own images are read.
+        assert_eq!(Some("a.png"), image_local_path("/blog/a.png"));
+        assert_eq!(Some("a.png"), image_local_path("a.png"));
+        assert_eq!(None, image_local_path("https://example.com/a.png"));
+        assert_eq!(None, image_local_path("data:image/png;base64,AA"));
+        assert_eq!(None, image_local_path("/img/a.png"));
+        assert_eq!(None, image_size("nonexistent.png"));
+
+        // Rendered with its size, from a file of the current directory.
+        let tmp = "test-image-size-rs.tmp.png";
+        fs::write(tmp, png).unwrap();
+        let html = render_md(&format!("![a]({})\n", tmp));
+        fs::remove_file(tmp).unwrap();
+        assert!(
+            html.unwrap()
+                .contains(r#"alt="a" width="640" height="300" loading="lazy""#)
+        );
+
+        // A missing one of the blog is a broken link. Others are not read.
+        assert!(render_md("![a](/blog/missing.png)\n").is_err());
+        assert!(render_md("![a](missing.svg)\n").is_err());
+        assert!(
+            !render_md("![a](https://example.com/a.png)\n")
+                .unwrap()
+                .contains("width=")
+        );
     }
 
     #[test]
