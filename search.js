@@ -50,18 +50,43 @@ function highlight_html(s, regex) {
   return html + escape_html(s.slice(last));
 }
 
-// The text around the first match, escaped, with each match highlighted.
-function excerpt_html(text, regex) {
-  regex.lastIndex = 0;
-  const first = regex.exec(text);
-  if (first === null) {
-    return "";
-  }
+// The text around `first`, escaped, with each match highlighted.
+function excerpt_html(text, first, regex) {
   const start = Math.max(0, first.index - excerpt_len_around);
   const end = Math.min(text.length, first.index + excerpt_len_around);
   return (start > 0 ? "..." : "") +
     highlight_html(text.slice(start, end), regex) +
     (end < text.length ? "..." : "");
+}
+
+const is_word_char = (c) => /[\p{L}\p{N}_]/u.test(c);
+const words_around_max = 3;
+
+// A text fragment, which scrolls to `match` in the page and highlights it.
+// Browsers match whole words, so the words the match is part of; and a few
+// words around, within its line, so that it is this occurrence and not an
+// earlier one.
+function text_fragment(text, match) {
+  let start = match.index;
+  let end = match.index + match[0].length;
+  while (start > 0 && is_word_char(text[start - 1])) {
+    start -= 1;
+  }
+  while (end < text.length && is_word_char(text[end])) {
+    end += 1;
+  }
+  const line_start = text.lastIndexOf("\n", start - 1) + 1;
+  const line_end = text.indexOf("\n", end) === -1 ? text.length : text.indexOf("\n", end);
+  const words = (s) => s.split(/\s+/).filter((w) => w !== "");
+  const prefix = words(text.slice(line_start, start)).slice(-words_around_max).join(" ");
+  const suffix = words(text.slice(end, line_end)).slice(0, words_around_max).join(" ");
+
+  // `-`, `,` and `&` are the syntax of the fragment.
+  const encode = (s) => encodeURIComponent(s).replace(/-/g, "%2D");
+  return "#:~:text=" +
+    (prefix === "" ? "" : encode(prefix) + "-,") +
+    encode(text.slice(start, end)) +
+    (suffix === "" ? "" : ",-" + encode(suffix));
 }
 
 function search_and_display_results() {
@@ -86,14 +111,18 @@ function search_and_display_results() {
   for (const { path, title, text } of articles) {
     regex.lastIndex = 0;
     const in_title = regex.test(title);
-    const excerpt = excerpt_html(text, regex);
-    if (in_title || excerpt !== "") {
-      items.push(
-        `<li><a href="${escape_html(path)}">${highlight_html(title, regex)}</a>` +
-          (excerpt === "" ? "" : `<p><small>${excerpt}</small></p>`) +
-          "</li>",
-      );
+    regex.lastIndex = 0;
+    const first = regex.exec(text);
+    if (!in_title && first === null) {
+      continue;
     }
+    // Straight to the first match in the text, if there is one.
+    const href = path + (first === null ? "" : text_fragment(text, first));
+    items.push(
+      `<li><a href="${escape_html(href)}">${highlight_html(title, regex)}</a>` +
+        (first === null ? "" : `<p><small>${excerpt_html(text, first, regex)}</small></p>`) +
+        "</li>",
+    );
   }
 
   dom_search_matches.innerHTML =

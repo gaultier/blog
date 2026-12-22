@@ -121,7 +121,8 @@ p {
   white-space: nowrap;
 }
 
-.search-match {
+/* A search match, in the results and where a result leads in the article. */
+.search-match, ::target-text {
   background-color: var(--color-banner-bg);
   color: var(--color-on-banner);
 }
