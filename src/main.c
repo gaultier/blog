@@ -20,11 +20,16 @@
 #include "linux.c"
 #endif
 #include "unix_process.c"
+// The request parser, for the server of `watch`.
+#include "http.c"
 #include "uuid.c"
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <signal.h>
 #include <sys/resource.h>
+#include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -4204,6 +4209,487 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   return err;
 }
 
+// ---------- Server ----------
+
+// While a watch runs, the blog is served at http://127.0.0.1:8001/blog, and
+// every open page reloads after a build: it listens on `/blog/live-reload`,
+// an event stream. All of it runs on the watch's event loop, so a build and the
+// reload it causes are in order without a lock.
+
+// Rendered local files with no authentication: never reachable from outside
+// this machine.
+#define SERVER_IP 0x7f000001
+#define SERVER_PORT 8001
+#define SERVER_CONNECTIONS_MAX 64
+#define SERVER_REQUEST_SIZE_MAX (1 * MiB)
+// The largest file of the blog is 5 MiB. Only what is used is backed by memory.
+#define SERVER_CONNECTION_ARENA_SIZE (16 * MiB)
+// A client that sends nothing is cut off, and an open page is sent something
+// every so often: a write that fails tells of a closed tab.
+#define SERVER_READ_TIMEOUT_NS (30 * Second)
+#define SERVER_KEEPALIVE_NS (30 * Second)
+
+// Minimal percent-decoding: a browser encodes spaces and non-ASCII bytes in
+// file names. False when malformed, or not UTF-8, or with a zero byte, which
+// no path has.
+__attribute__((warn_unused_result)) static bool
+percent_decode(Bytes s, Arena *arena, Bytes *dst) {
+  assert(arena);
+  assert(dst);
+
+  Sb sb = sb_make(arena, s.len);
+  for (usize i = 0; i < s.len;) {
+    const usize i_before = i;
+    if ('%' != s.data[i]) {
+      sb_append_byte(&sb, s.data[i]);
+      i += 1;
+    } else {
+      // Two digits, in either case.
+      u8 high = 0;
+      u8 low = 0;
+      if (i + 2 >= s.len ||
+          !hex_digit_value(char_ascii_to_lower(s.data[i + 1]), &high) ||
+          !hex_digit_value(char_ascii_to_lower(s.data[i + 2]), &low)) {
+        return false;
+      }
+      sb_append_byte(&sb, (u8)(high << 4 | low));
+      i += 3;
+    }
+    // The cursor always advances.
+    assert(i > i_before);
+  }
+  const Bytes res = sb_bytes(&sb);
+  // An escape is three bytes in and one out: decoding only shrinks.
+  assert(res.len <= s.len);
+  if (!utf8_is_valid(res) || bytes_contains_byte(res, 0)) {
+    return false;
+  }
+  *dst = res;
+  return true;
+}
+
+// The file inside `root` that a URL path names, or false when it points
+// outside: only plain names are followed. `root` is absolute and free of
+// symbolic links.
+__attribute__((warn_unused_result)) static bool
+http_resolve_path(Bytes root, Bytes url, Arena *arena, Bytes *dst) {
+  assert(root.len > 0);
+  assert('/' == root.data[0]);
+  assert(arena);
+  assert(dst);
+
+  // A query string or a fragment is not part of the path.
+  Bytes path = url;
+  for (usize i = 0; i < url.len; i++) {
+    if ('?' == url.data[i] || '#' == url.data[i]) {
+      path = bytes_take(url, i);
+      break;
+    }
+  }
+  if (!bytes_starts_with(path, S("/blog/"))) {
+    return false;
+  }
+  // Decoded before the names are checked: an escaped `..` is caught below.
+  Bytes rel = {0};
+  if (!percent_decode(bytes_skip(path, 6), arena, &rel)) {
+    return false;
+  }
+  if (rel.len > 0 && '/' == rel.data[0]) {
+    return false;
+  }
+
+  Sb joined = sb_make(arena, root.len + 1 + rel.len);
+  sb_append(&joined, root);
+  Bytes rest = rel;
+  for (usize i = 0; i <= rel.len && rest.len > 0; i++) {
+    Bytes name = rest;
+    rest = (Bytes){0};
+    for (usize j = 0; j < name.len; j++) {
+      if ('/' == name.data[j]) {
+        rest = bytes_skip(name, j + 1);
+        name = bytes_take(name, j);
+        break;
+      }
+    }
+    if (bytes_eq(name, S(".."))) {
+      return false;
+    }
+    if (0 == name.len || bytes_eq(name, S("."))) {
+      continue;
+    }
+    sb_append_byte(&joined, '/');
+    sb_append(&joined, name);
+  }
+
+  // A symbolic link can still point outside: check the real path too.
+  char real[PATH_MAX] = {0};
+  if (!realpath(bytes_to_cstr(sb_bytes(&joined), arena), real)) {
+    return false;
+  }
+  const Bytes res = bytes_clone(bytes_from_cstr(real), arena);
+  const bool inside = bytes_eq(res, root) || (bytes_starts_with(res, root) &&
+                                              '/' == res.data[root.len]);
+  if (!inside) {
+    return false;
+  }
+  *dst = res;
+  return true;
+}
+
+__attribute__((warn_unused_result)) static Bytes content_type(Bytes path) {
+  static const struct {
+    Bytes ext;
+    Bytes type;
+  } types[] = {
+      {S_INIT(".js"), S_INIT("application/javascript")},
+      {S_INIT(".gif"), S_INIT("image/gif")},
+      {S_INIT(".jpg"), S_INIT("image/jpeg")},
+      {S_INIT(".jpeg"), S_INIT("image/jpeg")},
+      {S_INIT(".ico"), S_INIT("image/vnd.microsoft.icon")},
+      {S_INIT(".png"), S_INIT("image/png")},
+      {S_INIT(".pdf"), S_INIT("application/pdf")},
+      {S_INIT(".htm"), S_INIT("text/html; charset=utf8")},
+      {S_INIT(".html"), S_INIT("text/html; charset=utf8")},
+      {S_INIT(".txt"), S_INIT("text/plain; charset=utf8")},
+      {S_INIT(".svg"), S_INIT("image/svg+xml")},
+      {S_INIT(".css"), S_INIT("text/css; charset=utf-8")},
+      {S_INIT(".mp4"), S_INIT("video/mp4")},
+      {S_INIT(".webm"), S_INIT("video/webm")},
+      {S_INIT(".json"), S_INIT("application/json")},
+      {S_INIT(".xml"), S_INIT("application/xml")},
+  };
+  const Bytes ext = path_get_ext(path, PATH_SEPARATOR_UNIX);
+  for (usize i = 0; i < ARRAY_LEN(types); i++) {
+    if (bytes_eq(ext, types[i].ext)) {
+      return types[i].type;
+    }
+  }
+  return S("text/plain; charset=utf8");
+}
+
+typedef enum {
+  ConnectionStateFree,
+  ConnectionStateReading,
+  // A response, then the end.
+  ConnectionStateResponding,
+  // `/blog/live-reload`: open until the page goes.
+  ConnectionStateEventStream,
+} ConnectionState;
+
+typedef struct Server Server;
+
+typedef struct {
+  Server *server;
+  ConnectionState state;
+  i32 fd;
+  PlatformCompletion completion;
+  // Everything of one request, given back at its end.
+  Arena arena;
+  Arena arena_empty;
+  u8 *recv;
+  usize recv_len;
+  Bytes send;
+  // An operation of the loop is in flight: the descriptor stays open.
+  bool busy;
+  // A reload to send once the write in flight is done.
+  bool reload_pending;
+  // Reading: when it is cut off. Event stream: the next keepalive.
+  u64 deadline_ns;
+  bool shut;
+} Connection;
+
+struct Server {
+  Platform *platform;
+  PlatformServer listener;
+  Bytes root;
+  Connection connections[SERVER_CONNECTIONS_MAX];
+};
+
+static void connection_close(Connection *conn) {
+  assert(conn);
+  assert(ConnectionStateFree != conn->state);
+  assert(!conn->busy);
+
+  (void)conn->server->platform->close(conn->server->platform, conn->fd);
+  conn->state = ConnectionStateFree;
+  conn->fd = -1;
+}
+
+static void connection_on_write(PlatformCompletion *completion, Error err,
+                                usize res);
+
+static void connection_write_next(Connection *conn) {
+  assert(conn);
+  assert(!conn->busy);
+  assert(conn->send.len > 0);
+
+  const Error err = conn->server->platform->write_async(
+      conn->server->platform, &conn->completion, conn->fd, conn->send,
+      connection_on_write);
+  if (ErrKindNone != err.kind) {
+    connection_close(conn);
+    return;
+  }
+  conn->busy = true;
+}
+
+static void connection_send_event(Connection *conn, Bytes event) {
+  assert(conn);
+  assert(ConnectionStateEventStream == conn->state);
+  assert(!conn->busy);
+
+  conn->send = event;
+  conn->deadline_ns = now_ns() + SERVER_KEEPALIVE_NS;
+  connection_write_next(conn);
+}
+
+static void connection_on_write(PlatformCompletion *completion, Error err,
+                                usize res) {
+  Connection *const conn = completion->ctx;
+  assert(conn);
+  assert(conn->busy);
+  conn->busy = false;
+
+  // A closed tab, most of the time.
+  if (ErrKindNone != err.kind || 0 == res) {
+    connection_close(conn);
+    return;
+  }
+  assert(res <= conn->send.len);
+  conn->send = bytes_skip(conn->send, res);
+  if (conn->send.len > 0) {
+    connection_write_next(conn);
+    return;
+  }
+  if (ConnectionStateResponding == conn->state) {
+    connection_close(conn);
+    return;
+  }
+  assert(ConnectionStateEventStream == conn->state);
+  if (conn->reload_pending) {
+    conn->reload_pending = false;
+    connection_send_event(conn, S("data: reload\n\n"));
+  }
+}
+
+static void connection_respond(Connection *conn, Bytes response) {
+  assert(conn);
+  assert(response.len > 0);
+
+  conn->state = ConnectionStateResponding;
+  conn->send = response;
+  connection_write_next(conn);
+}
+
+static void connection_handle(Connection *conn, Bytes url) {
+  assert(conn);
+
+  if (bytes_eq(url, S("/blog"))) {
+    connection_respond(conn, S("HTTP/1.1 301\r\nLocation: /blog/index.html\r\n"
+                               "Connection: close\r\n\r\n"));
+    return;
+  }
+  if (bytes_eq(url, S("/blog/live-reload"))) {
+    conn->state = ConnectionStateEventStream;
+    connection_send_event(conn, S("HTTP/1.1 200\r\nCache-Control: no-cache\r\n"
+                                  "Content-Type: text/event-stream\r\n\r\n"));
+    return;
+  }
+
+  const Bytes not_found = S("HTTP/1.1 404\r\nConnection: close\r\n\r\n");
+  Bytes path = {0};
+  if (!http_resolve_path(conn->server->root, url, &conn->arena, &path)) {
+    fprintf(stderr, "refused path: url=%.*s\n", BYTES_FMT(url));
+    connection_respond(conn, not_found);
+    return;
+  }
+  Bytes content = {0};
+  const Error err = platform_read_file_sync(
+      conn->server->platform, path, &conn->arena, FileSyncClose, &content);
+  if (ErrKindNone != err.kind) {
+    fprintf(stderr, "file not found: url=%.*s\n", BYTES_FMT(url));
+    connection_respond(conn, not_found);
+    return;
+  }
+  Sb sb = sb_make(&conn->arena, content.len + 256);
+  sb_append(&sb, S("HTTP/1.1 200\r\nContent-Length: "));
+  sb_append_usize(&sb, content.len);
+  sb_append(&sb, S("\r\nContent-Type: "));
+  sb_append(&sb, content_type(path));
+  sb_append(&sb, S("\r\nConnection: close\r\n\r\n"));
+  sb_append(&sb, content);
+  connection_respond(conn, sb_bytes(&sb));
+}
+
+static void connection_on_read(PlatformCompletion *completion, Error err,
+                               usize res);
+
+static void connection_read_next(Connection *conn) {
+  assert(conn);
+  assert(!conn->busy);
+  assert(conn->recv_len < SERVER_REQUEST_SIZE_MAX);
+
+  const Error err = conn->server->platform->read_async(
+      conn->server->platform, &conn->completion, conn->fd,
+      bytes_make(conn->recv + conn->recv_len,
+                 SERVER_REQUEST_SIZE_MAX - conn->recv_len),
+      connection_on_read);
+  if (ErrKindNone != err.kind) {
+    connection_close(conn);
+    return;
+  }
+  conn->busy = true;
+}
+
+static void connection_on_read(PlatformCompletion *completion, Error err,
+                               usize res) {
+  Connection *const conn = completion->ctx;
+  assert(conn);
+  assert(conn->busy);
+  conn->busy = false;
+
+  // Gone, or cut off by the timeout.
+  if (ErrKindNone != err.kind || 0 == res) {
+    connection_close(conn);
+    return;
+  }
+  conn->recv_len += res;
+  assert(conn->recv_len <= SERVER_REQUEST_SIZE_MAX);
+
+  HttpRequestStatusLine status = {0};
+  HttpHeader headers[128] = {0};
+  usize headers_len = 0;
+  usize advanced = 0;
+  const Error err_parse =
+      http_parse_req(bytes_make(conn->recv, conn->recv_len), &status, headers,
+                     &headers_len, ARRAY_LEN(headers), &advanced);
+  if (ErrKindAgain == err_parse.kind &&
+      conn->recv_len < SERVER_REQUEST_SIZE_MAX) {
+    connection_read_next(conn);
+    return;
+  }
+  if (ErrKindNone != err_parse.kind) {
+    fprintf(stderr, "http: dropping a malformed or too big request\n");
+    connection_close(conn);
+    return;
+  }
+  connection_handle(conn, status.url);
+}
+
+static void server_on_accept(Platform *platform, void *cb_ctx, Ipv4Addr addr,
+                             i32 fd) {
+  (void)platform;
+  (void)addr;
+  Server *const server = cb_ctx;
+  assert(server);
+  assert(fd >= 0);
+
+  Connection *conn = NULL;
+  for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
+    if (ConnectionStateFree == server->connections[i].state) {
+      conn = &server->connections[i];
+      break;
+    }
+  }
+  if (!conn) {
+    fprintf(stderr, "http: too many connections, dropping one\n");
+    (void)server->platform->close(server->platform, fd);
+    return;
+  }
+  if (0 == conn->arena_empty.end) {
+    if (ErrKindNone != arena_init_valloc(server->platform,
+                                         SERVER_CONNECTION_ARENA_SIZE,
+                                         ARENA_OPTS_NONE, &conn->arena)
+                           .kind) {
+      (void)server->platform->close(server->platform, fd);
+      return;
+    }
+    conn->recv = arena_alloc(&conn->arena, 1, 1, SERVER_REQUEST_SIZE_MAX);
+    assert(conn->recv && "oom");
+    conn->arena_empty = conn->arena;
+  }
+  conn->arena = conn->arena_empty;
+  conn->server = server;
+  conn->state = ConnectionStateReading;
+  conn->fd = fd;
+  conn->completion.ctx = conn;
+  conn->recv_len = 0;
+  conn->send = (Bytes){0};
+  conn->busy = false;
+  conn->reload_pending = false;
+  conn->shut = false;
+  conn->deadline_ns = now_ns() + SERVER_READ_TIMEOUT_NS;
+  connection_read_next(conn);
+}
+
+// `*server` and `arena` live as long as the server.
+__attribute__((warn_unused_result)) static Error
+server_start(Platform *platform, Arena *arena, Server *server) {
+  assert(platform);
+  assert(arena);
+  assert(server);
+
+  // A closed tab must fail a write, not end the program.
+  assert(SIG_ERR != signal(SIGPIPE, SIG_IGN));
+
+  *server = (Server){.platform = platform};
+  for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
+    server->connections[i].fd = -1;
+  }
+  char real[PATH_MAX] = {0};
+  if (!realpath(".", real)) {
+    return blog_error("failed to resolve the current directory");
+  }
+  // As long as the server.
+  server->root = bytes_clone(bytes_from_cstr(real), arena);
+
+  const Logger logger = logger_make(LogLevelError, (Bytes){0});
+  const Error err = platform_listen_and_serve_tcp_ipv4(
+      platform, &server->listener, server,
+      (Ipv4Addr){.ip = SERVER_IP, .port = SERVER_PORT}, &logger,
+      server_on_accept);
+  if (ErrKindNone != err.kind) {
+    return blog_error("failed to serve on port %d: %.*s", SERVER_PORT,
+                      BYTES_FMT(error_kind_to_bytes(err.kind)));
+  }
+  printf("Open: http://127.0.0.1:%d/blog\n", SERVER_PORT);
+  return (Error){.kind = ErrKindNone};
+}
+
+// Every open page reloads.
+static void server_reload(Server *server) {
+  assert(server);
+  for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
+    Connection *const conn = &server->connections[i];
+    if (ConnectionStateEventStream != conn->state) {
+      continue;
+    }
+    if (conn->busy) {
+      conn->reload_pending = true;
+    } else {
+      connection_send_event(conn, S("data: reload\n\n"));
+    }
+  }
+}
+
+// A client that sends nothing is cut off: its read ends as if it hung up. An
+// open page is sent a comment, which it ignores.
+static void server_tick(Server *server, u64 now) {
+  assert(server);
+  for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
+    Connection *const conn = &server->connections[i];
+    if (now < conn->deadline_ns) {
+      continue;
+    }
+    if (ConnectionStateReading == conn->state && !conn->shut) {
+      (void)shutdown(conn->fd, SHUT_RDWR);
+      conn->shut = true;
+    } else if (ConnectionStateEventStream == conn->state && !conn->busy) {
+      connection_send_event(conn, S(": keepalive\n\n"));
+    }
+  }
+}
+
 // ---------- Watch ----------
 
 // What a changed file asks for.
@@ -4339,6 +4825,13 @@ __attribute__((warn_unused_result)) static Error watch(Ctx *ctx) {
   }
   watcher.completion.ctx = &watcher;
   watcher_submit(&watcher);
+  // Large: not on the stack.
+  Server *const server = arena_alloc(&arena, 8, sizeof(Server), 1);
+  assert(server && "oom");
+  err = server_start(watcher.platform, &arena, server);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
 
   // Each build allocates afresh: it all goes back after.
   const Arena arena_saved = *ctx->arena;
@@ -4354,6 +4847,12 @@ __attribute__((warn_unused_result)) static Error watch(Ctx *ctx) {
       return blog_error("the watch failed: %.*s",
                         BYTES_FMT(error_kind_to_bytes(watcher.err.kind)));
     }
+    if (server->listener.done) {
+      return blog_error(
+          "the server stopped: %.*s",
+          BYTES_FMT(error_kind_to_bytes(server->listener.err.kind)));
+    }
+    server_tick(server, now_ns());
     if (!watcher.generate && !watcher.reload) {
       continue;
     }
@@ -4368,6 +4867,7 @@ __attribute__((warn_unused_result)) static Error watch(Ctx *ctx) {
     }
     watcher.generate = false;
     watcher.reload = false;
+    server_reload(server);
   }
   return (Error){.kind = ErrKindNone};
 }

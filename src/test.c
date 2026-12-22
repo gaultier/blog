@@ -1498,6 +1498,57 @@ static void test_output_cache_round_trips(void) {
   }
 }
 
+static void test_url_paths_resolve_inside_the_root_only(void) {
+  Bytes out = {0};
+  assert(percent_decode(S("a%20b.png"), test_arena, &out));
+  assert(bytes_eq(out, S("a b.png")));
+  assert(percent_decode(S("%C3%a9"), test_arena, &out));
+  assert(bytes_eq(out, S("\xc3\xa9")));
+  assert(percent_decode(S("plain"), test_arena, &out));
+  assert(bytes_eq(out, S("plain")));
+  assert(!percent_decode(S("%zz"), test_arena, &out));
+  assert(!percent_decode(S("%2"), test_arena, &out));
+  assert(!percent_decode(S("%"), test_arena, &out));
+  assert(!percent_decode(S("%ff"), test_arena, &out));
+  assert(!percent_decode(S("a%00"), test_arena, &out));
+
+  char real[PATH_MAX] = {0};
+  assert(realpath(".", real));
+  const Bytes root = bytes_clone(bytes_from_cstr(real), test_arena);
+  Sb main_c_sb = sb_make(test_arena, root.len + 16);
+  sb_append(&main_c_sb, root);
+  sb_append(&main_c_sb, S("/src/main.c"));
+  const Bytes main_c = sb_bytes(&main_c_sb);
+  const Bytes ok[] = {
+      S("/blog/src/main.c"),         S("/blog/src/main.c?v=2"),
+      S("/blog/src/main.c#section"), S("/blog/src//./main.c"),
+      S("/blog/src/m%61in.c"),
+  };
+  for (usize i = 0; i < ARRAY_LEN(ok); i++) {
+    assert(http_resolve_path(root, ok[i], test_arena, &out));
+    assert(bytes_eq(out, main_c));
+  }
+  const Bytes refused[] = {
+      S("/blog/../blog/src/main.c"),
+      S("/blog/../../../../etc/passwd"),
+      S("/blog/./../src/main.c"),
+      // Decoded first, then refused.
+      S("/blog/%2e%2e/src/main.c"),
+      S("/blog//etc/passwd"),
+      S("/etc/passwd"),
+      S("/etc/blog/passwd"),
+      S("/blog/missing.html"),
+  };
+  for (usize i = 0; i < ARRAY_LEN(refused); i++) {
+    assert(!http_resolve_path(root, refused[i], test_arena, &out));
+  }
+
+  assert(bytes_eq(content_type(S("/a/b.html")), S("text/html; charset=utf8")));
+  assert(bytes_eq(content_type(S("/a/b.gif")), S("image/gif")));
+  assert(bytes_eq(content_type(S("/a/b")), S("text/plain; charset=utf8")));
+  assert(bytes_eq(content_type(S("/a.b/c")), S("text/plain; charset=utf8")));
+}
+
 static void test_watch_action_by_name(void) {
   assert(WatchActionGenerate == watch_action(S("an_article.md")));
   assert(WatchActionGenerate == watch_action(S("index.md")));
@@ -1616,6 +1667,8 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
        test_image_sizes_are_read_from_headers},
       {S_INIT("search_text_and_json"), test_search_text_and_json},
       {S_INIT("watch_action_by_name"), test_watch_action_by_name},
+      {S_INIT("url_paths_resolve_inside_the_root_only"),
+       test_url_paths_resolve_inside_the_root_only},
       {S_INIT("output_cache_round_trips"), test_output_cache_round_trips},
       {S_INIT("draft_cache_renders_a_changed_article_only"),
        test_draft_cache_renders_a_changed_article_only},
