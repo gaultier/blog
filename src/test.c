@@ -904,6 +904,20 @@ static void test_anchors_are_deduplicated_on_the_slug(void) {
   assert(bytes_eq(titles.data[1].slug, S("foo-1")));
   assert(bytes_eq(titles.data[2].slug, S("foo-2")));
   md_close(&doc);
+
+  // No ASCII letter or digit: a slug all the same.
+  assert(ErrKindNone ==
+         md_parse(S("# \xf0\x9f\x8e\x89\n\n# \xf0\x9f\x8e\x89\n\n# ?\n"),
+                  test_scratch, &doc)
+             .kind);
+  titles = titles_make(test_scratch);
+  assert(ErrKindNone ==
+         md_scan(doc.root, S("test.md"), false, &titles, test_scratch).kind);
+  assert(3 == titles.len);
+  assert(bytes_eq(titles.data[0].slug, S("section")));
+  assert(bytes_eq(titles.data[1].slug, S("section-1")));
+  assert(bytes_eq(titles.data[2].slug, S("section-2")));
+  md_close(&doc);
 }
 
 static void test_malformed_git_log_is_an_error_not_a_panic(void) {
@@ -1335,6 +1349,25 @@ static void test_generate_all_builds_and_caches(void) {
   assert(test_contains(test_read(platform, S("b.html")), S("Second")));
   ctx.generator_hash = 0;
 
+  // One broken article: the pages of all articles stay as they were.
+  test_write(platform, S("d.md"), S("No metadata.\n"));
+  test_write(platform, S("d.html"), S("x"));
+  test_write(platform, S("index.html"), S("stale"));
+  test_sh(S("git add d.md d.html && " TEST_GIT_COMMIT));
+  assert(ErrKindNone != generate_all(&ctx).kind);
+  assert(bytes_eq(test_read(platform, S("index.html")), S("stale")));
+  test_sh(S("git rm -q d.md d.html && " TEST_GIT_COMMIT));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S("index.html")), S("First</a>")));
+
+  // An older commit than the cache's, as after a checkout: the whole log.
+  test_sh(S("git stash -q && git checkout -q HEAD~4"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(!test_contains(test_read(platform, S(GIT_CACHE_PATH)), S("\tc.md\n")));
+  test_sh(S("git checkout -q -f -"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S(GIT_CACHE_PATH)), S("\tc.md\n")));
+
   test_sh(S("git worktree add -q ../wt"));
   test_chdir(S("../wt"));
   assert(ErrKindNone == generate_all(&ctx).kind);
@@ -1345,6 +1378,21 @@ static void test_generate_all_builds_and_caches(void) {
   sb_append(&cmd, S("rm -rf "));
   sb_append(&cmd, base);
   test_sh(sb_bytes(&cmd));
+}
+
+static void test_an_abandoned_process_is_reaped(void) {
+  // It would write forever.
+  char *const argv[] = {(char *)"yes", NULL};
+  UnixProcess process = {0};
+  assert(ErrKindNone == unix_process_spawn(argv, &process).kind);
+  const pid_t pid = process.pid;
+  unix_process_abandon(&process);
+  assert(0 == process.pid);
+  assert(-1 == process.stdout_fd);
+  // Reaped: no such child.
+  assert(-1 == waitpid(pid, NULL, WNOHANG));
+  // Again: nothing to do.
+  unix_process_abandon(&process);
 }
 
 static void test_image_sizes_are_read_from_headers(void) {
@@ -1654,6 +1702,8 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
        test_image_sizes_are_read_from_headers},
       {S_INIT("search_text_and_json"), test_search_text_and_json},
       {S_INIT("watch_action_by_name"), test_watch_action_by_name},
+      {S_INIT("an_abandoned_process_is_reaped"),
+       test_an_abandoned_process_is_reaped},
       {S_INIT("url_paths_resolve_inside_the_root_only"),
        test_url_paths_resolve_inside_the_root_only},
       {S_INIT("output_cache_round_trips"), test_output_cache_round_trips},

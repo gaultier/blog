@@ -1005,18 +1005,15 @@ fn git_log(since: Option<&str>, head: &str) -> anyhow::Result<String> {
     )
 }
 
-// History is never rewritten: the cached commit is behind `HEAD`.
-fn git_assert_is_ancestor(commit: &str) {
+// Whether the cached commit is behind `HEAD`. Not after a checkout of an older
+// branch, a reset, or a gc that dropped it: the log since it would be wrong.
+fn git_is_ancestor(commit: &str) -> bool {
     assert!(git_is_commit_id(commit));
-    let status = Command::new("git")
+    Command::new("git")
         .args(["merge-base", "--is-ancestor", commit, "HEAD"])
+        .stdout(std::process::Stdio::null())
         .status()
-        .expect("failed to run git merge-base");
-    assert!(
-        status.success(),
-        "history rewritten: delete {}",
-        GIT_CACHE_PATH
-    );
+        .is_ok_and(|status| status.success())
 }
 
 fn git_cache_serialize(head: &str, stats: &[GitStat]) -> String {
@@ -1134,9 +1131,12 @@ fn git_get_articles_stats() -> anyhow::Result<(Vec<GitStat>, GitPending)> {
     // R100    sha.md  making_my_debug_build_run_100_times_faster.md
     let (how, res) = match cache {
         Some((cache_head, cache_stats)) if cache_head == head => ("cached", cache_stats),
+        Some((cache_head, _)) if !git_is_ancestor(&cache_head) => {
+            println!("🗄️ git stats: HEAD is not after the cache");
+            ("full log", git_parse_log(&git_log(None, &head)?)?)
+        }
         Some((cache_head, cache_stats)) => {
             // Only the commits since the cached one.
-            git_assert_is_ancestor(&cache_head);
             let log = git_log(Some(&cache_head), &head)?;
             ("log since the cache", git_apply_log(cache_stats, &log)?)
         }
@@ -1374,7 +1374,12 @@ fn md_title_add(
     // Key the counter on the slug rather than on the title text:
     // `## Foo!` and `## Foo?` are different titles that collapse to the
     // same slug, and would otherwise both claim `id="foo"`.
-    let slug = html_slug(&content);
+    // A heading of no ASCII letter or digit, such as an emoji, has no slug of
+    // its own: a second one would get `-1`.
+    let slug = match html_slug(&content) {
+        s if s.is_empty() => "section".to_owned(),
+        s => s,
+    };
     let counter = *title_to_counter
         .entry(slug.clone())
         .and_modify(|c| *c += 1)
@@ -3106,6 +3111,13 @@ fn generate_build(
             .write(&a.html_path.to_string_lossy(), hash, &a.html_output)
             .with_context(|| format!("failed to write {:?}", &a.html_path))?;
     }
+    // The pages of all articles would lose the broken ones.
+    if failures > 0 {
+        bail!(
+            "{} article(s) failed to render: the pages of all articles are not written",
+            failures
+        );
+    }
 
     generate_home_page(&mut articles, &html_header, &html_footer, outputs)?;
     generate_tags_page(&articles, &html_header, &html_footer, outputs)?;
@@ -3120,10 +3132,6 @@ fn generate_build(
     );
     if outputs.skipped > 0 {
         println!("⚙️ unchanged, not written: {} files", outputs.skipped);
-    }
-
-    if failures > 0 {
-        bail!("{} article(s) failed to render", failures);
     }
 
     Ok(())
@@ -4495,6 +4503,11 @@ mod tests {
         let slugs: Vec<&str> = titles.iter().map(|t| t.slug.as_str()).collect();
 
         assert_eq!(vec!["foo", "foo-1", "foo-2"], slugs);
+
+        // No ASCII letter or digit: a slug all the same.
+        let titles = collect_titles("# 🎉\n\n# 🎉\n\n# ?\n");
+        let slugs: Vec<&str> = titles.iter().map(|t| t.slug.as_str()).collect();
+        assert_eq!(vec!["section", "section-1", "section-2"], slugs);
     }
 
     #[test]
@@ -4788,6 +4801,31 @@ mod tests {
         .unwrap();
         assert!(test_generate_all_in(&repo));
         assert!(read(&repo, "a.html").contains("A, again."));
+
+        // One broken article: the pages of all articles stay as they were.
+        fs::write(repo.join("d.md"), "No metadata.\n").unwrap();
+        fs::write(repo.join("d.html"), "x").unwrap();
+        fs::write(repo.join("index.html"), "stale").unwrap();
+        test_sh(
+            &repo,
+            &format!("git add d.md d.html && {}", TEST_GIT_COMMIT),
+        );
+        assert!(!test_generate_all_in(&repo));
+        assert_eq!("stale", read(&repo, "index.html"));
+        test_sh(
+            &repo,
+            &format!("git rm -q d.md d.html && {}", TEST_GIT_COMMIT),
+        );
+        assert!(test_generate_all_in(&repo));
+        assert!(read(&repo, "index.html").contains("First</a>"));
+
+        // An older commit than the cache's, as after a checkout: the whole log.
+        test_sh(&repo, "git stash -q && git checkout -q HEAD~4");
+        assert!(test_generate_all_in(&repo));
+        assert!(!read(&repo, GIT_CACHE_PATH).contains("\tc.md\n"));
+        test_sh(&repo, "git checkout -q -f -");
+        assert!(test_generate_all_in(&repo));
+        assert!(read(&repo, GIT_CACHE_PATH).contains("\tc.md\n"));
 
         test_sh(&repo, "git worktree add -q ../wt");
         let wt = base.join("wt");

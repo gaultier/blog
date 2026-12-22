@@ -1365,7 +1365,12 @@ md_title_add(cmark_node *node, Titles *titles, Arena *arena) {
                       md_line(node), md_column(node));
   }
 
-  const Bytes base_slug = html_slug(sb_bytes(&content), arena);
+  // A heading of no ASCII letter or digit, such as an emoji, has no slug of
+  // its own: a second one would get `-1`.
+  Bytes base_slug = html_slug(sb_bytes(&content), arena);
+  if (0 == base_slug.len) {
+    base_slug = S("section");
+  }
   usize counter = 0;
   for (usize i = 0; i < titles->len; i++) {
     counter += bytes_eq(titles->data[i].base_slug, base_slug);
@@ -1379,7 +1384,8 @@ md_title_add(cmark_node *node, Titles *titles, Arena *arena) {
     slug = sb_bytes(&sb);
   }
   // The reading end of `html_slug`'s guarantees.
-  assert(0 == slug.len || '-' != slug.data[0]);
+  assert(slug.len > 0);
+  assert('-' != slug.data[0]);
   assert(0 == slug.len || '-' != slug.data[slug.len - 1]);
   assert(!bytes_find(slug, S("--"), FindOptionsIndexAtNeedleStart).found);
 
@@ -2799,8 +2805,10 @@ git_log_argv(Bytes since, Bytes head, Arena *arena) {
   return argv;
 }
 
-// History is never rewritten: the cached commit is behind `HEAD`.
-static void git_assert_is_ancestor(Bytes commit, Arena *arena) {
+// Whether the cached commit is behind `HEAD`. Not after a checkout of an older
+// branch, a reset, or a gc that dropped it: the log since it would be wrong.
+__attribute__((warn_unused_result)) static bool git_is_ancestor(Bytes commit,
+                                                                Arena *arena) {
   assert(git_is_commit_id(commit));
   assert(arena);
 
@@ -2809,13 +2817,14 @@ static void git_assert_is_ancestor(Bytes commit, Arena *arena) {
                         (char *)"HEAD",          NULL};
 
   UnixProcess process = {0};
-  assert(ErrKindNone == unix_process_spawn(argv, &process).kind);
+  if (ErrKindNone != unix_process_spawn(argv, &process).kind) {
+    return false;
+  }
   Bytes output = {0};
   i32 status = 0;
-  assert(ErrKindNone ==
-         unix_process_wait_output(&process, arena, 4 * KiB, &output, &status)
-             .kind);
-  assert(0 == status && "history rewritten: delete " GIT_CACHE_PATH);
+  const Error err =
+      unix_process_wait_output(&process, arena, 4 * KiB, &output, &status);
+  return ErrKindNone == err.kind && 0 == status;
 }
 
 // What an article is without its dates, which only `git log` knows: it is
@@ -3693,9 +3702,13 @@ generate_search_index(const Ctx *ctx, Article *articles, usize articles_len) {
   return (Error){.kind = ErrKindNone};
 }
 
-__attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
+// The git processes are the caller's, to stop on every path out.
+__attribute__((warn_unused_result)) static Error
+generate_build_with(Ctx *ctx, UnixProcess *git_log, UnixProcess *git_ls_files) {
   const u64 start = now_ns();
   assert(ctx);
+  assert(git_log);
+  assert(git_ls_files);
   if (ctx->draft_cache) {
     draft_cache_begin(ctx->draft_cache);
   }
@@ -3725,22 +3738,21 @@ __attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
     return err;
   }
   const bool cache_hit = cache_found && bytes_eq(cache_head, head);
+  if (cache_found && !cache_hit && !git_is_ancestor(cache_head, ctx->scratch)) {
+    printf(EMOJI_FILE_CABINET " git stats: HEAD is not after the cache\n");
+    cache_found = false;
+  }
 
   // Otherwise the log, of all commits or of the ones since the cache, and the
   // HTML files, both while articles draft.
-  UnixProcess git_log = {0};
-  UnixProcess git_ls_files = {0};
   if (!cache_hit) {
-    if (cache_found) {
-      git_assert_is_ancestor(cache_head, ctx->scratch);
-    }
     const Bytes since = cache_found ? cache_head : (Bytes){0};
     err = git_spawn(git_log_argv(since, head, ctx->arena), S("git stats"),
-                    &git_log);
+                    git_log);
     if (ErrKindNone != err.kind) {
       return err;
     }
-    err = git_spawn(GIT_LS_FILES_ARGV, S("git files"), &git_ls_files);
+    err = git_spawn(GIT_LS_FILES_ARGV, S("git files"), git_ls_files);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -3804,7 +3816,7 @@ __attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
     // The log is read to the end first: the other writes little, and blocks
     // harmlessly until then if it does not fit its pipe.
     Bytes log_output = {0};
-    err = git_run_wait(&git_log, S("git stats"), ctx->arena, &log_output);
+    err = git_run_wait(git_log, S("git stats"), ctx->arena, &log_output);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -3821,7 +3833,7 @@ __attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
 
     // Only when the stats change: a new article comes with a new commit. An
     // HTML file dropped from the index in between is caught at the next one.
-    err = git_run_wait(&git_ls_files, S("git files"), ctx->arena, &ls_files);
+    err = git_run_wait(git_ls_files, S("git files"), ctx->arena, &ls_files);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -3894,6 +3906,15 @@ __attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
       return err;
     }
   }
+  // The pages of all articles would lose the broken ones.
+  if (failures > 0) {
+    if (ctx->draft_cache) {
+      draft_cache_end(ctx->draft_cache);
+    }
+    return blog_error("%zu article(s) failed to render: the pages of all "
+                      "articles are not written",
+                      failures);
+  }
 
   err = generate_home_page(ctx, articles, articles_len);
   if (ErrKindNone != err.kind) {
@@ -3919,15 +3940,22 @@ __attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
     printf(EMOJI_GEAR " unchanged, not written: %zu files\n",
            ctx->outputs->skipped);
   }
-  // Kept for the next build: an article that failed has no draft in it.
+  // Kept for the next build.
   if (ctx->draft_cache) {
     draft_cache_end(ctx->draft_cache);
   }
-
-  if (failures > 0) {
-    return blog_error("%zu article(s) failed to render", failures);
-  }
   return (Error){.kind = ErrKindNone};
+}
+
+__attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
+  assert(ctx);
+  UnixProcess git_log = {.stdout_fd = -1};
+  UnixProcess git_ls_files = {.stdout_fd = -1};
+  const Error err = generate_build_with(ctx, &git_log, &git_ls_files);
+  // Not waited for when the build stopped early.
+  unix_process_abandon(&git_log);
+  unix_process_abandon(&git_ls_files);
+  return err;
 }
 
 // Each article is read and written once, plus a few other files.
