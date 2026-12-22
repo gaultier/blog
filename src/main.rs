@@ -199,6 +199,14 @@ impl<'a> NodeRef<'a> {
         Self::new(unsafe { cmark::cmark_node_first_child(self.raw()) })
     }
 
+    fn parent(self) -> Option<Self> {
+        Self::new(unsafe { cmark::cmark_node_parent(self.raw()) })
+    }
+
+    fn previous(self) -> Option<Self> {
+        Self::new(unsafe { cmark::cmark_node_previous(self.raw()) })
+    }
+
     fn children(self) -> impl Iterator<Item = NodeRef<'a>> {
         std::iter::successors(self.first_child(), |node| {
             Self::new(unsafe { cmark::cmark_node_next(node.raw()) })
@@ -306,6 +314,59 @@ impl<'a> NodeRef<'a> {
             ),
         };
         Ok(res)
+    }
+}
+
+// A walk over a markdown tree without recursion, with libcmark-gfm's
+// iterator: each node is entered, then exited after what it holds. Leaves
+// (text, code, HTML, breaks, rules) are only entered.
+struct MdWalk<'a> {
+    iter: NonNull<cmark::cmark_iter>,
+    _doc: PhantomData<&'a cmark::cmark_node>,
+}
+
+impl<'a> MdWalk<'a> {
+    // The walk of `root` and what it holds, in the document's arena.
+    fn new(root: NodeRef<'a>) -> Self {
+        let iter = NonNull::new(unsafe { cmark::cmark_iter_new(root.raw()) }).expect("oom");
+        MdWalk {
+            iter,
+            _doc: PhantomData,
+        }
+    }
+
+    // Skip what `node`, just entered, holds, and its exit.
+    fn skip_inside(&mut self, node: NodeRef<'a>) {
+        let iter = self.iter.as_ptr();
+        assert_eq!(unsafe { cmark::cmark_iter_get_node(iter) }, node.raw());
+        assert_eq!(
+            unsafe { cmark::cmark_iter_get_event_type(iter) },
+            cmark::CMARK_EVENT_ENTER
+        );
+        unsafe { cmark::cmark_iter_reset(iter, node.raw(), cmark::CMARK_EVENT_EXIT) };
+    }
+}
+
+impl<'a> Iterator for MdWalk<'a> {
+    // The node, and whether it is entered or exited.
+    type Item = (NodeRef<'a>, bool);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let iter = self.iter.as_ptr();
+        let event = unsafe { cmark::cmark_iter_next(iter) };
+        if event == cmark::CMARK_EVENT_DONE {
+            return None;
+        }
+        assert!(event == cmark::CMARK_EVENT_ENTER || event == cmark::CMARK_EVENT_EXIT);
+        let node = NodeRef::new(unsafe { cmark::cmark_iter_get_node(iter) })
+            .expect("an event is of a node");
+        Some((node, event == cmark::CMARK_EVENT_ENTER))
+    }
+}
+
+impl Drop for MdWalk<'_> {
+    fn drop(&mut self) {
+        unsafe { cmark::cmark_iter_free(self.iter.as_ptr()) };
     }
 }
 
@@ -432,13 +493,19 @@ fn md_lint(node: NodeRef, md_path: &Path) -> anyhow::Result<()> {
     // The `<h1>` rendered from the metadata is the heading every article body
     // nests under.
     let mut previous_heading_depth = 1u8;
-    let res = md_lint_rec(node, md_path, &mut previous_heading_depth);
+    let mut walk = MdWalk::new(node);
+    while let Some((node, enter)) = walk.next() {
+        if !enter {
+            continue;
+        }
+        md_lint_node(&mut walk, node, md_path, &mut previous_heading_depth)?;
+    }
 
-    // `md_lint_rec` only ever moves this to the depth of a heading it accepted.
+    // Only ever moved to the depth of a heading that was accepted.
     assert!(previous_heading_depth >= 1);
     assert!(previous_heading_depth <= 6);
 
-    res
+    Ok(())
 }
 
 // Spellings that are always wrong: `DTrace`, `KiB` and `kB` have one correct
@@ -478,8 +545,10 @@ fn md_lint_spelling(text: &str) -> Option<&str> {
     None
 }
 
-fn md_lint_rec(
-    node: NodeRef,
+// Lint the node just entered, skipping what it holds if it is not linted inside.
+fn md_lint_node<'a>(
+    walk: &mut MdWalk<'a>,
+    node: NodeRef<'a>,
     md_path: &Path,
     previous_heading_depth: &mut u8,
 ) -> anyhow::Result<()> {
@@ -491,16 +560,18 @@ fn md_lint_rec(
     assert!(!md_path.as_os_str().is_empty());
 
     match node.get()? {
-        Node::FootnoteDefinition { .. }
-        | Node::SoftBreak
+        // Not linted inside.
+        Node::FootnoteDefinition { .. } | Node::FootnoteReference { .. } | Node::Image { .. } => {
+            walk.skip_inside(node)
+        }
+        Node::SoftBreak
         | Node::Break
         | Node::InlineCode(_)
-        | Node::FootnoteReference { .. }
         | Node::Html(_)
-        | Node::Image { .. }
-        | Node::ThematicBreak => return Ok(()),
+        | Node::ThematicBreak => {}
 
         Node::Link { url } => {
+            walk.skip_inside(node);
             // TODO: external links.
             if !url.starts_with("/") {
                 return Ok(());
@@ -581,10 +652,6 @@ fn md_lint_rec(
         | Node::Emphasis
         | Node::Strong
         | Node::Delete => {}
-    }
-
-    for child in node.children() {
-        md_lint_rec(child, md_path, previous_heading_depth)?;
     }
     Ok(())
 }
@@ -1102,26 +1169,31 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
 
 // TODO: Return Rc<String> or Cow<str>?
 fn md_collect_titles(
-    node: NodeRef,
+    root: NodeRef,
     title_to_counter: &mut BTreeMap<String, u32>,
     titles: &mut Vec<Title>,
 ) -> anyhow::Result<()> {
-    match node.get()? {
-        Node::Root | Node::Paragraph => {
-            for child in node.children() {
-                md_collect_titles(child, title_to_counter, titles)?;
-            }
+    let mut walk = MdWalk::new(root);
+    while let Some((node, enter)) = walk.next() {
+        if !enter {
+            continue;
         }
-        Node::Heading { depth } => {
+        match node.get()? {
+            // Headings are found at the top, or in paragraphs.
+            Node::Root | Node::Paragraph => continue,
+            _ => walk.skip_inside(node),
+        }
+        let Node::Heading { depth } = node.get()? else {
+            continue;
+        };
+        {
             assert!(depth >= 1);
             assert!(depth <= 6);
             // A heading is not necessarily one text node: it can hold inline
             // code, a link, or emphasis. Flatten it to plain text for the slug
             // and the table of contents.
             let mut content = String::new();
-            for child in node.children() {
-                md_to_text_rec(child, &mut content)?;
-            }
+            md_text_append(node, &mut content)?;
             if content.is_empty() {
                 bail!(
                     "heading has no text content: position={:?}",
@@ -1156,7 +1228,6 @@ fn md_collect_titles(
                 slug,
             });
         }
-        _ => {}
     }
     Ok(())
 }
@@ -1313,6 +1384,15 @@ mod cmark {
 
     pub const CMARK_OPT_FOOTNOTES: c_int = 1 << 13;
 
+    #[repr(C)]
+    pub struct cmark_iter {
+        _private: [u8; 0],
+    }
+    pub type cmark_event_type = u32;
+    pub const CMARK_EVENT_DONE: cmark_event_type = 1;
+    pub const CMARK_EVENT_ENTER: cmark_event_type = 2;
+    pub const CMARK_EVENT_EXIT: cmark_event_type = 3;
+
     unsafe extern "C" {
         // Assigned by `cmark_gfm_core_extensions_ensure_registered`, from
         // `table.h` and `strikethrough.h`. `mut`: an immutable extern static
@@ -1336,6 +1416,18 @@ mod cmark {
         pub fn cmark_parser_finish(parser: *mut cmark_parser) -> *mut cmark_node;
 
         pub fn cmark_node_next(node: *mut cmark_node) -> *mut cmark_node;
+        pub fn cmark_node_previous(node: *mut cmark_node) -> *mut cmark_node;
+        pub fn cmark_node_parent(node: *mut cmark_node) -> *mut cmark_node;
+        pub fn cmark_iter_new(root: *mut cmark_node) -> *mut cmark_iter;
+        pub fn cmark_iter_next(iter: *mut cmark_iter) -> cmark_event_type;
+        pub fn cmark_iter_get_node(iter: *mut cmark_iter) -> *mut cmark_node;
+        pub fn cmark_iter_get_event_type(iter: *mut cmark_iter) -> cmark_event_type;
+        pub fn cmark_iter_reset(
+            iter: *mut cmark_iter,
+            current: *mut cmark_node,
+            event_type: cmark_event_type,
+        );
+        pub fn cmark_iter_free(iter: *mut cmark_iter);
         pub fn cmark_node_first_child(node: *mut cmark_node) -> *mut cmark_node;
         pub fn cmark_node_parent_footnote_def(node: *mut cmark_node) -> *mut cmark_node;
         pub fn cmark_node_get_type(node: *mut cmark_node) -> cmark_node_type;
@@ -1427,14 +1519,12 @@ fn md_footnote_identifier(label: &str) -> String {
 }
 
 // The text an image is described by: its content, with the markup dropped.
-fn md_alt_text_rec(node: NodeRef, out: &mut String) -> anyhow::Result<()> {
-    match node.get()? {
-        Node::Text(x) | Node::InlineCode(x) => out.push_str(x),
-        Node::SoftBreak => out.push('\n'),
-        _ => {
-            for child in node.children() {
-                md_alt_text_rec(child, out)?;
-            }
+fn md_alt_text_append(image: NodeRef, out: &mut String) -> anyhow::Result<()> {
+    for (node, _enter) in MdWalk::new(image) {
+        match node.get()? {
+            Node::Text(x) | Node::InlineCode(x) => out.push_str(x),
+            Node::SoftBreak => out.push('\n'),
+            _ => {}
         }
     }
     Ok(())
@@ -1445,14 +1535,10 @@ fn md_to_html(md_content: &str) -> anyhow::Result<Vec<u8>> {
     md_parse(md_content, |root| {
         let mut footnote_defs = Vec::new();
 
-        if let Some(p) = root.only_paragraph() {
-            for c in p.children() {
-                md_to_html_rec(&mut sb, &mut footnote_defs, c, &[], false)?;
-            }
-        } else {
-            md_to_html_rec(&mut sb, &mut footnote_defs, root, &[], false)?;
+        match root.only_paragraph() {
+            Some(p) => md_html_render(&mut sb, &mut footnote_defs, p, true, &[]),
+            None => md_html_render(&mut sb, &mut footnote_defs, root, false, &[]),
         }
-        Ok(())
     })?;
 
     // Every caller turns this back into a `String`.
@@ -1461,28 +1547,20 @@ fn md_to_html(md_content: &str) -> anyhow::Result<Vec<u8>> {
     Ok(sb)
 }
 
-fn md_to_text_rec(node: NodeRef, out: &mut String) -> anyhow::Result<()> {
+// Flatten `root` and what it holds to plain text.
+fn md_text_append(root: NodeRef, out: &mut String) -> anyhow::Result<()> {
     let len_before = out.len();
 
-    match node.get()? {
-        Node::Text(text) => out.push_str(text),
-        Node::SoftBreak => out.push('\n'),
-        // Keep the strikethrough markers: the title
-        // `Making my static blog generator ~11~ 33 times faster` turns into
-        // the meaningless `... 11 33 times faster` without them.
-        Node::Delete => {
-            out.push('~');
-            for child in node.children() {
-                md_to_text_rec(child, out)?;
-            }
-            out.push('~');
-        }
-
-        Node::InlineCode(value) | Node::Code { value, .. } => out.push_str(value),
-        _ => {
-            for child in node.children() {
-                md_to_text_rec(child, out)?;
-            }
+    for (node, _enter) in MdWalk::new(root) {
+        match node.get()? {
+            Node::Text(text) => out.push_str(text),
+            Node::SoftBreak => out.push('\n'),
+            // Keep the strikethrough markers, on enter and exit: the title
+            // `Making my static blog generator ~11~ 33 times faster` turns into
+            // the meaningless `... 11 33 times faster` without them.
+            Node::Delete => out.push('~'),
+            Node::InlineCode(value) | Node::Code { value, .. } => out.push_str(value),
+            _ => {}
         }
     }
 
@@ -1496,7 +1574,7 @@ fn md_to_text_rec(node: NodeRef, out: &mut String) -> anyhow::Result<()> {
 // `<title>`, or an Atom feed entry title.
 fn md_to_text(md_content: &str) -> anyhow::Result<String> {
     let mut res = String::with_capacity(md_content.len());
-    md_parse(md_content, |root| md_to_text_rec(root, &mut res))?;
+    md_parse(md_content, |root| md_text_append(root, &mut res))?;
 
     // Markup is dropped, never expanded: every byte of the output comes from a
     // byte of the source, except that a NUL byte becomes the 3 bytes of U+FFFD.
@@ -1514,7 +1592,7 @@ fn md_html_append(md_content: &str, html_content: &mut Vec<u8>) -> anyhow::Resul
         md_collect_titles(root, &mut title_to_counter, &mut md_titles)?;
 
         let mut footnote_defs = Vec::new();
-        md_to_html_rec(html_content, &mut footnote_defs, root, &md_titles, false)?;
+        md_html_render(html_content, &mut footnote_defs, root, false, &md_titles)?;
         md_render_footnote_definitions(html_content, &footnote_defs)
     })?;
 
@@ -1546,212 +1624,221 @@ fn capitalize_first(s: &str) -> Cow<'_, str> {
     res
 }
 
-fn md_to_html_rec<'a>(
+// A paragraph rendered without its `<p>`: the only one of a list item.
+fn md_paragraph_is_bare(paragraph: NodeRef) -> anyhow::Result<bool> {
+    let Some(parent) = paragraph.parent() else {
+        return Ok(false);
+    };
+    Ok(matches!(parent.get()?, Node::ListItem)
+        && parent.only_paragraph().map(NodeRef::raw) == Some(paragraph.raw()))
+}
+
+// Render `root` and what it holds, or only what it holds if `skip_root`.
+fn md_html_render<'a>(
     content: &mut Vec<u8>,
     footnote_defs: &mut Vec<NodeRef<'a>>,
-    node: NodeRef<'a>,
+    root: NodeRef<'a>,
+    skip_root: bool,
     titles: &[Title],
-    inside_thead: bool,
 ) -> anyhow::Result<()> {
-    let kind = node.get()?;
-    // `inside_thead` is threaded down from `Node::Table` through the header
-    // row to its cells, and reset everywhere else: no other node can observe
-    // it set.
-    assert!(!inside_thead || matches!(kind, Node::TableRow | Node::TableCell));
     let len_before = content.len();
 
-    let children =
-        |content: &mut Vec<u8>, footnote_defs: &mut Vec<NodeRef<'a>>, parent: NodeRef<'a>| {
-            for child in parent.children() {
-                md_to_html_rec(content, footnote_defs, child, titles, false)?;
-            }
-            anyhow::Ok(())
-        };
-
-    match kind {
-        Node::Root => children(content, footnote_defs, node)?,
-        Node::Blockquote => {
-            writeln!(content, "<blockquote>")?;
-            children(content, footnote_defs, node)?;
-            writeln!(content, "</blockquote>")?;
-        }
-        Node::FootnoteDefinition { .. } => {
-            footnote_defs.push(node);
-        }
-        Node::List { ordered, start } => {
-            let tag = if ordered { "ol" } else { "ul" };
-            if let Some(start) = start
-                && start > 1
-            {
-                writeln!(content, r#"<{} start="{}">"#, tag, start)?;
-            } else {
-                writeln!(content, r#"<{}>"#, tag)?;
-            }
-            children(content, footnote_defs, node)?;
-            writeln!(content, "</{}>", tag)?;
-        }
-        Node::Break => bail!(
-            "unsupported markdown node: Break position={:?}",
-            node.position()
-        ),
-        Node::InlineCode(value) => {
-            content.extend_from_slice(b"<code>");
-            text_sanitize_for_html_into(content, value, false);
-            content.extend_from_slice(b"</code>");
-        }
-        Node::Delete => {
-            write!(content, "<del>")?;
-            children(content, footnote_defs, node)?;
-            write!(content, "</del>")?;
-        }
-        Node::Emphasis => {
-            write!(content, "<em>")?;
-            children(content, footnote_defs, node)?;
-            write!(content, "</em>")?;
-        }
-        Node::FootnoteReference {
-            label,
-            definition_label,
-        } => {
-            let identifier = md_footnote_identifier(definition_label);
-            writeln!(
-                content,
-                r##"<sup class="footnote-ref"><a href="#fn-{}" id="fnref-{}" data-footnote-ref>{}</a></sup>"##,
-                identifier, identifier, label,
-            )?;
-        }
-        Node::Html(value) => {
-            writeln!(content, "{}", value)?;
-        }
-        Node::Image { url } => {
-            let mut alt = String::new();
-            md_alt_text_rec(node, &mut alt)?;
-            content.extend_from_slice(br#"<img src=""#);
-            text_sanitize_for_html_into(content, url, false);
-            content.extend_from_slice(br#"" alt=""#);
-            text_sanitize_for_html_into(content, &alt, false);
-            content.extend_from_slice(br#"" />"#);
+    let mut walk = MdWalk::new(root);
+    while let Some((node, enter)) = walk.next() {
+        if skip_root && node.raw() == root.raw() {
+            continue;
         }
 
-        Node::Link { url } => {
-            content.extend_from_slice(br#"<a href=""#);
-            text_sanitize_for_html_into(content, url, false);
-            content.extend_from_slice(br#"">"#);
-            children(content, footnote_defs, node)?;
-            write!(content, r#"</a>"#)?;
-        }
-        Node::Strong => {
-            write!(content, "<strong>")?;
-            children(content, footnote_defs, node)?;
-            write!(content, "</strong>")?;
-        }
-        Node::Text(value) => text_sanitize_for_html_into(content, value, false),
-        Node::SoftBreak => content.push(b'\n'),
-        Node::Code { lang, value } => {
-            // `md_lint_rec` rejects a code block without a language, but not
-            // every path through this renderer is linted first (`index.md` and
-            // the article titles are not), so state the assumption where it is
-            // relied upon rather than only where it is established.
-            let lang = lang.unwrap_or_else(|| {
-                panic!(
-                    "code block without a language: position={:?}",
-                    node.position()
-                )
-            });
-            assert!(
-                STANDARD_LANGS.contains(&lang) || CUSTOM_LANGS.contains(&lang),
-                "unknown lang: {}",
-                lang
-            );
-            write!(
-                content,
-                r#"<pre>
+        match node.get()? {
+            Node::Root => {}
+            Node::Blockquote => {
+                writeln!(
+                    content,
+                    "{}",
+                    if enter {
+                        "<blockquote>"
+                    } else {
+                        "</blockquote>"
+                    }
+                )?;
+            }
+            Node::FootnoteDefinition { .. } => {
+                // Rendered at the end.
+                walk.skip_inside(node);
+                footnote_defs.push(node);
+            }
+            Node::List { ordered, start } => {
+                let tag = if ordered { "ol" } else { "ul" };
+                if !enter {
+                    writeln!(content, "</{}>", tag)?;
+                } else if let Some(start) = start
+                    && start > 1
+                {
+                    writeln!(content, r#"<{} start="{}">"#, tag, start)?;
+                } else {
+                    writeln!(content, r#"<{}>"#, tag)?;
+                }
+            }
+            Node::Break => bail!(
+                "unsupported markdown node: Break position={:?}",
+                node.position()
+            ),
+            Node::InlineCode(value) => {
+                content.extend_from_slice(b"<code>");
+                text_sanitize_for_html_into(content, value, false);
+                content.extend_from_slice(b"</code>");
+            }
+            Node::Delete => write!(content, "{}", if enter { "<del>" } else { "</del>" })?,
+            Node::Emphasis => write!(content, "{}", if enter { "<em>" } else { "</em>" })?,
+            Node::Strong => write!(content, "{}", if enter { "<strong>" } else { "</strong>" })?,
+            Node::FootnoteReference {
+                label,
+                definition_label,
+            } => {
+                walk.skip_inside(node);
+                let identifier = md_footnote_identifier(definition_label);
+                writeln!(
+                    content,
+                    r##"<sup class="footnote-ref"><a href="#fn-{}" id="fnref-{}" data-footnote-ref>{}</a></sup>"##,
+                    identifier, identifier, label,
+                )?;
+            }
+            Node::Html(value) => {
+                writeln!(content, "{}", value)?;
+            }
+            Node::Image { url } => {
+                walk.skip_inside(node);
+                let mut alt = String::new();
+                md_alt_text_append(node, &mut alt)?;
+                content.extend_from_slice(br#"<img src=""#);
+                text_sanitize_for_html_into(content, url, false);
+                content.extend_from_slice(br#"" alt=""#);
+                text_sanitize_for_html_into(content, &alt, false);
+                content.extend_from_slice(br#"" />"#);
+            }
+            Node::Link { url } => {
+                if enter {
+                    content.extend_from_slice(br#"<a href=""#);
+                    text_sanitize_for_html_into(content, url, false);
+                    content.extend_from_slice(br#"">"#);
+                } else {
+                    write!(content, r#"</a>"#)?;
+                }
+            }
+            Node::Text(value) => text_sanitize_for_html_into(content, value, false),
+            Node::SoftBreak => content.push(b'\n'),
+            Node::Code { lang, value } => {
+                // `md_lint` rejects a code block without a language, but not
+                // every path through this renderer is linted first (`index.md`
+                // and the article titles are not), so state the assumption
+                // where it is relied upon rather than only where it is
+                // established.
+                let lang = lang.unwrap_or_else(|| {
+                    panic!(
+                        "code block without a language: position={:?}",
+                        node.position()
+                    )
+                });
+                assert!(
+                    STANDARD_LANGS.contains(&lang) || CUSTOM_LANGS.contains(&lang),
+                    "unknown lang: {}",
+                    lang
+                );
+                write!(
+                    content,
+                    r#"<pre>
   <div class="code-header">
     <span>{}</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
   <code class="language-{}">"#,
-                capitalize_first(lang),
-                lang,
-            )?;
+                    capitalize_first(lang),
+                    lang,
+                )?;
 
-            for line in value.lines() {
-                content.extend_from_slice(
-                    br#"<span class="line-number"></span><span class="code-hl">"#,
-                );
-                text_sanitize_for_html_into(content, line, false);
-                content.extend_from_slice(b"</span>\n");
+                for line in value.lines() {
+                    content.extend_from_slice(
+                        br#"<span class="line-number"></span><span class="code-hl">"#,
+                    );
+                    text_sanitize_for_html_into(content, line, false);
+                    content.extend_from_slice(b"</span>\n");
+                }
+                writeln!(content, "</code></pre>")?;
             }
-            writeln!(content, "</code></pre>")?;
-        }
-        Node::Heading { depth } => {
-            let position = node.position();
-            let title = titles
-                .iter()
-                .find(|t| t.start_md_line == position.line)
-                .ok_or_else(|| anyhow!("failed to find title: position={:?}", position))?;
+            Node::Heading { depth } => {
+                let position = node.position();
+                let title = titles
+                    .iter()
+                    .find(|t| t.start_md_line == position.line)
+                    .ok_or_else(|| anyhow!("failed to find title: position={:?}", position))?;
 
-            assert!(depth >= 1);
-            assert!(depth <= 6);
+                assert!(depth >= 1);
+                assert!(depth <= 6);
 
-            writeln!(content, r#"<h{} id="{}">"#, depth, title.slug)?;
-            write!(content, r##"  <a class="title" href="#{}">"##, title.slug)?;
-            children(content, footnote_defs, node)?;
-            writeln!(content, "</a>")?;
-            writeln!(
-                content,
-                r##"  <a class="hash-anchor" href="#{}" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>"##,
-                title.slug
-            )?;
-            writeln!(content, "</h{}>", depth)?;
-        }
-        Node::Table => {
-            writeln!(content, "<table>")?;
-            let mut rows = node.children();
-            let thead = rows.next().ok_or(anyhow!("expected table element to have thead and tbody as first two children, but it did not"))?;
-            // `inside_thead` is only meaningful for a row of cells.
-            assert!(matches!(thead.get()?, Node::TableRow));
-            writeln!(content, "<thead>")?;
-            md_to_html_rec(content, footnote_defs, thead, titles, true)?;
-            writeln!(content, "</thead>")?;
-
-            writeln!(content, "<tbody>")?;
-            for child in rows {
-                md_to_html_rec(content, footnote_defs, child, titles, false)?;
+                if enter {
+                    writeln!(content, r#"<h{} id="{}">"#, depth, title.slug)?;
+                    write!(content, r##"  <a class="title" href="#{}">"##, title.slug)?;
+                } else {
+                    writeln!(content, "</a>")?;
+                    writeln!(
+                        content,
+                        r##"  <a class="hash-anchor" href="#{}" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>"##,
+                        title.slug
+                    )?;
+                    writeln!(content, "</h{}>", depth)?;
+                }
             }
-            writeln!(content, "</tbody>")?;
-
-            writeln!(content, "</table>\n\n")?;
-        }
-        Node::ThematicBreak => {
-            writeln!(content, "<hr />")?;
-        }
-        Node::TableRow => {
-            writeln!(content, "<tr>")?;
-            for child in node.children() {
-                md_to_html_rec(content, footnote_defs, child, titles, inside_thead)?;
+            Node::Table => {
+                if enter {
+                    let thead = node.first_child().ok_or(anyhow!("expected table element to have thead and tbody as first two children, but it did not"))?;
+                    assert!(matches!(thead.get()?, Node::TableRow));
+                    writeln!(content, "<table>")?;
+                    writeln!(content, "<thead>")?;
+                } else {
+                    writeln!(content, "</tbody>")?;
+                    writeln!(content, "</table>\n\n")?;
+                }
             }
-            writeln!(content, "</tr>")?;
-        }
-        Node::TableCell => {
-            let tag = if inside_thead { "th" } else { "td" };
-            write!(content, "<{}>", tag)?;
-            children(content, footnote_defs, node)?;
-            writeln!(content, "</{}>", tag)?;
-        }
-        Node::ListItem => {
-            write!(content, "<li>")?;
-            children(
-                content,
-                footnote_defs,
-                node.only_paragraph().unwrap_or(node),
-            )?;
-            writeln!(content, "</li>")?;
-        }
-        Node::Paragraph => {
-            write!(content, "<p>")?;
-            children(content, footnote_defs, node)?;
-            writeln!(content, "</p>")?;
+            Node::ThematicBreak => {
+                writeln!(content, "<hr />")?;
+            }
+            Node::TableRow => {
+                if enter {
+                    writeln!(content, "<tr>")?;
+                } else {
+                    writeln!(content, "</tr>")?;
+                    // The first row is the header.
+                    if node.previous().is_none() {
+                        writeln!(content, "</thead>")?;
+                        writeln!(content, "<tbody>")?;
+                    }
+                }
+            }
+            Node::TableCell => {
+                let row = node.parent().expect("a cell is in a row");
+                let tag = if row.previous().is_some() { "td" } else { "th" };
+                if enter {
+                    write!(content, "<{}>", tag)?;
+                } else {
+                    writeln!(content, "</{}>", tag)?;
+                }
+            }
+            Node::ListItem => {
+                if enter {
+                    write!(content, "<li>")?;
+                } else {
+                    writeln!(content, "</li>")?;
+                }
+            }
+            Node::Paragraph => {
+                if !md_paragraph_is_bare(node)? {
+                    if enter {
+                        write!(content, "<p>")?;
+                    } else {
+                        writeln!(content, "</p>")?;
+                    }
+                }
+            }
         }
     }
 
@@ -2057,7 +2144,7 @@ fn md_render_article(
         md_render_toc(&mut sb, &md_titles)?;
 
         let mut footnote_defs = Vec::with_capacity(8);
-        md_to_html_rec(&mut sb, &mut footnote_defs, root, &md_titles, false)?;
+        md_html_render(&mut sb, &mut footnote_defs, root, false, &md_titles)?;
         md_render_footnote_definitions(&mut sb, &footnote_defs)
     })
     .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
@@ -2127,9 +2214,7 @@ fn md_render_footnote_definitions(
         };
 
         writeln!(content, r#"<p>"#)?;
-        for child in paragraph.children() {
-            md_to_html_rec(content, &mut vec![], child, &[], false)?;
-        }
+        md_html_render(content, &mut vec![], paragraph, true, &[])?;
 
         writeln!(
             content,
@@ -2569,7 +2654,7 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
 fn check_langs() {
     // Design integrity of the two lists, checked before anything is rendered.
     // A language listed twice, or in both lists, means one of the two entries
-    // is dead: `md_lint_rec` accepts a code block on the first match.
+    // is dead: `md_lint` accepts a code block on the first match.
     assert!(STANDARD_LANGS.is_sorted(), "STANDARD_LANGS is not sorted");
     assert!(CUSTOM_LANGS.is_sorted(), "CUSTOM_LANGS is not sorted");
     for (i, lang) in STANDARD_LANGS.iter().enumerate() {
