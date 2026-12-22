@@ -146,6 +146,25 @@ dom_input.addEventListener("keydown", (e) => {
     clear_search();
   }
 });
+// `/` goes to the search box, unless it is typed into a field.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  const target = e.target;
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target.isContentEditable
+  ) {
+    return;
+  }
+  e.preventDefault();
+  dom_input.focus();
+  dom_input.select();
+});
+
 document.getElementById("search-clear").addEventListener("click", () => {
   clear_search();
   dom_input.focus();
