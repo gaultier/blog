@@ -36,17 +36,14 @@ input {
   color: var(--color-less-important);
 }
 
-.article-title {
+.article-title, .article-prelude {
   display: inline-flex;
   justify-content: space-between;
   width: 100%;
-  align-items: center;
 }
 
-.article-prelude {
-  display: inline-flex;
-  justify-content: space-between;
-  width: 100%;
+.article-title {
+  align-items: center;
 }
 
 p {
@@ -88,7 +85,6 @@ p {
   margin: 0;
 }
 
-
 #banner li a {
   border-radius: 8px;
   display: inline-block;
@@ -101,7 +97,7 @@ p {
 }
 
 #me {
-  border-radius: 231px;
+  border-radius: 50%;
   padding: .5rem;
   width: 3rem;
   height: 3rem;
@@ -146,7 +142,6 @@ p {
   margin-right: 1rem;
 }
 
-
 .tag {
   border-radius: 10px;
   background-color: var(--color-banner-bg);
@@ -185,15 +180,12 @@ img, video {
   max-width: 90%;
   height: auto;
   display: block;
-  margin: 0 auto;
-  margin-top: 2rem;
-  margin-bottom: 2rem;
+  margin: 2rem auto;
 }
 
 hr {
   max-width: 30%;
-  margin-top: 3rem;
-  margin-bottom: 3rem;
+  margin-block: 3rem;
 }
 
 :root {
@@ -215,9 +207,8 @@ hr {
 }
 
 body {
-  margin: 0;
+  margin: 0 0 5rem;
   font-family: monospace, sans-serif;
-  margin-bottom: 5rem;
   font-size: 1rem;
   tab-size: 2;
   color: var(--color-main);
@@ -236,9 +227,7 @@ li {
 blockquote {
   border-bottom: 1px solid gray;
   border-top: 1px solid gray;
-  margin: auto;
-  margin-top: 3rem;
-  margin-bottom: 3rem;
+  margin: 3rem auto;
   max-width: 80%;
   color: var(--color-less-important);
   padding: .1rem;
@@ -352,7 +341,6 @@ summary:where(:hover) {
   outline-color: var(--color-on-banner);
 }
 
-
 .hash-anchor {
   opacity: 0;
 }
@@ -394,10 +382,9 @@ p:has(img):has(em) {
   color: var(--color-less-important);
 }
 
-
 @media only screen and (max-width: 650px) {
   .code-line::before { display: none; }
-  code { padding-left: 0.3rem !important; }
+  code { padding-left: 0.3rem; }
 }
 
 details {
@@ -514,13 +501,11 @@ summary {
   font-weight: bold;
 }
 
-
 .toc  {
   border: 1px solid var(--color-less-important);
   border-radius: .2rem;
   margin-bottom: 3rem;
 }
-
 
 /* Prepend title counters in the TOC e.g. `3.4.1 Foobar. */
 .toc ul { 
