@@ -66,7 +66,6 @@ pid$target::*rand*: /self->t/ {}
 
 ## Blog implementation
 
-- [ ] browser: search with `/` shortcut and appears on the side
-- [ ] browser: search shows the full title path to the match e.g. 'my_article: foo/bar/baz'
+- [ ] browser: search shows the full title path to the match e.g. 'my_article: foo/bar/baz' (?)
 - [ ] gen: Articles excerpt on the home page?
 - [ ] gen: Link to related articles at the end (requires post-processing after all articles have been generated)
