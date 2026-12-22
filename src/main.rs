@@ -63,7 +63,7 @@ const HTTP_REQUEST_SIZE_MAX: usize = 1024 * 1024; // 1 MiB.
 const HTTP_READ_TIMEOUT: Duration = Duration::from_secs(30);
 // How long an idle live-reload client waits before sending a keepalive.
 const LIVE_RELOAD_KEEPALIVE: Duration = Duration::from_secs(30);
-const IGNORED_MARKDOWN_FILES: [&str; 3] = ["README.md", "todo.md", "index.md"];
+const IGNORED_MARKDOWN_FILES: [&str; 4] = ["README.md", "todo.md", "index.md", "CLAUDE.md"];
 
 // Compile-time checks on the constants above. They cost nothing at runtime and
 // they fail before the program ever runs, which is the earliest a broken
@@ -4668,6 +4668,7 @@ mod tests {
         assert!(is_ignored_markdown_file(Path::new("./todo.md")));
         // The generator and the watcher used to disagree about this one.
         assert!(is_ignored_markdown_file(Path::new("posts/index.md")));
+        assert!(is_ignored_markdown_file(Path::new("CLAUDE.md")));
 
         assert!(!is_ignored_markdown_file(Path::new("an_article.md")));
         assert!(!is_ignored_markdown_file(Path::new("readme.md")));

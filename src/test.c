@@ -916,6 +916,7 @@ static void test_ignored_markdown_files_match_on_the_file_name(void) {
   assert(is_ignored_markdown_file(S("README.md")));
   assert(is_ignored_markdown_file(S("./todo.md")));
   assert(is_ignored_markdown_file(S("posts/index.md")));
+  assert(is_ignored_markdown_file(S("CLAUDE.md")));
 
   assert(!is_ignored_markdown_file(S("an_article.md")));
   assert(!is_ignored_markdown_file(S("readme.md")));

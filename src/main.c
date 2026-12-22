@@ -43,7 +43,7 @@ static const char *const STANDARD_LANGS[] = {
 static const char *const CUSTOM_LANGS[] = {"awk", "dtrace", "gnuplot", "odin",
                                            "toml"};
 static const char *const IGNORED_MARKDOWN_FILES[] = {"README.md", "todo.md",
-                                                     "index.md"};
+                                                     "index.md", "CLAUDE.md"};
 // Spellings that are always wrong: `DTrace`, `KiB` and `kB` have one correct
 // casing each.
 static const char *const INCORRECT_SPELLINGS[] = {
