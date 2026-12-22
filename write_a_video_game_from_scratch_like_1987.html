@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -194,12 +194,12 @@ Do not edit it by hand.
 <p>This mechanism is called <code>MIT-MAGIC-COOKIE-1</code>.</p>
 <p>The catch is that this file contains multiple tokens for various authentication mechanisms, and network hosts. Remember, X11 is designed to work over the network. However we only care here about the entry for localhost.</p>
 <p>So we need to parse a little bit. It's basically what <code>libXau</code> does. From its docs:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">The .Xauthority file is a binary file consisting of a sequence of entries</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">The .Xauthority file is a binary file consisting of a sequence of entries</span>
 <span class="line-number"></span><span class="code-hl">in the following format:</span>
 <span class="line-number"></span><span class="code-hl">	2 bytes		Family value (second byte is as in protocol HOST)</span>
 <span class="line-number"></span><span class="code-hl">	2 bytes		address length (always MSB first)</span>
@@ -211,13 +211,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	2 bytes		data length (always MSB first)</span>
 <span class="line-number"></span><span class="code-hl">	D bytes		authorization data string</span>
 </code></pre>
+</div>
 <p>First let's define some types and constants:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">AUTH_ENTRY_FAMILY_LOCAL: u16 : 1</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">AUTH_ENTRY_FAMILY_LOCAL: u16 : 1</span>
 <span class="line-number"></span><span class="code-hl">AUTH_ENTRY_MAGIC_COOKIE: string : &quot;MIT-MAGIC-COOKIE-1&quot;</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">AuthToken :: [16]u8</span>
@@ -228,14 +229,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	auth_data: []u8,</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We only define fields we are interested in.</p>
 <p>Let's now parse each entry accordingly:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">read_x11_auth_entry :: proc(buffer: ^bytes.Buffer) -&gt; (AuthEntry, bool) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">read_x11_auth_entry :: proc(buffer: ^bytes.Buffer) -&gt; (AuthEntry, bool) {</span>
 <span class="line-number"></span><span class="code-hl">	entry := AuthEntry{}</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">	{</span>
@@ -313,13 +315,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	return entry, true</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Now we can sift through the different entries in the file to find the one we are after:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">load_x11_auth_token :: proc(allocator := context.allocator) -&gt; (token: AuthToken, ok: bool) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">load_x11_auth_token :: proc(allocator := context.allocator) -&gt; (token: AuthToken, ok: bool) {</span>
 <span class="line-number"></span><span class="code-hl">	context.allocator = allocator</span>
 <span class="line-number"></span><span class="code-hl">	defer free_all(allocator)</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -356,17 +359,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	return {}, false</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Odin has a nice shorthand to return early on errors: <code>or_return</code>, which is the equivalent of <code>?</code> in Rust or <code>try</code> in Zig. Same thing with <code>or_break</code>.</p>
 <p>And we use it in this manner in <code>main</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">main :: proc() {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">main :: proc() {</span>
 <span class="line-number"></span><span class="code-hl">	auth_token, _ := load_x11_auth_token(context.temp_allocator)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>If we did not find a fitting token, no matter, we will simply carry on with an empty one.</p>
 <p>One interesting thing: in Odin, similarly to Zig, allocators are passed to functions wishing to allocate memory. Contrary to Zig though, Odin has a mechanism to make that less tedious (and more implicit as a result) by essentially passing the allocator as the last function argument which is optional.</p>
 <p>Odin is nice enough to also provide us two allocators that we can use right away: A general purpose allocator, and a temporary allocator that uses an arena.</p>
@@ -381,12 +386,12 @@ Do not edit it by hand.
 </h2>
 <p>This part is almost exactly the same as the first linked article so I'll speed run this.</p>
 <p>First we open a UNIX domain socket:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">connect_x11_socket :: proc() -&gt; os.Socket {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">connect_x11_socket :: proc() -&gt; os.Socket {</span>
 <span class="line-number"></span><span class="code-hl">	SockaddrUn :: struct #packed {</span>
 <span class="line-number"></span><span class="code-hl">		sa_family: os.ADDRESS_FAMILY,</span>
 <span class="line-number"></span><span class="code-hl">		sa_data:   [108]u8,</span>
@@ -409,14 +414,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	os.exit(1)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We try a few possible paths for the socket, that can vary a bit from distribution to distribution.</p>
 <p>We now can send the handshake, and receive general information from the server. Let's define some structs for that per the X11 protocol:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">Screen :: struct #packed {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">Screen :: struct #packed {</span>
 <span class="line-number"></span><span class="code-hl">	id:             u32,</span>
 <span class="line-number"></span><span class="code-hl">	colormap:       u32,</span>
 <span class="line-number"></span><span class="code-hl">	white:          u32,</span>
@@ -441,14 +447,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	resource_id_mask: u32,</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>The structs are <code>#packed</code> to match the network protocol format, otherwise the compiler may insert padding between fields.</p>
 <p>One thing to know about X11: Everything we send has to be padded to a multiple of 4 bytes. We define a helper to do that by using the formula <code>((i32)x + 3) &amp; -4</code> along with a unit test for good measure:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">round_up_4 :: #force_inline proc(x: u32) -&gt; u32 {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">round_up_4 :: #force_inline proc(x: u32) -&gt; u32 {</span>
 <span class="line-number"></span><span class="code-hl">	mask: i32 = -4</span>
 <span class="line-number"></span><span class="code-hl">	return transmute(u32)((transmute(i32)x + 3) &amp; mask)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
@@ -466,14 +473,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	assert(round_up_4(8) == 8)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We can now send the handshake with the authentication token inside. We leverage the <code>writev</code> system call to send multiple separate buffers of different lengths in one call.</p>
 <p>We skip over most of the information the server sends us, since we only are after a few fields:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_handshake :: proc(socket: os.Socket, auth_token: ^AuthToken) -&gt; ConnectionInformation {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_handshake :: proc(socket: os.Socket, auth_token: ^AuthToken) -&gt; ConnectionInformation {</span>
 <span class="line-number"></span><span class="code-hl">	Request :: struct #packed {</span>
 <span class="line-number"></span><span class="code-hl">		endianness:             u8,</span>
 <span class="line-number"></span><span class="code-hl">		pad1:                   u8,</span>
@@ -587,35 +595,38 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Our <code>main</code> now becomes:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">main :: proc() {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">main :: proc() {</span>
 <span class="line-number"></span><span class="code-hl">	auth_token, _ := load_x11_auth_token(context.temp_allocator)</span>
 <span class="line-number"></span><span class="code-hl">	socket := connect_x11_socket()</span>
 <span class="line-number"></span><span class="code-hl">	connection_information := x11_handshake(socket, &amp;auth_token)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>The next step is to create a graphical context. When creating a new entity, we generate an id for it, and send that in the create request. Afterwards, we can refer to the entity by this id:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">next_x11_id :: proc(current_id: u32, info: ConnectionInformation) -&gt; u32 {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">next_x11_id :: proc(current_id: u32, info: ConnectionInformation) -&gt; u32 {</span>
 <span class="line-number"></span><span class="code-hl">	return 1 + ((info.resource_id_mask &amp; (current_id)) | info.resource_id_base)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Time to create a graphical context:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_create_graphical_context :: proc(socket: os.Socket, gc_id: u32, root_id: u32) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_create_graphical_context :: proc(socket: os.Socket, gc_id: u32, root_id: u32) {</span>
 <span class="line-number"></span><span class="code-hl">	opcode: u8 : 55</span>
 <span class="line-number"></span><span class="code-hl">	FLAG_GC_BG: u32 : 8</span>
 <span class="line-number"></span><span class="code-hl">	BITMASK: u32 : FLAG_GC_BG</span>
@@ -646,6 +657,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Finally we create a window. We subscribe to a few events as well:</p>
 <ul>
 <li><code>Exposure</code>: when our window becomes visible</li>
@@ -655,12 +667,12 @@ Do not edit it by hand.
 <li><code>BUTTON_RELEASE</code>: when a mouse button is released</li>
 </ul>
 <p>We also pick an arbitrary background color, yellow. It does not matter because we will always cover every part of the window with our assets.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_create_window :: proc(</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_create_window :: proc(</span>
 <span class="line-number"></span><span class="code-hl">	socket: os.Socket,</span>
 <span class="line-number"></span><span class="code-hl">	window_id: u32,</span>
 <span class="line-number"></span><span class="code-hl">	parent_id: u32,</span>
@@ -727,14 +739,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We decide that our game will have 16 rows and 16 columns, and each asset is 16x16 pixels.</p>
 <p><code>main</code> is now:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">ENTITIES_ROW_COUNT :: 16</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">ENTITIES_ROW_COUNT :: 16</span>
 <span class="line-number"></span><span class="code-hl">ENTITIES_COLUMN_COUNT :: 16</span>
 <span class="line-number"></span><span class="code-hl">ENTITIES_WIDTH :: 16</span>
 <span class="line-number"></span><span class="code-hl">ENTITIES_HEIGHT :: 16</span>
@@ -760,14 +773,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Note that the window dimensions are a hint, they might now be respected, for example in a tiling window manager. We do not handle this case here since the assets are fixed size.</p>
 <p>If you have followed along, you will now see... nothing. That's because we need to tell X11 to show our window with the <code>map_window</code> call:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_map_window :: proc(socket: os.Socket, window_id: u32) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_map_window :: proc(socket: os.Socket, window_id: u32) {</span>
 <span class="line-number"></span><span class="code-hl">	opcode: u8 : 8</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">	Request :: struct #packed {</span>
@@ -789,6 +803,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We now see:</p>
 <p><img src="game-x11-empty-background.png" alt="Empty yellow window" /></p>
 <p>Time to start programming the game itself!</p>
@@ -800,22 +815,23 @@ Do not edit it by hand.
 <p>Here is our sprite, the one image containing all our assets:</p>
 <p><img src="game-x11-sprite.png" alt="Our sprite" /></p>
 <p>Odin has a nice feature to embed the image file in our executable which makes redistribution a breeze and startup a bit faster, so we'll do that:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">	png_data := #load(&quot;sprite.png&quot;)</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">	png_data := #load(&quot;sprite.png&quot;)</span>
 <span class="line-number"></span><span class="code-hl">	sprite, err := png.load_from_bytes(png_data, {})</span>
 <span class="line-number"></span><span class="code-hl">	assert(err == nil)</span>
 </code></pre>
+</div>
 <p>Now here is the catch: The X11 image format is different from the one in the sprite so we have to swap the bytes around:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">	sprite_data := make([]u8, sprite.height * sprite.width * 4)</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">	sprite_data := make([]u8, sprite.height * sprite.width * 4)</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">	// Convert the image format from the sprite (RGB) into the X11 image format (BGRX).</span>
 <span class="line-number"></span><span class="code-hl">	for i := 0; i &lt; sprite.height * sprite.width - 3; i += 1 {</span>
@@ -825,6 +841,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">		sprite_data[i * 4 + 3] = 0 // pad</span>
 <span class="line-number"></span><span class="code-hl">	}</span>
 </code></pre>
+</div>
 <p>The <code>A</code> component is actually unused since we do not have transparency.</p>
 <p>Now that our image is in (client) memory, how to make it available to the server? Which, again, in the X11 model, might be running on a totally different machine across the world!</p>
 <p>X11 has 3 useful calls for images: <code>CreatePixmap</code> and <code>PutImage</code>. A <code>Pixmap</code> is an off-screen image buffer. <code>PutImage</code> uploads image data either to a pixmap or to the window directly (a 'drawable' in X11 parlance). <code>CopyArea</code> copies one rectangle in one drawable to another drawable.</p>
@@ -840,12 +857,12 @@ Do not edit it by hand.
 <p>Unfortunately, the X standard does not enforce that (it says: &quot;may or may not [...]&quot;), but that's a useful model to have in mind.</p>
 <p>Another useful model is to think of what happens when the X server is running across the network: We only want to send the image data once because that's time-consuming, and afterwards issue cheap <code>CopyArea</code> commands that are only a few bytes each.</p>
 <p>Ok, let's implement that then:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_create_pixmap :: proc(</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">x11_create_pixmap :: proc(</span>
 <span class="line-number"></span><span class="code-hl">	socket: os.Socket,</span>
 <span class="line-number"></span><span class="code-hl">	window_id: u32,</span>
 <span class="line-number"></span><span class="code-hl">	pixmap_id: u32,</span>
@@ -988,13 +1005,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Let's try in <code>main</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">	img_depth: u8 = 24</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">	img_depth: u8 = 24</span>
 <span class="line-number"></span><span class="code-hl">	pixmap_id := next_x11_id(window_id, connection_information)</span>
 <span class="line-number"></span><span class="code-hl">	x11_create_pixmap(</span>
 <span class="line-number"></span><span class="code-hl">		socket,</span>
@@ -1043,6 +1061,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">		16,</span>
 <span class="line-number"></span><span class="code-hl">	)</span>
 </code></pre>
+</div>
 <p>Result:</p>
 <p><img src="game-x11-first-image.png" alt="First images on the screen" /></p>
 <p>We are now ready to focus on the game entities.</p>
@@ -1051,12 +1070,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#the-game-entities" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>We have a few different entities we want to show, each is a 16x16 section of the sprite sheet. Let's define their coordinates to be readable:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">Position :: struct {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">Position :: struct {</span>
 <span class="line-number"></span><span class="code-hl">	x: u16,</span>
 <span class="line-number"></span><span class="code-hl">	y: u16,</span>
 <span class="line-number"></span><span class="code-hl">}</span>
@@ -1091,13 +1110,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	.Mine_idle = {x = 64, y = 40},</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>And we'll group everything we need in one struct called <code>Scene</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">Scene :: struct {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">Scene :: struct {</span>
 <span class="line-number"></span><span class="code-hl">	window_id:              u32,</span>
 <span class="line-number"></span><span class="code-hl">	gc_id:                  u32,</span>
 <span class="line-number"></span><span class="code-hl">	sprite_pixmap_id:       u32,</span>
@@ -1105,28 +1125,30 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	mines:                  [ENTITIES_ROW_COUNT * ENTITIES_COLUMN_COUNT]bool,</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>The first interesting field is <code>displayed_entities</code> which keeps track of which assets are shown. For example, a mine is either covered, uncovered and exploded if the player clicked on it, or uncovered and idle if the player won).</p>
 <p>The second one is <code>mines</code> which simply keeps track of where mines are. It could be a bitfield to optimize space but I did not bother.</p>
 <p>In <code>main</code> we create a new scene and plant mines randomly.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">	scene := Scene {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">	scene := Scene {</span>
 <span class="line-number"></span><span class="code-hl">		window_id              = window_id,</span>
 <span class="line-number"></span><span class="code-hl">		gc_id                  = gc_id,</span>
 <span class="line-number"></span><span class="code-hl">		sprite_pixmap_id       = pixmap_id,</span>
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">	reset(&amp;scene)</span>
 </code></pre>
+</div>
 <p>We put this logic in the <code>reset</code> helper so that the player can easily restart the game with one keystroke:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">reset :: proc(scene: ^Scene) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">reset :: proc(scene: ^Scene) {</span>
 <span class="line-number"></span><span class="code-hl">	for &amp;entity in scene.displayed_entities {</span>
 <span class="line-number"></span><span class="code-hl">		entity = .Covered</span>
 <span class="line-number"></span><span class="code-hl">	}</span>
@@ -1136,14 +1158,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Here I used a 1/4 chance that a cell has a mine.</p>
 <p>We are now ready to render our (static for now) scene:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">render :: proc(socket: os.Socket, scene: ^Scene) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">render :: proc(socket: os.Socket, scene: ^Scene) {</span>
 <span class="line-number"></span><span class="code-hl">	for entity, i in scene.displayed_entities {</span>
 <span class="line-number"></span><span class="code-hl">		rect := ASSET_COORDINATES[entity]</span>
 <span class="line-number"></span><span class="code-hl">		row, column := idx_to_row_column(i)</span>
@@ -1163,6 +1186,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>And here is what we get:</p>
 <p><img src="game-x11-first-scene.png" alt="First scene" /></p>
 <p>The next step is to respond to events.</p>
@@ -1171,12 +1195,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#reacting-to-keyboard-and-mouse-events" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>This is very straightforward. Since the only messages we expect are for keyboard and mouse events, with a fixed size of 32 bytes, we simply read 32 bytes exactly in a blocking fashion. The first byte indicates which kind of event it is:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">wait_for_x11_events :: proc(socket: os.Socket, scene: ^Scene) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">wait_for_x11_events :: proc(socket: os.Socket, scene: ^Scene) {</span>
 <span class="line-number"></span><span class="code-hl">	GenericEvent :: struct #packed {</span>
 <span class="line-number"></span><span class="code-hl">		code: u8,</span>
 <span class="line-number"></span><span class="code-hl">		pad:  [31]u8,</span>
@@ -1254,6 +1278,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>If the event is <code>Exposed</code>, we simply render (that's our first render when the window becomes visible - or if the window was minimized and then made visible again).</p>
 <p>If the event is the <code>Enter</code> key, we reset the state of the game and render. X11 differentiates between physical and logical keys on the keyboard but that does not matter here (or I would argue in most games: we are interested in the physical location of the key, not what the user mapped it to).</p>
 <p>If the event is (pressing and) releasing a mouse button, we run the game logic to uncover a cell and render.</p>
@@ -1270,12 +1295,12 @@ Do not edit it by hand.
 </ul>
 <p>The one thing that tripped me is that we inspect all 8 neighboring cells to count mines, but when doing the flood fill, we only visit the 4 neighboring cells: up, right, down, left - not the diagonal neighbors. Otherwise the flood fill ends up uncovering all cells in the game at once.</p>
 <p>First, we need to translate the mouse position in the window to a cell index/row/column in our grid:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">row_column_to_idx :: #force_inline proc(row: int, column: int) -&gt; int {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">row_column_to_idx :: #force_inline proc(row: int, column: int) -&gt; int {</span>
 <span class="line-number"></span><span class="code-hl">	return cast(int)row * ENTITIES_COLUMN_COUNT + cast(int)column</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -1288,13 +1313,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	return idx, row, column</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Then the game logic:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">on_cell_clicked :: proc(x: u16, y: u16, scene: ^Scene) {</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">on_cell_clicked :: proc(x: u16, y: u16, scene: ^Scene) {</span>
 <span class="line-number"></span><span class="code-hl">	idx, row, column := locate_entity_by_coordinate(x, y)</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">	mined := scene.mines[idx]</span>
@@ -1314,15 +1340,16 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>The objective is to uncover all cells without mines. We could keep a counter around and decrement it each time, but I wanted to make it idiot-proof, so I simply scan the grid to count how many uncovered cells without a mine underneath remain (in <code>count_remaining_goals</code>). No risk that way to have a desync between the game state and what is shown on the screen, because we did not decrement the counter in one edge case.</p>
 <p><code>uncover_all_cells</code> unconditionally reveals the whole grid when the player won or lost. We just need to show the mines exploded when they lost, and idle when they won.</p>
 <p><code>uncover_cells_flood_fill</code> is the interesting one. We use recursion, and to avoid visiting the same cells multiple times and potentially getting into infinite recursion, we track which cells were visited:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">uncover_cells_flood_fill :: proc(</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">uncover_cells_flood_fill :: proc(</span>
 <span class="line-number"></span><span class="code-hl">	row: int,</span>
 <span class="line-number"></span><span class="code-hl">	column: int,</span>
 <span class="line-number"></span><span class="code-hl">	displayed_entities: ^[ENTITIES_COLUMN_COUNT * ENTITIES_ROW_COUNT]Entity_kind,</span>
@@ -1370,6 +1397,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>There are a few helpers here and there that are simple, but otherwise... that's it, that's the end. We're done! All under 1000 lines of code without any tricks or clever things.</p>
 <p><img src="https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png" alt="Screenshot" /></p>
 <h2 id="conclusion">
@@ -1387,12 +1415,12 @@ Do not edit it by hand.
 </h2>
 <details>
   <summary>The full code</summary>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Odin</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-odin"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import &quot;core:bytes&quot;</span>
 <span class="line-number"></span><span class="code-hl">import &quot;core:image/png&quot;</span>
@@ -2396,6 +2424,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	}</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
 

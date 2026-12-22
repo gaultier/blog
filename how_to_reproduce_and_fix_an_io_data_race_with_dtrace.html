@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -128,12 +128,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#a-minimal-reproducer" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>The real codebase is big but here is a minimal reproducer for this article. It's conceptually quite simple: a goroutine writes to the file, and another goroutine reads from this file as soon as it is present, and parses the data (which is simply a host and port e.g. <code>localhost:4567</code>). In the real code, the two goroutines are in different components (they might even run in different OS processes now that I think of it) and thus an in-memory synchronization mechanism (mutex, etc) is not feasible:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;fmt&quot;</span>
@@ -189,32 +189,34 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	fmt.Printf(&quot;host=%s addr=%s\n&quot;, host, addr)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>The code tries to (spoiler alert: not quite correctly) spin in a loop to wait for the file to appear, and then reads from it.</p>
 <p>When we run this, sometimes it works fine, and sometimes it fails. A clear data race on a shared resource!</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go run io_race.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go run io_race.go</span>
 <span class="line-number"></span><span class="code-hl">host=localhost addr=28773</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">$ go run io_race.go</span>
 <span class="line-number"></span><span class="code-hl">error reading: missing port in address</span>
 <span class="line-number"></span><span class="code-hl">exit status 1</span>
 </code></pre>
+</div>
 <p>The astute  reader may have already detected a classic <a href="https://en.wikipedia.org/wiki/Time-of-check_to_time-of-use">TOCTOU</a> issue.</p>
 <h2 id="observe-reads-and-writes">
   <a class="title" href="#observe-reads-and-writes">Observe reads and writes</a>
   <a class="hash-anchor" href="#observe-reads-and-writes" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>We have two main possible approaches: observe system calls (with the <code>syscall::read:entry</code> syntax), or observe Go function calls (with the <code>pid$target::os.ReadFile:entry</code> syntax). Let's do both because it will turn out useful in a moment:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::os.ReadFile:entry</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::os.ReadFile:entry</span>
 <span class="line-number"></span><span class="code-hl">{</span>
 <span class="line-number"></span><span class="code-hl">  this-&gt;name = stringof(copyin(arg0, arg1));</span>
 <span class="line-number"></span><span class="code-hl">  ustack();</span>
@@ -272,13 +274,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  self-&gt;trace = 0;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Let's observe the happy case:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
 <span class="line-number"></span><span class="code-hl">host=localhost addr=45564</span>
 <span class="line-number"></span><span class="code-hl">CPU     ID                    FUNCTION:NAME</span>
 <span class="line-number"></span><span class="code-hl">  5  65087                    os.Stat:entry </span>
@@ -315,15 +318,16 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  7  65044               os.ReadFile:return </span>
 <span class="line-number"></span><span class="code-hl">dtrace: pid 99037 has exited</span>
 </code></pre>
+</div>
 <p><em>The last read returning 0 is normal: this is how <code>os.ReadFile</code> detects the end of the file.</em></p>
 <p>We see that this case worked out well because the write fully finished before the read started.</p>
 <p>And now the error case (note how the syscalls are interleaved differently from the previous case):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
 <span class="line-number"></span><span class="code-hl">error reading: missing port in address</span>
 <span class="line-number"></span><span class="code-hl">CPU     ID                    FUNCTION:NAME</span>
 <span class="line-number"></span><span class="code-hl">  7 532133                    os.Stat:entry </span>
@@ -356,6 +360,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  6 532132              os.WriteFile:return </span>
 <span class="line-number"></span><span class="code-hl">dtrace: pid 432 has exited</span>
 </code></pre>
+</div>
 <p>Now, the bug triggered because the read operation finished before the write operation could. Thus, the read sees no data (<code>res=0</code>).</p>
 <p>Note the order of operations for this bug to occur:</p>
 <ol>
@@ -385,18 +390,19 @@ Do not edit it by hand.
 <p>The chill action causes DTrace to spin for the specified number of nanoseconds. chill is primarily useful for exploring problems that might be timing related. For example, you can use this action to open race condition windows, or to bring periodic events into or out of phase with one another. Because interrupts are disabled while in DTrace probe context, any use of chill will induce interrupt latency, scheduling latency, and dispatch latency.</p>
 </blockquote>
 <p>Perfect! Let's try it (and remember to use the <code>-w</code> option on the DTrace command line to allow destructive actions):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Diff</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-diff"><span class="line-number"></span><span class="code-hl">syscall::write:entry </span>
+<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">syscall::write:entry </span>
 <span class="line-number"></span><span class="code-hl">/pid==$target/</span>
 <span class="line-number"></span><span class="code-hl">{</span>
 <span class="line-number"></span><span class="code-hl">+ chill(500000000);</span>
 <span class="line-number"></span><span class="code-hl">  self-&gt;trace = 1;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>To limit adverse effects on the system, DTrace limits the <code>chill</code> value to 500 ms:</p>
 <blockquote>
 <p>DTrace will refuse to execute the chill action for more than 500 milliseconds out of each one-second interval on any given CPU.</p>
@@ -410,12 +416,12 @@ Do not edit it by hand.
 <p>My biggest, niche pet peeve is seeing the use of <code>stat(2)</code> before doing an operation on the file. Not only is this unnecessary in nearly every case (the I/O operation such as <code>read(2)</code> or <code>write(2)</code> will report <code>EEXIST</code> if the file does not exist), not only is this a waste of time and battery, not only will many standard libraries do a <code>stat(2)</code> call anyway as part of reading/writing a file, but it also opens the door to various, hard-to-diagnose, TOCTOU issues, such as here.</p>
 <p>I guess a fine use of <code>stat(2)</code> before reading a file is to discover the file size, in order to reserve capacity in a growable array before reading the file data into it. It is just a hint anyway to avoid lots of reallocations. This is in fact exactly what <code>os.ReadFile</code> does under the covers. Which makes our use of <code>os.Stat</code> even more redundant.</p>
 <p>Now, let's fix the bug by doing less (as it is often the case, I have found). We can simply try to read the file and parse its content. If we fail, we retry.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Diff</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-diff"><span class="line-number"></span><span class="code-hl">--- io_race.go	2025-10-01 18:01:47</span>
+<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">--- io_race.go	2025-10-01 18:01:47</span>
 <span class="line-number"></span><span class="code-hl">+++ io_race_fixed.go	2025-10-01 18:14:51</span>
 <span class="line-number"></span><span class="code-hl">@@ -25,18 +25,18 @@</span>
 <span class="line-number"></span><span class="code-hl"> 	_ = os.WriteFile(fileName, []byte(addr), 0600)</span>
@@ -444,6 +450,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl"> 	return host, addr, err</span>
 <span class="line-number"></span><span class="code-hl"> }</span>
 </code></pre>
+</div>
 <p>With the patch applied, we see in the DTrace output, even with the write delay, that the bug is fixed. We sometimes do multiple reads until one succeeds with the right data.</p>
 <p>There are other possible ways to fix this problem such as using a lockfile, etc, but this is the simplest.</p>
 <h2 id="conclusion">

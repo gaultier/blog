@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -130,12 +130,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#the-investigation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>The table (only showing the relevant fields) looks like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE TABLE courier_messages (</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE TABLE courier_messages (</span>
 <span class="line-number"></span><span class="code-hl">  id UUID NOT NULL,</span>
 <span class="line-number"></span><span class="code-hl">  created_at TIMESTAMP NOT NULL,</span>
 <span class="line-number"></span><span class="code-hl">  nid UUID NULL,</span>
@@ -145,14 +145,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  INDEX courier_messages_nid_recipient_created_at_id_idx (nid ASC, recipient ASC, created_at DESC)</span>
 <span class="line-number"></span><span class="code-hl">)</span>
 </code></pre>
+</div>
 <p><code>nid</code> is the tenant id, because <a href="https://github.com/ory/kratos">Kratos</a> in its enterprise edition supports multi-tenancy, and each row stores the tenant id. Since it is a constant here, we can ignore it.</p>
 <p>And the query roughly does:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT * </span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT * </span>
 <span class="line-number"></span><span class="code-hl">FROM courier_messages</span>
 <span class="line-number"></span><span class="code-hl">WHERE nid = ? </span>
 <span class="line-number"></span><span class="code-hl">    AND (created_at &lt; ? OR created_at = ?)</span>
@@ -160,17 +161,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">ORDER BY created_at DESC, id ASC</span>
 <span class="line-number"></span><span class="code-hl">LIMIT 100;</span>
 </code></pre>
+</div>
 <p>This is basic pagination by <code>(created_at, id)</code>. The query gets generated from a pagination library so it looks a bit funky and perhaps slightly suboptimal but it works correctly.</p>
 <p>So why is it so goddamn slow?</p>
 <p>I looked at the first step in the plan using <code>EXPLAIN ANALYZE</code> and I see we do use the index <code>courier_messages_nid_recipient_created_at_id_idx</code> (indeed, the statistics from CockroachDB mentioned <code>Full table scan: No</code>):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">table: courier_messages@courier_messages_nid_recipient_created_at_id_idx</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">table: courier_messages@courier_messages_nid_recipient_created_at_id_idx</span>
 <span class="line-number"></span><span class="code-hl">spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</span>
 </code></pre>
+</div>
 <p>Let's unpack it, the index in use is <code>nid ASC, recipient ASC, created_at DESC)</code>, and a span is <code>/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'</code>, which means:</p>
 <ol>
 <li>We use CockroachDB in a multi-region setup. The query is fanned-out to all regions in parallel. So far so good.</li>
@@ -188,12 +191,12 @@ Do not edit it by hand.
 <p>Which is very inefficient.</p>
 <p>Even worse: due to the <code>ORDER BY</code> clause, we load these millions of rows into memory, then we sort them, then we filter them, and finally we apply the <code>LIMIT</code>. That explains the high SQL CPU time of 442 ms.</p>
 <p>These steps are visible in the plan:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">  └── • limit</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">  └── • limit</span>
 <span class="line-number"></span><span class="code-hl">      │ count: 100</span>
 <span class="line-number"></span><span class="code-hl">      │</span>
 <span class="line-number"></span><span class="code-hl">      └── • filter</span>
@@ -209,6 +212,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">                    table: courier_messages@courier_messages_nid_recipient_created_at_id_idx</span>
 <span class="line-number"></span><span class="code-hl">                    spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</span>
 </code></pre>
+</div>
 <p>So, completely suboptimal.</p>
 <h2 id="the-right-fix">
   <a class="title" href="#the-right-fix">The right fix</a>
@@ -217,14 +221,15 @@ Do not edit it by hand.
 <p>What we want is this index: <code>(nid, created_at, id)</code> so that the 3 provided fields in the query are used in the index.</p>
 <p>It turns out that this index used to exist! And then at some point it was removed. Either the person thought this index is unused, or that another index is better in this case. But that was the wrong move.</p>
 <p>Ok, so we just have to re-add it I guess:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE INDEX courier_messages_nid_created_at_id_idx</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE INDEX courier_messages_nid_created_at_id_idx</span>
 <span class="line-number"></span><span class="code-hl">  ON courier_messages (nid ASC, created_at DESC, id ASC);</span>
 </code></pre>
+</div>
 <p>CockroachDB has a cool feature where you can add an index in production as <code>NOT VISIBLE</code>, which means no queries use it, and then when testing, you can force your query to see the index and use it. I did that, and I confirmed the same query used the new index. Since indexes are added in a background job (and we can even lower the load with <code>LOW PRIORITY</code>), we have the luxury to experiment in production safely.</p>
 <p>Since <code>Kratos</code> supports 4 databases (SQLite, PostgreSQL, MySQL, CockroachDB), and this fix works on all databases, every single user benefits from it!</p>
 <h2 id="the-wrong-fix">

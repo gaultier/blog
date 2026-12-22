@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -185,17 +185,18 @@ Do not edit it by hand.
 <p>I will be using the <code>nasm</code> assembler which is simple, cross-platform, fast, and has quite a readable syntax.</p>
 <p>For the GUI, I will be using X11 since I am based on Linux and it has some interesting properties that make it easy to do without external libraries. If you are running Wayland, it should work with XWayland out of the box (<em>EDIT: After testing it, I can confirm it does work</em>), and perhaps also on macOS with XQuartz, but I have not tested those (for macOS, remember to tell <code>nasm</code> to use the <code>macho64</code> format, since macOS does not use the ELF format! Also, the stock linker on macOS does not support <code>-static</code>.).</p>
 <p>Note that the only difference between *nix operating systems in the context of this program is the system call values. Since I am based on Linux I will be using the Linux system call values, but 'porting' this program to, say, FreeBSD, would only require to change those values, possibly using the <code>nasm</code> macros:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%ifdef linux</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%ifdef linux</span>
 <span class="line-number"></span><span class="code-hl">  %define SYSCALL_EXIT 60</span>
 <span class="line-number"></span><span class="code-hl">%elifdef freebsd</span>
 <span class="line-number"></span><span class="code-hl">  %define SYSCALL_EXIT 1</span>
 <span class="line-number"></span><span class="code-hl">%endif</span>
 </code></pre>
+</div>
 <blockquote>
 <p><code>%define</code> and its variants are part of the macro system in <code>nasm</code>, which is powerful but we will only use it here to define constants, just like in C: <code>#define FOO 3</code>.</p>
 </blockquote>
@@ -218,12 +219,12 @@ Do not edit it by hand.
 </h2>
 <p>Let's start slow with minimal program that simply exits with 0, and build from there.</p>
 <p>First, we tell nasm we are writing a 64 bit program and that we target x86_64. Then, we need a main function, which we call <code>_start</code> and needs to be visible since this is the entry point of our program (hence the <code>global</code> keyword):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Comments start with a semicolon!</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Comments start with a semicolon!</span>
 <span class="line-number"></span><span class="code-hl">BITS 64 ; 64 bits.</span>
 <span class="line-number"></span><span class="code-hl">CPU X64 ; Target the x86_64 family of CPUs.</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -232,37 +233,40 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">_start:</span>
 <span class="line-number"></span><span class="code-hl">  xor rax, rax ; Set rax to 0. Not actually needed, it's just to avoid having an empty body.</span>
 </code></pre>
+</div>
 <p><code>section .text</code> is telling <code>nasm</code> and the linker, that what follows is code that should be placed in the text section of the executable.</p>
 <p>We will soon have a <code>section .data</code> for our global variables.</p>
 <p>Note that those section usually get mapped by the OS to different pages in memory with different permissions (visible with <code>readelf -l</code>) so that the text section is not writable and the data section is not executable, but that varies from OS to OS.</p>
 <p>The <code>_start</code> function has a body that does nothing for now, but not for long. The actual name of the main function is actually up to us, it's just that <code>start</code> or <code>_start</code> is usual.</p>
 <p>We build and run our little program like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main</span>
 </code></pre>
+</div>
 <p><code>nasm</code> actually only produces an object file, so to get an executable out of it, we need to invoke the linker <code>ld</code>. The flag <code>-g</code> is telling <code>nasm</code> to produce debugging information which is immensely useful when writing raw assembly, since firing the debugger is often our only recourse in face of a bug.</p>
 <p><em>To remove the debugging information, we can pass <code>-s</code> to the linker, for example when we are about to ship our program and want to save a few KiB.</em></p>
 <p>We finally have an executable:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ file ./main</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ file ./main</span>
 <span class="line-number"></span><span class="code-hl">main: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, with debug_info, not stripped</span>
 </code></pre>
+</div>
 <p>We can see the different sections with <code>readelf -a ./main</code>, and it tells us that the <code>.text</code> section, which contains our code, is only 3 bytes long.</p>
 <p>Now, if we try to run our program, it will segfault. That's because we are expected by the operating system to exit (using the exit system call) ourselves (otherwise the CPU will keep executing whatever comes after our entry point until it hits an unmapped page, triggering a segfault). That's what libc does for us in C programs, so let's handle that:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define SYSCALL_EXIT 60</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define SYSCALL_EXIT 60</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">global _start:</span>
 <span class="line-number"></span><span class="code-hl">_start:</span>
@@ -270,6 +274,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  mov rdi, 0</span>
 <span class="line-number"></span><span class="code-hl">  syscall</span>
 </code></pre>
+</div>
 <blockquote>
 <p><code>nasm</code> uses the Intel syntax: <code>&lt;instruction&gt; &lt;destination&gt;, &lt;source&gt;</code>, so <code>mov rdi, 0</code> puts 0 into the register <code>rdi</code>. Other assemblers use the AT&amp;T syntax which swaps the source and destination. My advice: pick one syntax and one assembler and stick to it, both syntaxes are fine and most tools have some support for both.</p>
 </blockquote>
@@ -284,34 +289,37 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 </blockquote>
 <p>Back to our program: when we run it, we see...nothing. That's because everything went well, true to the UNIX philosophy!</p>
 <p>We can check the exit code:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ ./main; echo $?</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ ./main; echo $?</span>
 <span class="line-number"></span><span class="code-hl">0</span>
 </code></pre>
+</div>
 <p>Changing <code>mov rdi, 0</code> to <code>mov rdi, 8</code> will now result in:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ ./main; echo $?</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ ./main; echo $?</span>
 <span class="line-number"></span><span class="code-hl">8</span>
 </code></pre>
+</div>
 <p>Another way to observe system calls made by a program is with <code>strace</code>, which will also prove very useful when troubleshooting. On some BSD, its equivalent is <code>truss</code> or <code>dtruss</code>.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ strace ./main</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ strace ./main</span>
 <span class="line-number"></span><span class="code-hl">execve(&quot;./main&quot;, [&quot;./main&quot;], 0x7ffc60e6bf10 /* 60 vars */) = 0</span>
 <span class="line-number"></span><span class="code-hl">exit(8)                                 = ?</span>
 <span class="line-number"></span><span class="code-hl">+++ exited with 8 +++</span>
 </code></pre>
+</div>
 <p>Let's change it back to 0 and continue.</p>
 <h2 id="a-stack-primer">
   <a class="title" href="#a-stack-primer">A stack primer</a>
@@ -358,12 +366,12 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
   </tbody>
 </table>
 <p>We then pass the address on the stack of the beginning of the string to the <code>write</code> syscall, as well as its length:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define SYSCALL_WRITE 1</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define SYSCALL_WRITE 1</span>
 <span class="line-number"></span><span class="code-hl">%define STDOUT 1</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">print_hello:</span>
@@ -389,6 +397,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp ; Restore rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <blockquote>
 <p><code>lea destination, source</code> loads the effective address of the source into the destination, which is how C pointers are implemented. To dereference a memory location we use square brackets. So, assuming we just have loaded an address into <code>rdi</code> with <code>lea</code>, e.g. <code>lea rdi, [hello_world]</code>, and we want to store the value at the address into <code>rax</code>, we do: <code>mov rax, [rdi]</code>. We usually have to tell <code>nasm</code> how many bytes to dereference with <code>BYTE</code>, <code>WORD</code>, <code>DWORD</code>, <code>QWORD</code> so: <code>mov rax, DWORD [rdi]</code>, because <code>nasm</code> does not keep track of the sizes of each variable. That's also what the C compiler does when we dereference a <code>int8_t</code>, <code>int16_t</code>, <code>int32_t</code>, and <code>int64_t</code> pointer, respectively.</p>
 </blockquote>
@@ -400,12 +409,12 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <p>So if function A calls function B which in turn calls function C, and each function stores on the stack the address of the caller frame, we know where to find on the stack the address of each. Thus, we can print a stack trace in any location of our program simply by inspecting the stack. Pretty nifty. That's already very useful to profilers and other similar tools.</p>
 <p>We must not forget of course, just before we exit the function, to restore <code>rbp</code> to its original value (which is still on the stack at that point): that's <code>pop rbp</code>. This is also known as the function epilog. Another way to look at it is that we remove the last element of the linked list of call frames, since we are exiting the leaf function.</p>
 <p>Don't worry if you have not fully understood everything, just remember to always have the function epilogs and prologs and you'll be fine:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">my_function:</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">my_function:</span>
 <span class="line-number"></span><span class="code-hl">  push rbp</span>
 <span class="line-number"></span><span class="code-hl">  mov rbp, rsp</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -418,18 +427,19 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p><strong>Note</strong>: There is an optimization method that uses <code>rbp</code> as a standard register (with a C compiler, that's the flag <code>-fomit-frame-pointer</code>), which means we lose the information about the call stack. My advice is: never do this, it is no worth it.</p>
 <blockquote>
 <p>Wait, but didn't you say the stack needs to be 16 byte aligned (that is, a multiple of 16)? Last time I checked, 5 is not really a multiple of 16!</p>
 </blockquote>
 <p>Good catch! The only reason why this program works, is that <code>print_hello</code> is a leaf function, meaning it does not call another function. Remember, the stack needs to be 16 bytes aligned when we do a <code>call</code>!</p>
 <p>So the correct way would be:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">print_hello:</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">print_hello:</span>
 <span class="line-number"></span><span class="code-hl">  push rbp</span>
 <span class="line-number"></span><span class="code-hl">  mov rbp, rsp</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -453,14 +463,15 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>Since when we enter the function, the value of <code>rsp</code> is <code>16*N+8</code>, and pushing <code>rbp</code> increases it by 8, the stack pointer is 16 bytes aligned at the point of <code>sub rsp, 16</code>. Decrementing it by 16 (or a multiple of 16) keeps it 16 bytes aligned.</p>
 <p>We now can safely call another function from within <code>print_hello</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">print_world:</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">print_world:</span>
 <span class="line-number"></span><span class="code-hl">  push rbp</span>
 <span class="line-number"></span><span class="code-hl">  mov rbp, rsp</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -507,6 +518,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>And we get <code>hello world</code> as an output.</p>
 <p>Now, try to do <code>sub rsp, 5</code> in <code>print_hello</code>, and your program <em>may</em> crash. There is no guarantee, that's what makes it hard to track down.</p>
 <p>My advice is:</p>
@@ -518,25 +530,27 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 </ul>
 <p>And you'll be safe.</p>
 <p>The last point is interesting, see for yourself:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">(gdb) p -100 &amp; -16</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">(gdb) p -100 &amp; -16</span>
 <span class="line-number"></span><span class="code-hl">$1 = -112</span>
 <span class="line-number"></span><span class="code-hl">(gdb) p -112 &amp; -16</span>
 <span class="line-number"></span><span class="code-hl">$2 = -112</span>
 </code></pre>
+</div>
 <p>Which translates in assembly to:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">sub rsp, 100</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">sub rsp, 100</span>
 <span class="line-number"></span><span class="code-hl">and rsp, -16</span>
 </code></pre>
+</div>
 <p>Finally, following those conventions means that our assembly functions can be safely called from C or other languages following the <a href="https://wiki.osdev.org/System_V_ABI">System V ABI</a>, without any modification, which is great.</p>
 <p><em>I have not talked about the red zone which is a 128 byte region at the bottom of the stack which our program is free to use as it pleases without having to change the stack pointer. In my opinion, it is not helpful and creates hard to track bugs, so I do not recommend to use it. To disable it entirely, run: <code>nasm -f elf64 -g main.nasm &amp;&amp; cc main.o -static -o main -mno-red-zone -nostdlib</code></em>.</p>
 <h2 id="opening-a-socket">
@@ -544,37 +558,39 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
   <a class="hash-anchor" href="#opening-a-socket" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>We now are ready to open a socket with the <code>socket(2)</code> syscall, so we add a few constants, taken from the libc headers (<em>note that those values might actually be different on a different Unix, I have not checked. Again, a few <code>%ifdef</code> can easily remedy this discrepancy</em>):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define AF_UNIX 1</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define AF_UNIX 1</span>
 <span class="line-number"></span><span class="code-hl">%define SOCK_STREAM 1</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">%define SYSCALL_SOCKET 41</span>
 </code></pre>
+</div>
 <p>The <code>AF_UNIX</code> constant means we want a Unix domain socket, and <code>SOCK_STREAM</code> means <a href="https://en.wikipedia.org/wiki/Unix_domain_socket">stream-oriented</a>. We use a domain socket since we now that our server is running on the same machine and it should be faster, but we could change it to <code>AF_INET</code> to connect to a remote IPv4 address for example.</p>
 <p>We then fill the relevant registers with those values and invoke the system call:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  mov rax, SYSCALL_SOCKET</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  mov rax, SYSCALL_SOCKET</span>
 <span class="line-number"></span><span class="code-hl">  mov rdi, AF_UNIX ; Unix socket.</span>
 <span class="line-number"></span><span class="code-hl">  mov rsi, SOCK_STREAM ; Stream oriented.</span>
 <span class="line-number"></span><span class="code-hl">  mov rdx, 0 ; Automatic protocol.</span>
 <span class="line-number"></span><span class="code-hl">  syscall</span>
 </code></pre>
+</div>
 <p>The C equivalent would be: <code>socket(AF_UNIX, SOCK_STREAM, 0);</code>. So you see that if we fill the registers in the same order as the C function parameters, we stay close to what C code would do.</p>
 <p>The whole program now looks like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">BITS 64 ; 64 bits.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">BITS 64 ; 64 bits.</span>
 <span class="line-number"></span><span class="code-hl">CPU X64 ; Target the x86_64 family of CPUs.</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">section .text</span>
@@ -600,41 +616,44 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  mov rdi, 0</span>
 <span class="line-number"></span><span class="code-hl">  syscall</span>
 </code></pre>
+</div>
 <p>Building and running it under <code>strace</code> shows that it works and we get a socket with the file descriptor <code>3</code> (in this case, it might be different for you if you are following at home):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main </span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main </span>
 <span class="line-number"></span><span class="code-hl">$ strace ./main</span>
 <span class="line-number"></span><span class="code-hl">execve(&quot;./main&quot;, [&quot;./main&quot;], 0x7ffe54dfe550 /* 60 vars */) = 0</span>
 <span class="line-number"></span><span class="code-hl">socket(AF_UNIX, SOCK_STREAM, 0)         = 3</span>
 <span class="line-number"></span><span class="code-hl">exit(0)                                 = ?</span>
 <span class="line-number"></span><span class="code-hl">+++ exited with 0 +++</span>
 </code></pre>
+</div>
 <h2 id="connecting-to-the-server">
   <a class="title" href="#connecting-to-the-server">Connecting to the server</a>
   <a class="hash-anchor" href="#connecting-to-the-server" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>Now that we have created a socket, we can connect to the server with the <code>connect(2)</code> system call.</p>
 <p>It's a good time to extract that logic in its own little function, just like in any other high-level language.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
 <span class="line-number"></span><span class="code-hl">  ; TODO</span>
 </code></pre>
+</div>
 <p>In assembly, a function is simply a label we can jump to. But for clarity, both for readers of the code and tools, we can add a hint that this is a real function we can call, like this: <code>call x11_connect_to_server</code>. This will improve the call stack for example when using <code>strace -k</code>. This hint has the form (in <code>nasm</code>): <code>static &lt;name of the function&gt;:function</code>.</p>
 <p>Of course, we also need to add our standard function prolog and epilog:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
 <span class="line-number"></span><span class="code-hl">static x11_connect_to_server:function</span>
 <span class="line-number"></span><span class="code-hl">  push rbp</span>
 <span class="line-number"></span><span class="code-hl">  mov rbp, rsp</span>
@@ -642,13 +661,14 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>An additional help when reading functions in assembly code is adding comments describing what parameters they accept and what is the return value, if any. Since there is no language level feature for this, we resort to comments:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a UNIX domain socket and connect to the X11 server.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a UNIX domain socket and connect to the X11 server.</span>
 <span class="line-number"></span><span class="code-hl">; @returns The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
 <span class="line-number"></span><span class="code-hl">static x11_connect_to_server:function</span>
@@ -658,13 +678,14 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>First, let's move the socket creation logic to our function and call it in the program:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a UNIX domain socket and connect to the X11 server.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a UNIX domain socket and connect to the X11 server.</span>
 <span class="line-number"></span><span class="code-hl">; @returns The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
 <span class="line-number"></span><span class="code-hl">static x11_connect_to_server:function</span>
@@ -700,6 +721,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  mov rdi, 0</span>
 <span class="line-number"></span><span class="code-hl">  syscall</span>
 </code></pre>
+</div>
 <p>The error checking is very simplistic: we only check that the return value of the system call (in <code>rax</code>) is what we expect, otherwise we exit the program with a non-zero code by jumping to the <code>die</code> section.</p>
 <blockquote>
 <p><code>jle</code> is a conditional jump, which inspects global flags, hopefully set just before with <code>cmp</code> or <code>test</code>, and jumps to a label if the condition is true. Here, we compare the returned value with 0, and if it is lower or equal to 0, we jump to the error label. That's how we implement conditionals and loops.</p>
@@ -714,16 +736,17 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 </blockquote>
 <p>We set the first 2 bytes of this structure to <code>AF_UNIX</code> since this is a domain socket. Then comes the path of the Unix domain socket which X11 expects to be in a certain format. We want to display our window on the first monitor starting at 0, so the string is: <code>/tmp/.X11-unix/X0</code>.</p>
 <p>In C, we would do:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">  const sockaddr_un addr = {.sun_family = AF_UNIX,</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">  const sockaddr_un addr = {.sun_family = AF_UNIX,</span>
 <span class="line-number"></span><span class="code-hl">                            .sun_path = &quot;/tmp/.X11-unix/X0&quot;};</span>
 <span class="line-number"></span><span class="code-hl">  const int res =</span>
 <span class="line-number"></span><span class="code-hl">      connect(x11_socket_fd, (const struct sockaddr *)&amp;addr, sizeof(addr));</span>
 </code></pre>
+</div>
 <p>How do we translate that to assembly, especially the string part?</p>
 <p>We could set each byte to each character of the string in the structure, on the stack, manually, one by one. Another <a href="https://en.wikibooks.org/wiki/X86_Assembly/Data_Transfer#Move_String">way</a> to do it is to use the <code>rep movsb</code> idiom, which instructs the CPU to copy a character from a string A to another string B, N times. This is exactly what we need!</p>
 <p>The way it works is:</p>
@@ -740,23 +763,24 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <p>This is an interesting case: we can see that some instructions expect some of their operands to be in certain registers and there is no way around it.  So, we have to plan ahead and expect those registers to be overwritten. If we need to keep their original values around, we have to store those values elsewhere, for example on the stack (that's called spilling) or in other registers. This is a broader topic of register allocation which is NP-hard! In small functions, it's manageable though.</p>
 </blockquote>
 <p>First, the <code>.rodata</code> section:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">section .rodata</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">section .rodata</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">sun_path: db &quot;/tmp/.X11-unix/X0&quot;, 0</span>
 <span class="line-number"></span><span class="code-hl">static sun_path:data</span>
 </code></pre>
+</div>
 <p>Then we copy the string:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX</span>
 <span class="line-number"></span><span class="code-hl">  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.</span>
 <span class="line-number"></span><span class="code-hl">  lea rsi, sun_path</span>
 <span class="line-number"></span><span class="code-hl">  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.</span>
@@ -765,17 +789,18 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  mov ecx, 19 ; Length is 19 with the null terminator.</span>
 <span class="line-number"></span><span class="code-hl">  rep movsb ; Copy.</span>
 </code></pre>
+</div>
 <blockquote>
 <p><code>ecx</code> is the 32 bit form of the register <code>rcx</code>, meaning we only set here the lower 32 bits of the 64 bit register. <a href="https://wiki.osdev.org/CPU_Registers_x86-64">This handy table</a> lists all of the forms for all of the registers. But be cautious of the pitfall case of only setting a value in part of a register, and then using the whole register later. The rest of the bits that have not been set will contain some past value, which is hard to troubleshoot. The solution is to use <code>movzx</code> to zero extend, meaning setting the rest of the bits to 0. A good way to visualize this is to use <code>info registers</code> within gdb, and that will display for each register the value for each of its forms, e.g. for <code>rcx</code>, it will display the value for <code>rcx</code>, <code>ecx</code>, <code>cx</code>, <code>ch</code>, <code>cl</code>.</p>
 </blockquote>
 <p>Then, we do the syscall, check the returned value, exit the program if the value is not 0, and finally return the socket file descriptor, which will be used every time in the rest of the program when talking to the X11 server.</p>
 <p>Everything together, it looks like:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a UNIX domain socket and connect to the X11 server.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a UNIX domain socket and connect to the X11 server.</span>
 <span class="line-number"></span><span class="code-hl">; @returns The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">x11_connect_to_server:</span>
 <span class="line-number"></span><span class="code-hl">static x11_connect_to_server:function</span>
@@ -822,26 +847,28 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>We are ready to talk to the X11 server!</p>
 <h2 id="sending-data-over-the-socket">
   <a class="title" href="#sending-data-over-the-socket">Sending data over the socket</a>
   <a class="hash-anchor" href="#sending-data-over-the-socket" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>There is the <code>send(2)</code> syscall to do this, but we can keep it simple and use the generic <code>write(2)</code> syscall instead. Either way works.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define SYSCALL_WRITE 1</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">%define SYSCALL_WRITE 1</span>
 </code></pre>
+</div>
 <p>The C structure for the handshake in the case of success looks like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">typedef struct {</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">typedef struct {</span>
 <span class="line-number"></span><span class="code-hl">  u8 order;</span>
 <span class="line-number"></span><span class="code-hl">  u8 pad1;</span>
 <span class="line-number"></span><span class="code-hl">  u16 major, minor;</span>
@@ -850,25 +877,27 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  // Optionally, authorization information follows, if `auth_proto_len` and `auth_data_len` are  not 0.</span>
 <span class="line-number"></span><span class="code-hl">} x11_connection_req_t;</span>
 </code></pre>
+</div>
 <p><code>pad*</code> fields can be ignored since they are padding and their value is not read by the server.</p>
 <p>For our handshake, we need to set the <code>order</code> to be <code>l</code>, that is, little-endian, since X11 can be told to interpret message as big or little endian. Since x64 is little-endian, we do not want to have an endianness translation layer and so we stick to little-endian.</p>
 <p>We also need to set the <code>major</code> field, which is the version, to <code>11</code>. I'll leave it to the reader to guess why.</p>
 <p>In C, we would do:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">  x11_connection_req_t req = {.order = 'l', .major = 11};</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">  x11_connection_req_t req = {.order = 'l', .major = 11};</span>
 </code></pre>
+</div>
 <p>This structure is only 12 bytes long, since we do not use authorization (we set all subsequent fields after the <code>minor_version</code> to 0).</p>
 <p>But since we will have to read the response from the server which is quite big (around 14 KiB during my testing), we will right away reserve a lot of space on the stack, 32 KiB, to be safe:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  sub rsp, 1&lt;&lt;15</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  sub rsp, 1&lt;&lt;15</span>
 <span class="line-number"></span><span class="code-hl">  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.</span>
 <span class="line-number"></span><span class="code-hl">  mov BYTE [rsp + 1], 0</span>
 <span class="line-number"></span><span class="code-hl">  mov WORD [rsp + 2], 11</span>
@@ -881,13 +910,14 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  mov BYTE [rsp + 10], 0</span>
 <span class="line-number"></span><span class="code-hl">  mov BYTE [rsp + 11], 0</span>
 </code></pre>
+</div>
 <p>Then we send it to the server:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  ; Send the handshake to the server: write(2).</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  ; Send the handshake to the server: write(2).</span>
 <span class="line-number"></span><span class="code-hl">  mov rax, SYSCALL_WRITE</span>
 <span class="line-number"></span><span class="code-hl">  mov rdi, rdi</span>
 <span class="line-number"></span><span class="code-hl">  lea rsi, [rsp]</span>
@@ -897,13 +927,14 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  cmp rax, 12 ; Check that all bytes were written.</span>
 <span class="line-number"></span><span class="code-hl">  jnz die</span>
 </code></pre>
+</div>
 <p>After that, we read the server response, which should be at first 8 bytes:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  ; Read the server response: read(2).</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  ; Read the server response: read(2).</span>
 <span class="line-number"></span><span class="code-hl">  ; Use the stack for the read buffer.</span>
 <span class="line-number"></span><span class="code-hl">  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.</span>
 <span class="line-number"></span><span class="code-hl">  mov rax, SYSCALL_READ</span>
@@ -918,15 +949,16 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).</span>
 <span class="line-number"></span><span class="code-hl">  jnz die</span>
 </code></pre>
+</div>
 <p>The first byte in the server response is <code>0</code> for failure and <code>1</code> for success (and <code>2</code> for authentication but we will not need it here).</p>
 <p>The server sends a big message with a lot of general information, which we will need for later, so we store certain fields in global variables located in the data section.</p>
 <p>First we add those variables, each 4 bytes big:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">section .data</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">section .data</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">id: dd 0</span>
 <span class="line-number"></span><span class="code-hl">static id:data</span>
@@ -940,13 +972,14 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">root_visual_id: dd 0</span>
 <span class="line-number"></span><span class="code-hl">static root_visual_id:data</span>
 </code></pre>
+</div>
 <p>Then we read the server response, and skip over the parts we are not interested in. This boils down to incrementing a pointer by a dynamic value, a few times. Note that since we do not do any checks here, that would be a great attack vector to trigger a stack overflow or such in our program.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  ; Read the rest of the server response: read(2).</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  ; Read the rest of the server response: read(2).</span>
 <span class="line-number"></span><span class="code-hl">  ; Use the stack for the read buffer.</span>
 <span class="line-number"></span><span class="code-hl">  mov rax, SYSCALL_READ</span>
 <span class="line-number"></span><span class="code-hl">  mov rdi, rdi</span>
@@ -990,26 +1023,28 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  mov edx, DWORD [rdi + 32]</span>
 <span class="line-number"></span><span class="code-hl">  mov DWORD [root_visual_id], edx</span>
 </code></pre>
+</div>
 <hr />
 <p>A small aside about padding, <a href="https://github.com/gaultier/blog/issues/6">thanks to a perspicacious reader</a>:</p>
 <p>How we skip padding is the only bit of smartness we allow ourselves: some fields in the X11 protocol have a variable length. But the X11 protocol counts everything in units of '4 bytes'.</p>
 <p>Meaning, if a field is only 5 bytes long, per the protocol, there will be 3 bytes of padding (which should be skipped over by the application), so that the field occupies 2 units of 4 bytes (it is 4 bytes-aligned).</p>
 <p>How do we do that then? The specification uses some division and modulo operations, but those are annoying to do in assembly. We can do better.</p>
 <p><code>libX11</code> uses this macro:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">#define ROUNDUP(nbytes, pad) (((nbytes) + ((pad)-1)) &amp; ~(long)((pad)-1))</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#define ROUNDUP(nbytes, pad) (((nbytes) + ((pad)-1)) &amp; ~(long)((pad)-1))</span>
 </code></pre>
+</div>
 <p>And it should be used so:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">assert(ROUNDUP(0, 4) == 0);</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">assert(ROUNDUP(0, 4) == 0);</span>
 <span class="line-number"></span><span class="code-hl">assert(ROUNDUP(1, 4) == 4);</span>
 <span class="line-number"></span><span class="code-hl">assert(ROUNDUP(2, 4) == 4);</span>
 <span class="line-number"></span><span class="code-hl">assert(ROUNDUP(3, 4) == 4);</span>
@@ -1017,24 +1052,26 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">assert(ROUNDUP(5, 4) == 8);</span>
 <span class="line-number"></span><span class="code-hl">// etc</span>
 </code></pre>
+</div>
 <p>This works, but is kind of complex. If we look at this output when compiling this code, we see that <code>gcc</code> smartly optimizes this macro down to:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  add     eax, 3</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">  add     eax, 3</span>
 <span class="line-number"></span><span class="code-hl">  and     eax, -4</span>
 </code></pre>
+</div>
 <p>So we use this form.</p>
 <hr />
 <p>All together:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Send the handshake to the X11 server and read the returned system information.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Send the handshake to the X11 server and read the returned system information.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor</span>
 <span class="line-number"></span><span class="code-hl">; @returns The window root id (uint32_t) in rax.</span>
 <span class="line-number"></span><span class="code-hl">x11_send_handshake:</span>
@@ -1128,6 +1165,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <blockquote>
 <p>From this point on, I will assume you are familiar with the basics of assembly and X11 and will not go as much into details.</p>
 </blockquote>
@@ -1138,12 +1176,12 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <p>When creating resources on the server-side, we usually first generate an id on the client side, and send that id to the server when creating the resource.</p>
 <p>We store the current id in a global variable and increment it each time a new id is generated.</p>
 <p>This is how we do it:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Increment the global id.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Increment the global id.</span>
 <span class="line-number"></span><span class="code-hl">; @return The new id.</span>
 <span class="line-number"></span><span class="code-hl">x11_next_id:</span>
 <span class="line-number"></span><span class="code-hl">static x11_next_id:function</span>
@@ -1164,6 +1202,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <h2 id="opening-a-font">
   <a class="title" href="#opening-a-font">Opening a font</a>
   <a class="hash-anchor" href="#opening-a-font" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
@@ -1171,12 +1210,12 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <p>To open a font, which is a prerequisite to draw text, we send a message to the server specifying (part of) the name of the font we want, and the server will select a matching font.</p>
 <p>To play with another font, you can use <code>xfontsel</code> which displays all the font names that the X11 server knows about.</p>
 <p>First, we generate an id for the font locally, and then we send it alongside the font name.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Open the font on the server side.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Open the font on the server side.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">; @param esi The font id.</span>
 <span class="line-number"></span><span class="code-hl">x11_open_font:</span>
@@ -1214,6 +1253,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <h2 id="creating-a-graphical-context">
   <a class="title" href="#creating-a-graphical-context">Creating a graphical context</a>
   <a class="hash-anchor" href="#creating-a-graphical-context" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
@@ -1221,12 +1261,12 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <p>Since an application in X11 can have multiple windows, we first need to create a graphical context containing the general information. When we create a window, we refer to this graphical context by id.</p>
 <p>Again, we need to generate an id for the graphical context to be.</p>
 <p>X11 stores a hierarchy of windows, so when creating the graphical context, we also need to give it the root window id (i.e. the parent id).</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a X11 graphical context.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create a X11 graphical context.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">; @param esi The graphical context id.</span>
 <span class="line-number"></span><span class="code-hl">; @param edx The window root id.</span>
@@ -1271,6 +1311,7 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <h2 id="creating-the-window">
   <a class="title" href="#creating-the-window">Creating the window</a>
   <a class="hash-anchor" href="#creating-the-window" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
@@ -1278,12 +1319,12 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
 <p>We can now create the window, which refers to the freshly created graphical context.
 We also provide the desired x and y coordinates of the window, as well as the desired dimensions (width and height).</p>
 <p>Note that those are simply hints and the resulting window may well have different coordinates and dimensions, for example when using a tiling window manager, or when resizing the window.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create the X11 window.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Create the X11 window.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">; @param esi The new window id.</span>
 <span class="line-number"></span><span class="code-hl">; @param edx The window root id.</span>
@@ -1334,18 +1375,19 @@ We also provide the desired x and y coordinates of the window, as well as the de
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <h2 id="mapping-the-window">
   <a class="title" href="#mapping-the-window">Mapping the window</a>
   <a class="hash-anchor" href="#mapping-the-window" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>If you are following along at home, and just ran the program, you have realized nothing is displayed.</p>
 <p>That is because X11 does not show the window until we have mapped it. This is a simple message to send:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Map a X11 window.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Map a X11 window.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">; @param esi The window id.</span>
 <span class="line-number"></span><span class="code-hl">x11_map_window:</span>
@@ -1373,6 +1415,7 @@ We also provide the desired x and y coordinates of the window, as well as the de
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>We now have a black window:</p>
 <p><img src="x11_x64_black_window.png" alt="Black window" /></p>
 <p>Yay!</p>
@@ -1388,12 +1431,12 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <p>A shrewd reader has pointed out that we could simply <code>read</code> from the socket in a loop, since we only have one, possibly with a timeout. Linux, and perhaps others, support setting a read timeout on a socket with <code>setsockopt(2)</code>. But I will keep this version in this article since this is the original one. Feel free to experiment with the alternative at home!</p>
 </blockquote>
 <p>First, we need to mark the socket as 'non-blocking' since it is by default in blocking mode:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Set a file descriptor in non-blocking mode.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Set a file descriptor in non-blocking mode.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">set_fd_non_blocking:</span>
 <span class="line-number"></span><span class="code-hl">static set_fd_non_blocking:function</span>
@@ -1425,13 +1468,14 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>Then, we write a small function to read data on the socket. For simplicity, we only read 32 bytes of data, because most messages from X11 are of this size. We also return the first byte which contains the event type.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Read the X11 server reply.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Read the X11 server reply.</span>
 <span class="line-number"></span><span class="code-hl">; @return The message code in al.</span>
 <span class="line-number"></span><span class="code-hl">x11_read_reply:</span>
 <span class="line-number"></span><span class="code-hl">static x11_read_reply:function</span>
@@ -1456,13 +1500,14 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>We now can poll. If an error occurs or the other side has closed their end of the socket, we exit the program.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Poll indefinitely messages from the X11 server with poll(2).</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Poll indefinitely messages from the X11 server with poll(2).</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">; @param esi The window id.</span>
 <span class="line-number"></span><span class="code-hl">; @param edx The gc id.</span>
@@ -1511,18 +1556,19 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <h2 id="drawing-text">
   <a class="title" href="#drawing-text">Drawing text</a>
   <a class="hash-anchor" href="#drawing-text" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>At last, we can draw text. The small difficulty here is that the text is of unknown length in the general case, so we have to compute the size of the X11 message, including the padding at the end. So far, we only had messages of fixed size.</p>
 <p>The official documentation has formulas to compute those values.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Draw text in a X11 window with server-side text rendering.</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Draw text in a X11 window with server-side text rendering.</span>
 <span class="line-number"></span><span class="code-hl">; @param rdi The socket file descriptor.</span>
 <span class="line-number"></span><span class="code-hl">; @param rsi The text string.</span>
 <span class="line-number"></span><span class="code-hl">; @param edx The text string length in bytes.</span>
@@ -1589,13 +1635,14 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <span class="line-number"></span><span class="code-hl">  pop rbp</span>
 <span class="line-number"></span><span class="code-hl">  ret</span>
 </code></pre>
+</div>
 <p>We then call this function inside the polling loop, and we store the 'exposed' state in a boolean on the stack to know whether we should render the text or not:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">    %define X11_EVENT_EXPOSURE 0xc</span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">    %define X11_EVENT_EXPOSURE 0xc</span>
 <span class="line-number"></span><span class="code-hl">    cmp eax, X11_EVENT_EXPOSURE</span>
 <span class="line-number"></span><span class="code-hl">    jnz .received_other_event</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -1618,6 +1665,7 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <span class="line-number"></span><span class="code-hl">      or r9d, 100 ; y</span>
 <span class="line-number"></span><span class="code-hl">      call x11_draw_text</span>
 </code></pre>
+</div>
 <p>Finally, we see our <code>Hello, world!</code> text displayed inside the window:</p>
 <p><img src="x11_x64_final.png" alt="Result" /></p>
 <h2 id="the-end">
@@ -1645,12 +1693,12 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 </h2>
 <details>
   <summary>The full code</summary>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>X86asm</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Build with: nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main </span>
+<pre><code class="language-x86asm"><span class="line-number"></span><span class="code-hl">; Build with: nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main </span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">BITS 64 ; 64 bits.</span>
 <span class="line-number"></span><span class="code-hl">CPU X64 ; Target the x86_64 family of CPUs.</span>
@@ -2283,6 +2331,7 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
 <span class="line-number"></span><span class="code-hl">  mov rdi, 0</span>
 <span class="line-number"></span><span class="code-hl">  syscall</span>
 </code></pre>
+</div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
 

@@ -1538,7 +1538,7 @@ md_scan(cmark_node *root, Bytes md_path, bool lint, Titles *titles,
   return (Error){.kind = ErrKindNone};
 }
 
-static const char CODE_BLOCK_HEADER_START[] = "<pre>\n"
+static const char CODE_BLOCK_HEADER_START[] = "<div class=\"code-block\">\n"
                                               "  <div class=\"code-header\">\n"
                                               "    <span>";
 static const char CODE_BLOCK_HEADER_END[] =
@@ -1556,7 +1556,7 @@ static const char CODE_BLOCK_HEADER_END[] =
     ".138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z\">"
     "</path></svg></button>\n"
     "  </div>\n"
-    "  <code class=\"language-";
+    "<pre><code class=\"language-";
 
 typedef struct {
   Sb *sb;
@@ -1772,7 +1772,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
         sb_append_html_escaped(sb, line, false);
         sb_append(sb, S("</span>\n"));
       }
-      sb_append(sb, S("</code></pre>\n"));
+      sb_append(sb, S("</code></pre>\n</div>\n"));
       break;
     }
 

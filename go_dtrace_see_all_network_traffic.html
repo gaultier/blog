@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -147,12 +147,12 @@ Do not edit it by hand.
 </h2>
 <p>This is the easiest and also what <code>iosnoop</code> or <code>dtruss</code> do.</p>
 <p>The simplest form is this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option strsize=16K</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option strsize=16K</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">syscall::write:entry</span>
 <span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 0 /</span>
@@ -176,6 +176,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  self-&gt;read_fd = 0;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We run it like this: <code>sudo dtrace -s myscript.d -p &lt;pid&gt;</code> or <code>sudo dtrace -s myscript.d -c ./myprogram</code>.</p>
 <p><code>write(2)</code> is the easiest since it is enough to instrument the entry point of the system call. <code>read(2)</code> must be done in two steps, at the entry point we record what is the pointer to the source data, and in the return probe we know how much data was actually read and we can print it.</p>
 <p>What's important is to only trace successful reads/writes (<code>/ arg0 &gt; 0 /</code>). Otherwise, we'll try to copy data with a size of <code>-1</code> which will be cast to an unsigned number with the maximum value, and result in a <code>out of scratch space</code> message from DTrace. Which is DTrace's own 'Out Of Memory' case. Fortunately, DTrace has been designed up-front to handle misbehaving D scripts so that they do not impact the stability of the system, so there are not other consequences than our action failing.</p>
@@ -185,29 +186,30 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#trace-multiple-processes" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h3>
 <p>Observing system calls system-wide also has the advantage that we can trace multiple processes (by PID or name) in the same script, which is quite nice:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">syscall::write:entry</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">syscall::write:entry</span>
 <span class="line-number"></span><span class="code-hl">/ pid == 123 || pid == 456 || execname == &quot;curl&quot; /</span>
 <span class="line-number"></span><span class="code-hl">{</span>
 <span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Then, no need to provide a PID in the DTrace invocation: <code>sudo dtrace -s myscript.d</code>.</p>
 <h3 id="trace-all-system-calls-for-networking">
   <a class="title" href="#trace-all-system-calls-for-networking">Trace all system calls for networking</a>
   <a class="hash-anchor" href="#trace-all-system-calls-for-networking" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h3>
 <p>Multiple probes can be grouped with commas when they share the same action, so we can instrument <em>all</em> system calls that do networking in a compact manner. Fortunately, they share the same first few arguments in the same order. I did not list every single one here, this just for illustrative purposes:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">syscall::write:entry,</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">syscall::write:entry,</span>
 <span class="line-number"></span><span class="code-hl">syscall::sendto_nocancel:entry,</span>
 <span class="line-number"></span><span class="code-hl">syscall::sendto:entry</span>
 <span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 2 &amp;&amp; arg0 &gt; 0 /</span>
@@ -235,18 +237,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  self-&gt;read_fd = 0;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <h2 id="level-2-only-observe-network-data">
   <a class="title" href="#level-2-only-observe-network-data">Level 2: Only observe network data</a>
   <a class="hash-anchor" href="#level-2-only-observe-network-data" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>A typical program will print things on stderr and stdout, load files from disk, and generally do I/O that's not related to networking, and this will show up in our script.</p>
 <p>The approach I have used is to record which file descriptors are real sockets. We can do this by  tracing the <code>socket(2)</code> or <code>listen(2)</code> system calls and recording the file descriptor in a global map. Then, we only trace I/O system calls that operate on these file descriptors:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Diff</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-diff"><span class="line-number"></span><span class="code-hl">+ syscall::socket:return, syscall::listen:return</span>
+<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">+ syscall::socket:return, syscall::listen:return</span>
 <span class="line-number"></span><span class="code-hl">+ / pid == $target &amp;&amp; arg0 != -1 /</span>
 <span class="line-number"></span><span class="code-hl">+ {</span>
 <span class="line-number"></span><span class="code-hl">+   socket_fds[arg0] = 1;</span>
@@ -272,6 +275,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  // [...]</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>When a socket is closed, we need to remove it from our set, since this file descriptor could be used later for a file, etc.</p>
 <p>This trick is occasionally useful, but this script has one big requirement: it must start before a socket of interest is opened by the program, otherwise this socket will not be traced. For a web server, if we intend to only trace new connections, that's completely fine, but for a program with long-lived connections that we cannot restart, that approach will not work as is.</p>
 <p>In this case, we could first run <code>lsof -i TCP -p &lt;pid</code> to see the file descriptor for these connections and then in the <code>BEGIN {}</code> clause of our D script, add these file descriptors to the <code>socket_fds</code> set manually.</p>
@@ -281,25 +285,26 @@ Do not edit it by hand.
 </h3>
 <p>The <a href="https://docs.oracle.com/en/operating-systems/solaris/oracle-solaris/11.4/dtrace-guide/tcp-probes.html">tcp</a> provider offers two probes of interest for us: <code>send</code> and <code>receive</code>. With these, we can see what data gets sent over tcp, to/from which address and port, etc. This is quite low-level and seems more designed to help debug the TCP stack, but it can be used.</p>
 <p>Let's see an example:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">tcp:::send,</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">tcp:::send,</span>
 <span class="line-number"></span><span class="code-hl">tcp:::receive</span>
 <span class="line-number"></span><span class="code-hl">/ pid == $target /</span>
 <span class="line-number"></span><span class="code-hl">{</span>
 <span class="line-number"></span><span class="code-hl">  tracemem(args[0]-&gt;pkt_addr-&gt;M_dat.MH_databuf, 288);</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We see:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">[...]</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">[...]</span>
 <span class="line-number"></span><span class="code-hl">  9 511191                           .:send </span>
 <span class="line-number"></span><span class="code-hl">             0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f  0123456789abcdef</span>
 <span class="line-number"></span><span class="code-hl">         0: 00 00 00 00 00 00 00 00 11 27 00 00 02 00 00 00  .........'......</span>
@@ -323,6 +328,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">[...]</span>
 </code></pre>
+</div>
 <p>The only advantage I can see is that we will only see network data (and not disk I/O, stdout logs, etc). Otherwise, the data is hard to read because the probe fires for each TCP frame and the hexdump contains the TCP header. On top, since this is a kernel probe, wean only see the kernel call stack, not the application call stack.</p>
 <p>So this approach is mentioned for completeness, but unless you are a kernel developer working on the TCP stack... This is not so useful.</p>
 <h2 id="level-3-see-encrypted-data-in-clear">
@@ -330,12 +336,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#level-3-see-encrypted-data-in-clear" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>Most websites use TLS nowadays (<code>https://</code>) and will encrypt their data before sending it over the wire. Let's take a simple Go program that makes an HTTP GET request over TLS to demonstrate:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;crypto/tls&quot;</span>
@@ -349,17 +355,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	http.Get(&quot;https://google.com&quot;)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p><em>I force HTTP 1 because most people are familiar with it, and the data is text, contrary to HTTP 2 or 3 which use binary. But this is just for readability, the DTrace script works either way. For binary data, <code>tracemem</code> should be used to print a hexdump.</em></p>
 <p>When using our previous approach, we only see gibberish, as expected:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">9    176                      write:entry size=1502 fd=8: �</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">9    176                      write:entry size=1502 fd=8: �</span>
 <span class="line-number"></span><span class="code-hl">10    175                      read:return size=1216 fd=8: ��O��b�%�e�ڡXw2d�q�$���NX�d�P�|�`HY-To�dpK	�x�8to�DO���_ibc��y��]�ވe��</span>
 <span class="line-number"></span><span class="code-hl">                                                 �c��ҿ��^�L#��Ue	</span>
 </code></pre>
+</div>
 <p>How can we see the data in clear? Well, we need to find where the data gets encrypted/decrypted in our program and observe the input/output, respectively.</p>
 <p>In a typical Go program, the functions of interest are <code>crypto/tls.(*halfConn).decrypt</code> and <code>crypto/tls.(*halfConn).encrypt</code>. Since they are private functions, there is a risk that the Go compiler would inline them which would make them invisible to DTrace. But since they have relatively long and complex bodies, this is unlikely.</p>
 <p>Their signatures are:</p>
@@ -368,12 +376,12 @@ Do not edit it by hand.
 <li><code>func (hc *halfConn) encrypt(record, payload []byte, rand io.Reader) ([]byte, error)</code></li>
 </ul>
 <p>By trial and error, we instrument these functions so:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::crypto?tls.(?halfConn).decrypt:return</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::crypto?tls.(?halfConn).decrypt:return</span>
 <span class="line-number"></span><span class="code-hl">{</span>
 <span class="line-number"></span><span class="code-hl">  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg0)));</span>
 <span class="line-number"></span><span class="code-hl">}</span>
@@ -383,14 +391,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  printf(&quot;%s\n&quot;, stringof(copyin(arg4, arg3)));</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We need to replace the <code>*</code> character by <code>?</code> since <code>*</code> is interpreted by DTrace as a wildcard (any character, any number of times) in the probe name. <code>?</code> is interpreted as: any character, once.</p>
 <p>And boom, we can now see the data in clear:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 12 273146 crypto/tls.(*halfConn).encrypt:entry GET / HTTP/1.1</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 12 273146 crypto/tls.(*halfConn).encrypt:entry GET / HTTP/1.1</span>
 <span class="line-number"></span><span class="code-hl">Host: google.com</span>
 <span class="line-number"></span><span class="code-hl">User-Agent: Go-http-client/1.1</span>
 <span class="line-number"></span><span class="code-hl">Accept-Encoding: gzip</span>
@@ -411,18 +420,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">Set-Cookie: AEC=AaJma5t2IauygzCrcZIEVudn3SEoGHoVuevRl4vUfxpCR5b6Hnusm3RgLIU; expires=Tue, 24-Mar-2026 15:39:00 GMT; path=/; domain=.google.com; Secure; HttpOnly; SameSite=lax</span>
 <span class="line-number"></span><span class="code-hl">Set-Cookie: __Se</span>
 </code></pre>
+</div>
 <h2 id="level-4-see-compressed-data-in-clear">
   <a class="title" href="#level-4-see-compressed-data-in-clear">Level 4: See compressed data in clear</a>
   <a class="hash-anchor" href="#level-4-see-compressed-data-in-clear" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>For compressed data, the same trick as for encrypted data can be used: find the encode/decode functions and print the input/output, respectively.</p>
 <p>Let's take a contrived example where our program sends a random, gzipped string over the network:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;compress/gzip&quot;</span>
@@ -445,13 +455,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	http.Post(&quot;http://google.com&quot;, &quot;application/octet-stream&quot;, strings.NewReader(w.String()))</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>If we run our previous D script, we can see the HTTP headers just fine, but the body is gibberish (as expected):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">  9    176                      write:entry action=write pid=46367 execname=go-get size=208 fd=6: POST / HTTP/1.1</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">  9    176                      write:entry action=write pid=46367 execname=go-get size=208 fd=6: POST / HTTP/1.1</span>
 <span class="line-number"></span><span class="code-hl">Host: google.com</span>
 <span class="line-number"></span><span class="code-hl">User-Agent: Go-http-client/1.1</span>
 <span class="line-number"></span><span class="code-hl">Content-Length: 56</span>
@@ -460,25 +471,28 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">�</span>
 </code></pre>
+</div>
 <p>We can trace the method <code>compress/gzip.(*Writer).Write</code> to print its input:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Dtrace</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::compress?gzip.(?Writer).Write:entry</span>
+<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::compress?gzip.(?Writer).Write:entry</span>
 <span class="line-number"></span><span class="code-hl">{</span>
 <span class="line-number"></span><span class="code-hl">  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>And we see:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 10 530790 compress/gzip.(*Writer).Write:entry hello ZYDEDSRZBY7D65DQHWWVSUOVJ5</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 10 530790 compress/gzip.(*Writer).Write:entry hello ZYDEDSRZBY7D65DQHWWVSUOVJ5</span>
 </code></pre>
+</div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
   <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>

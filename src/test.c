@@ -841,7 +841,7 @@ static void test_code_block_renders_lines(void) {
                              "<span class=\"line-number\"></span><span "
                              "class=\"code-hl\"></span>\n"
                              "<span class=\"line-number\"></span><span "
-                             "class=\"code-hl\">c</span>\n</code></pre>\n"));
+                             "class=\"code-hl\">c</span>\n</code></pre>\n</div>\n"));
 }
 
 static void test_anchors_are_deduplicated_on_the_slug(void) {

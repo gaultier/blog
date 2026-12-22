@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -160,12 +160,12 @@ Do not edit it by hand.
 <p>At some point it took several seconds. Now it takes ~120 ms for a clean build and ~50 ms for an incremental build.</p>
 <p>This is my lessons learned.</p>
 <p>At its core, a static site generator typically must perform these steps:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">read header.html</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">read header.html</span>
 <span class="line-number"></span><span class="code-hl">read footer.html </span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">get the list of all articles</span>
@@ -179,17 +179,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">generate rss feed</span>
 <span class="line-number"></span><span class="code-hl">generate home page</span>
 </code></pre>
+</div>
 <p>The first version was this Makefile:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Makefile</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-makefile"><span class="line-number"></span><span class="code-hl">%.html: %.md header.html footer.html</span>
+<pre><code class="language-makefile"><span class="line-number"></span><span class="code-hl">%.html: %.md header.html footer.html</span>
 <span class="line-number"></span><span class="code-hl">        cat header.html &gt;&gt; $@</span>
 <span class="line-number"></span><span class="code-hl">        pandoc --toc $&lt; &gt;&gt; $@</span>
 <span class="line-number"></span><span class="code-hl">        cat footer.html &gt;&gt; $@</span>
 </code></pre>
+</div>
 <p>It did not have a RSS/Atom feed, no search, no tags, no linting, the home page listing articles was manually kept in sync, and it was slower than my current custom-grown generator!</p>
 <h2 id="list-all-articles">
   <a class="title" href="#list-all-articles">List all articles</a>
@@ -197,22 +199,24 @@ Do not edit it by hand.
 </h2>
 <p>I wrote about it <a href="/blog/making_my_static_blog_generator_11_times_faster.html">before</a>. The easiest way is to list files on the file system, but if you want accurate 'created' and 'last modified' dates for each article, especially when working from multiple computers, you probably will have to query <code>git</code> (short of using a full-on database).</p>
 <p>The lesson learned here is that for performance, avoid the N+1 query trap. Do one command for all articles, instead of one for each:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git log --format='%aI' --name-status --no-merges --diff-filter=AMDR --reverse '*.md'</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git log --format='%aI' --name-status --no-merges --diff-filter=AMDR --reverse '*.md'</span>
 </code></pre>
+</div>
 <p>The output of that one command is large, but it contains everything needed, and the overhead of process spawning is surpringly big, so spawning N processes is to be avoided at all costs.</p>
 <p>Once in a while, cleaning up is a good idea to improve Git's performance:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git gc --aggressive --prune=now</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git gc --aggressive --prune=now</span>
 </code></pre>
+</div>
 <p>I am considering adding this command as a cron job on my computer, or as a background job in my generator.</p>
 <h2 id="parsing">
   <a class="title" href="#parsing">Parsing</a>
@@ -231,34 +235,37 @@ Do not edit it by hand.
 <ul>
 <li>Detect invalid links, e.g. linking to a markdown article, where it should be pointing to the HTML version for it.</li>
 <li><p>Code snippets without an explicit language declared, or an unknown language (this matters for syntax highlighting). E.g. these are invalid:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Markdown</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```</span>
+<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```</span>
 <span class="line-number"></span><span class="code-hl">    foo := bar()</span>
 <span class="line-number"></span><span class="code-hl">   ```</span>
 </code></pre>
-<pre>
+</div>
+<div class="code-block">
   <div class="code-header">
     <span>Markdown</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```g0</span>
+<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```g0</span>
 <span class="line-number"></span><span class="code-hl">    foo := bar()</span>
 <span class="line-number"></span><span class="code-hl">   ```</span>
 </code></pre>
+</div>
 <p>And this is valid:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Markdown</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```go</span>
+<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```go</span>
 <span class="line-number"></span><span class="code-hl">    foo := bar()</span>
 <span class="line-number"></span><span class="code-hl">   ```</span>
 </code></pre>
+</div>
 </li>
 <li>Style: Prefer <code>1 KiB</code> over other variants e.g. <code>1 kb</code>, <code>1 KB</code>, <code>1 K</code>, etc</li>
 <li>Forbid titles that skip a level, for example <code>h2 -&gt; h4</code>. This is subjective, perhaps some people like to have this ability - I don't, so I prevent it.</li>
@@ -276,24 +283,25 @@ Do not edit it by hand.
 </h2>
 <p>This also relies on the AST: I collect all title elements, including their depth and text content. Then, I insert at the beginning of the article the table of contents.</p>
 <p>These titles:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Markdown</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-markdown"><span class="line-number"></span><span class="code-hl">## Foo</span>
+<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">## Foo</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">### Bar</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">## Baz</span>
 </code></pre>
+</div>
 <p>Get collected into this array, conceptually:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Json</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-json"><span class="line-number"></span><span class="code-hl">[</span>
+<pre><code class="language-json"><span class="line-number"></span><span class="code-hl">[</span>
 <span class="line-number"></span><span class="code-hl">  {</span>
 <span class="line-number"></span><span class="code-hl">    &quot;title&quot;: &quot;Foo&quot;,</span>
 <span class="line-number"></span><span class="code-hl">    &quot;depth&quot;: 2</span>
@@ -308,13 +316,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  }</span>
 <span class="line-number"></span><span class="code-hl">]</span>
 </code></pre>
+</div>
 <p>And that gets turned into this HTML, which is just nested lists with links:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Html</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-html"><span class="line-number"></span><span class="code-hl">&lt;ul&gt;</span>
+<pre><code class="language-html"><span class="line-number"></span><span class="code-hl">&lt;ul&gt;</span>
 <span class="line-number"></span><span class="code-hl">  &lt;li&gt;</span>
 <span class="line-number"></span><span class="code-hl">      &lt;a href=&quot;/Foo&quot;&gt;Foo&lt;/a&gt;</span>
 <span class="line-number"></span><span class="code-hl">    &lt;ul&gt;</span>
@@ -329,13 +338,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  &lt;/li&gt;</span>
 <span class="line-number"></span><span class="code-hl">&lt;/ul&gt;</span>
 </code></pre>
+</div>
 <p>The only interesting thing about this code is that it performs a linear scan of all titles in the article, which are stored in a flat array. In the past I used to build a tree of the titles, but it's unnecessary, slower, allocates more, and honestly not really more readable:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Rust</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-rust"><span class="line-number"></span><span class="code-hl">struct Title {</span>
+<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">struct Title {</span>
 <span class="line-number"></span><span class="code-hl">    text: String,</span>
 <span class="line-number"></span><span class="code-hl">    depth: u8,</span>
 <span class="line-number"></span><span class="code-hl">    start_md_offset: usize,</span>
@@ -391,14 +401,15 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">    writeln!(content, &quot;&lt;/details&gt;\n&quot;).unwrap();</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>If the same title appears multiple times (in different sections), a counter (<code>1</code>, <code>2</code>, etc) is appended to the link so that each link is unique on the page. This <a href="/blog/making_my_debug_build_run_100_times_faster.html">article</a> is a good example.</p>
 <p>Finally, a bit of CSS gets us section numbers before each title, e.g. <code>3.4.1</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Css</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-css"><span class="line-number"></span><span class="code-hl">.toc ul { </span>
+<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">.toc ul { </span>
 <span class="line-number"></span><span class="code-hl">  counter-reset: section;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -407,6 +418,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  content: counters(section, &quot;.&quot;) &quot; &quot;;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <h2 id="generate-the-html">
   <a class="title" href="#generate-the-html">Generate the HTML</a>
   <a class="hash-anchor" href="#generate-the-html" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
@@ -421,12 +433,12 @@ Do not edit it by hand.
 <li>Footnotes need to be collected to list them at the end in the HTML.</li>
 </ul>
 <p>Here's an excerpt:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Rust</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-rust"><span class="line-number"></span><span class="code-hl">fn md_to_html_rec(</span>
+<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn md_to_html_rec(</span>
 <span class="line-number"></span><span class="code-hl">    content: &amp;mut Vec&lt;u8&gt;,</span>
 <span class="line-number"></span><span class="code-hl">    footnote_defs: &amp;mut Vec&lt;FootnoteDefinition&gt;,</span>
 <span class="line-number"></span><span class="code-hl">    node: &amp;Node,</span>
@@ -458,31 +470,33 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">    }</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <h2 id="generate-the-rss-atom-feed">
   <a class="title" href="#generate-the-rss-atom-feed">Generate the RSS/Atom feed</a>
   <a class="hash-anchor" href="#generate-the-rss-atom-feed" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>I have written about it <a href="/blog/feed.html">before</a>. This is very simple, I just generate a XML file listing all articles including the creation and modification date. I use <a href="https://en.wikipedia.org/wiki/Universally_unique_identifier">UUID v5</a> to assign an id to each article because it's a good fit: the blog itself has a UUID which is the namespace, and the UUID for each article is <code>sha1(blog_namespace + article_file_path)</code>.</p>
 <p>I save the XML in the file <code>feed.xml</code> and mention this XML in the HTML in the <code>&lt;head&gt;</code> element:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Html</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-html"><span class="line-number"></span><span class="code-hl">&lt;link type=&quot;application/atom+xml&quot; href=&quot;/blog/feed.xml&quot; rel=&quot;self&quot;&gt;</span>
+<pre><code class="language-html"><span class="line-number"></span><span class="code-hl">&lt;link type=&quot;application/atom+xml&quot; href=&quot;/blog/feed.xml&quot; rel=&quot;self&quot;&gt;</span>
 </code></pre>
+</div>
 <h2 id="line-numbers-in-code-snippets">
   <a class="title" href="#line-numbers-in-code-snippets">Line numbers in code snippets</a>
   <a class="hash-anchor" href="#line-numbers-in-code-snippets" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>Line numbers in code snippets are done entirely in CSS. Each line of the code snippet is preceded with an empty span with the CSS class <code>line-number</code>.</p>
 <p>Then, I let the browser compute the right line number:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Css</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-css"><span class="line-number"></span><span class="code-hl">.line-number {</span>
+<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">.line-number {</span>
 <span class="line-number"></span><span class="code-hl">  user-select: none;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -491,17 +505,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  content: counter(line-count);</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Thanks to <code>user-select: none</code>, copy-pasting code works out of the box: the line numbers will not be part of the selection.</p>
 <p>And to gain a bit of space, line numbers are not displayed on small screens:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Css</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-css"><span class="line-number"></span><span class="code-hl">@media only screen and (max-width: 650px) {</span>
+<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">@media only screen and (max-width: 650px) {</span>
 <span class="line-number"></span><span class="code-hl">  .line-number { display: none; }</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <h2 id="generate-the-home-page">
   <a class="title" href="#generate-the-home-page">Generate the home page</a>
   <a class="hash-anchor" href="#generate-the-home-page" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
@@ -535,12 +551,12 @@ Do not edit it by hand.
 <li>A thread is spawned to watch the file system for changes. When a relevant file is changed, an event is broadcast to all listening threads (the SSE serving threads) with <code>cvar.notify_all()</code>. While no file is changed, the thread watching the file system is idle since it is blocked on a system call (<code>kqueue</code>, <code>inotify</code>, etc), and the SSE threads are also idle, waiting on the condition variable with <code>cvar.wait()</code>. That means 0% CPU consumption until a file is changed.</li>
 </ol>
 <p>The whole code for it is ~100 lines of code. It would be even less if I found a small HTTP server library that correctly handles SSE, without having to use complex asynchronous code. I implement SSE by hand, and since the format is super simple (newline delimited text events), it's not much work at all:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Rust</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-rust"><span class="line-number"></span><span class="code-hl">fn live_reload(</span>
+<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn live_reload(</span>
 <span class="line-number"></span><span class="code-hl">    mut resp: BufWriter&lt;TcpStream&gt;,</span>
 <span class="line-number"></span><span class="code-hl">    mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;,</span>
 <span class="line-number"></span><span class="code-hl">) -&gt; Result&lt;(), ()&gt; {</span>
@@ -561,14 +577,16 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">    }</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>And the JavaScript side is also very short (this used to be longer but a friendly commenter posted a much shorter version!):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Javascript</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-javascript"><span class="line-number"></span><span class="code-hl">location.origin.includes(&quot;github&quot;) || (new EventSource(&quot;/blog/live-reload&quot;).onmessage = () =&gt; location.reload());</span>
+<pre><code class="language-javascript"><span class="line-number"></span><span class="code-hl">location.origin.includes(&quot;github&quot;) || (new EventSource(&quot;/blog/live-reload&quot;).onmessage = () =&gt; location.reload());</span>
 </code></pre>
+</div>
 <p>The check means: I only try to live-reload locally, not when the page is served from Github pages.</p>
 <p>SSE has a big advantage: The browser tries to reconnect automatically if the network connection goes away.</p>
 <p>This works beautifully. A prior version used WebSockets and that proved to be a headache compared to SSE. If the flow of events is strictly unidirectional, from the server to the client, SSE is much simpler.</p>
@@ -582,12 +600,12 @@ Do not edit it by hand.
 <p>To avoid regenerating files that have not changed, I added a cache which is just a <code>Map&lt;hash of inputs, generated output&gt;</code>.</p>
 <p>In the case of a cache miss, when the work for an article is done, the output is stored in the cache.</p>
 <p>If an input changed, then the hash is different, it's a cache miss, and the article will be regenerated. If the content for one article changed, only this article will have to be regenerated. If <code>header.html</code> or <code>footer.html</code> changed, then all articles will be regenerated, automatically.</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Rust</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-rust"><span class="line-number"></span><span class="code-hl">#[derive(Clone)]</span>
+<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[derive(Clone)]</span>
 <span class="line-number"></span><span class="code-hl">struct Article {</span>
 <span class="line-number"></span><span class="code-hl">    git_stat: GitStat,</span>
 <span class="line-number"></span><span class="code-hl">    html_title: String,</span>
@@ -631,6 +649,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">    article</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Technically I could use the <a href="https://docs.rs/nohash-hasher/0.2.0/nohash_hasher/">nohash</a> crate to optimize a bit, since the key in the map is already a hash, no need to hash it a second time. But I don't bother for now.</p>
 <p>I never clear the cache, because my computer has so much memory. This has one advantage: if I undo a change when writing an article, and the work had already finished, I will hit the existing cache entry again. Crucially, all HTML files are written to disk every time, whether it was a cache hit or not. This is required to avoid the cache and the disk going out-of-sync.</p>
 <p>Skipping all this work is fine for one reason only: generating the HTML for an article is a pure function with immutable arguments. If it mutated a variable (for example a search index), I could not easily skip this work.</p>
@@ -645,48 +664,52 @@ Do not edit it by hand.
 </h2>
 <p>Modern CSS has proper support for light and dark mode with the <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark">light-dark()</a> function.</p>
 <p>This is enabled with:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Css</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-css"><span class="line-number"></span><span class="code-hl">body {</span>
+<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">body {</span>
 <span class="line-number"></span><span class="code-hl">  color-scheme: light dark;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>or</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Javascript</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-javascript"><span class="line-number"></span><span class="code-hl">document.body.style['color-scheme'] = 'light dark';</span>
+<pre><code class="language-javascript"><span class="line-number"></span><span class="code-hl">document.body.style['color-scheme'] = 'light dark';</span>
 </code></pre>
+</div>
 <p>And used like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Css</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-css"><span class="line-number"></span><span class="code-hl">div {</span>
+<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">div {</span>
 <span class="line-number"></span><span class="code-hl">  background: light-dark(#fbf1c7, #282828);</span>
 <span class="line-number"></span><span class="code-hl">  color: light-dark(#282828, #fbf1c7);</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>The first argument is the color in light mode, and the second argument the color in dark mode.</p>
 <p>The browser detects the current mode if the OS supports that concept and sets the value for the page automatically. Then, it picks the right CSS color that was provided with <code>light-dark()</code>.</p>
 <p>Light or dark mode can also be set manually (for example when the user clicks the light/dark mode button):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Javascript</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-javascript"><span class="line-number"></span><span class="code-hl">console.log(document.body.style.colorScheme);</span>
+<pre><code class="language-javascript"><span class="line-number"></span><span class="code-hl">console.log(document.body.style.colorScheme);</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">document.body.style.colorScheme = 'light';</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">document.body.style.colorScheme = 'dark';</span>
 </code></pre>
+</div>
 <p>Easy!</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>

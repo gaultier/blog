@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -136,12 +136,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#the-original-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>I have managed to reproduce the race in a self-contained Go program resembling the real production code, and the diff for the fix is basically the same as the real one. It's a web server with a middleware to do rate limiting. The actual rate limiting code is omitted because it does not matter:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;fmt&quot;</span>
@@ -178,6 +178,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	http.ListenAndServe(&quot;:3001&quot;, nil)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>It's very typical Go code I would say. The only interesting thing going on here, is that we never do rate-limiting for the admin section of the site. That's handy if a user is abusing the site, and the admin has to go disable their account as fast as possible in the admin section.</p>
 <p>The intent behind the <code>rateLimitEnabled</code> parameter was likely to have it 'off' in development mode, and 'on' in production, based on some environment variable read in <code>main</code> (also omitted here).</p>
 <p>Can you spot the data race? Feel free to pause for a second. I glanced at code very similar to this for like, 10 minutes, to even begin to form hypotheses about a data race, while knowing from the get go there is a data race, and having the fix in front of me.</p>
@@ -186,39 +187,42 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#symptoms-of-the-bug" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>Let's observe the behavior with a few HTTP requests:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
 <span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/admin</span>
 <span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
 <span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
 </code></pre>
+</div>
 <p>We see these server logs:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 <span class="line-number"></span><span class="code-hl">path=/admin rate_limit_enabled=no</span>
 <span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=no</span>
 <span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=no</span>
 </code></pre>
+</div>
 <p><em>The actual output could vary from machine to machine due to the data race. This is what I have observed on my machine. Reading the Go memory model, another legal behavior in this case could be to immediately abort the program. No symptoms at all is not possible. The only question is when the race will manifest. When receiving lots of HTTP requests, it might not happen right after the first request. See the 'Conclusion and recommendations' section for more information.</em></p>
 <p>The third and fourth log are definitely wrong. We would have expected:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 <span class="line-number"></span><span class="code-hl">path=/admin rate_limit_enabled=no</span>
 <span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 <span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 </code></pre>
+</div>
 <p>The non-admin section of the site should be rate limited, always. But it's apparently not, starting from the second request. Trying to access the admin section disables rate limiting for everyone, until the next server restart! So this data race just became a security vulnerability as well!</p>
 <p>In the real code at work it was actually not a security issue, since the parameter in question governed something related to metrics about rate limiting, not rate limiting itself, so the consequence was only that some metrics were wrong. Which is how the bug was initially spotted.</p>
 <h2 id="the-fix">
@@ -226,12 +230,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#the-fix" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>The diff for the fix looks like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Diff</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-diff"><span class="line-number"></span><span class="code-hl">diff --git a/http-race.go b/http-race.go</span>
+<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">diff --git a/http-race.go b/http-race.go</span>
 <span class="line-number"></span><span class="code-hl">index deff273..6c73b7e 100644</span>
 <span class="line-number"></span><span class="code-hl">--- a/http-race.go</span>
 <span class="line-number"></span><span class="code-hl">+++ b/http-race.go</span>
@@ -257,29 +261,32 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl"> </span>
 <span class="line-number"></span><span class="code-hl"> 	http.ListenAndServe(&quot;:3001&quot;, nil)</span>
 </code></pre>
+</div>
 <p>Just transforming a function argument to a local variable. No other change. How can it be?</p>
 <p>We can confirm that the behavior is now correct:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
 <span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/admin</span>
 <span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
 <span class="line-number"></span><span class="code-hl">$ curl http://localhost:3001/</span>
 </code></pre>
+</div>
 <p>Server logs:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 <span class="line-number"></span><span class="code-hl">path=/admin rate_limit_enabled=no</span>
 <span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 <span class="line-number"></span><span class="code-hl">path=/ rate_limit_enabled=yes</span>
 </code></pre>
+</div>
 <p>As expected.</p>
 <h2 id="explanation">
   <a class="title" href="#explanation">Explanation</a>
@@ -288,23 +295,24 @@ Do not edit it by hand.
 <p>Go, like many languages, has closures: functions that implicitly capture their environment as needed so that surrounding variables can be accessed within the function scope.</p>
 <p>The <code>NewMiddleware</code> function returns a closure (the middleware) that implicitly captures the <code>rateLimitEnabled</code> variable. The intent in the original code was to treat the function argument, which is passed by value (as most programming languages do), as essentially an automatic local variable. When mutated, nothing is visible outside of the scope of the function, as if we just used a local variable.</p>
 <p>But...it's neither a plain local variable nor a plain function argument: it's a variable existing outside of the closure, captured by it. So when the closure mutates it, this mutation <em>is</em> visible to the outside. We can confirm our hypothesis by toggling a knob to ask the compiler to log this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build -gcflags='-d closure=1' http-race.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build -gcflags='-d closure=1' http-race.go</span>
 <span class="line-number"></span><span class="code-hl">./http-race.go:9:26: heap closure, captured vars = [rateLimitEnabled handler]</span>
 <span class="line-number"></span><span class="code-hl">[...]</span>
 </code></pre>
+</div>
 <p>We can plainly see that <code>rateLimitEnabled</code> is being captured.</p>
 <p>The Go compiler conceptually transforms the closure into code like this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">type ClosureEnv struct {</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">type ClosureEnv struct {</span>
 <span class="line-number"></span><span class="code-hl">	rateLimitEnabled *bool</span>
 <span class="line-number"></span><span class="code-hl">	handler          *http.Handler</span>
 <span class="line-number"></span><span class="code-hl">}</span>
@@ -324,20 +332,22 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	env.handler.ServeHTTP(w, r)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Note that <code>ClosureEnv</code> holds a pointer to <code>rateLimitEnabled</code>. If it was not a pointer, the closure could not modify the outer values. That's why closures capturing their environment lead in the general case to heap allocations so that environment variables live long enough.</p>
 <hr />
 <p>Ok, it's a logic bug. Not yet a data race, right? (We could debate whether all data races are also logic bugs. But let's move on).</p>
 <p>Well, when is this closure called? When handling <strong>every single incoming HTTP request, concurrently.</strong></p>
 <p>It's as if we spawned many goroutines which all called this function concurrently, and said function reads and writes an outer variable without any synchronization. So it is indeed a data race.</p>
 <p>We can confirm with the compiler that no variable is captured by accident now that the patch is applied:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build -gcflags='-d closure=1' http-race.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build -gcflags='-d closure=1' http-race.go</span>
 <span class="line-number"></span><span class="code-hl">./http-race.go:9:26: heap closure, captured vars = [handler]</span>
 </code></pre>
+</div>
 <h2 id="conclusion-and-recommendations">
   <a class="title" href="#conclusion-and-recommendations">Conclusion and recommendations</a>
   <a class="hash-anchor" href="#conclusion-and-recommendations" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
@@ -353,15 +363,16 @@ Do not edit it by hand.
 </blockquote>
 <p>So how can we avoid this kind of data race from occurring? How can we adapt our code style, if tools do not spot it? Well, you may have been bitten in the past by logic bugs using Go closures, when the wrong variable is captured by accident. The recommendation in these cases is typically: do not capture, pass variables you need inside the closure as function arguments to the closure (i.e., pass explicitly by value instead of implicitly by reference). That's probably a good idea but also: it's so easy to forget to do it.</p>
 <p>The root cause is that the environment is captured implicitly. When I was writing C++ I actually liked the lambda <a href="https://en.cppreference.com/w/cpp/language/lambda.html">syntax</a> because it started with a capture list. Every capture was explicit! It was slightly verbose but as we have seen: it serves to avoid real production bugs! For example:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Cpp</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-cpp"><span class="line-number"></span><span class="code-hl">int a = 1, b = 2, c = 3;</span>
+<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">int a = 1, b = 2, c = 3;</span>
 <span class="line-number"></span><span class="code-hl">auto fn =  [a, b, c]() { return a + b + c; };</span>
 <span class="line-number"></span><span class="code-hl">int res = fn();</span>
 </code></pre>
+</div>
 <p>After writing quite a lot of code in C, Zig and Odin, which all do <em>not</em> have support for closures, I actually do not miss them. I even think it might have been a mistake to have them in most languages. Every single time I have to deal with code with closures, it is always harder to understand and debug than code without them. It can even lead to performance issues due to hidden memory allocations, and makes the compiler quite a bit more complex. The code that gives me the most headaches is functions returning functions returning functions... And some of these functions in the chain capture their environment implicitly... Urgh.</p>
 <hr />
 <p>So here's my personal, <strong>very subjective</strong> recommendation when writing code in any language including in Go:</p>
@@ -393,12 +404,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#addendum-a-reproducer-program-for-the-go-race-detector" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>Here is a reproducer program with the same issue but this time the Go race detector finds the data race:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;fmt&quot;</span>
@@ -437,13 +448,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	wg.Wait()</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Here's the output:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go run -race race_reproducer.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go run -race race_reproducer.go</span>
 <span class="line-number"></span><span class="code-hl">rate_limit_enabled=no</span>
 <span class="line-number"></span><span class="code-hl">==================</span>
 <span class="line-number"></span><span class="code-hl">WARNING: DATA RACE</span>
@@ -468,17 +480,18 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:31 +0xe4</span>
 <span class="line-number"></span><span class="code-hl">==================</span>
 </code></pre>
+</div>
 <p>It's not completely clear to me why the Go race detector finds the race in this program but not in the original program since each HTTP request is handled in its own goroutine, both programs should be analogous. Maybe not enough concurrent HTTP traffic?</p>
 <h2 id="addendum-the-fixed-code-in-full">
   <a class="title" href="#addendum-the-fixed-code-in-full">Addendum: The fixed code in full</a>
   <a class="hash-anchor" href="#addendum-the-fixed-code-in-full" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;fmt&quot;</span>
@@ -517,6 +530,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">	http.ListenAndServe(&quot;:3001&quot;, nil)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
 
 </main>

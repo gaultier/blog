@@ -99,8 +99,7 @@ darkLightModeButton.addEventListener('click', function(e) {
 
 document.querySelectorAll('.copy-code').forEach(el => {
   el.addEventListener('click', function(e){
-    const pre = el.parentElement.parentElement;
-    const codeBlock = pre.querySelector('code');
+    const codeBlock = el.closest('.code-block').querySelector('code');
     navigator.clipboard.writeText(codeBlock.innerText);
   });
 });

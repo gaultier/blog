@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -138,12 +138,12 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#the-standard-arena" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>A typical arena looks like that:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;stdint.h&gt;</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;stdint.h&gt;</span>
 <span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
 <span class="line-number"></span><span class="code-hl">#include &lt;sys/mman.h&gt;</span>
 <span class="line-number"></span><span class="code-hl">#include &lt;unistd.h&gt;</span>
@@ -175,6 +175,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  Arena a = arena_make_from_virtual_mem(4096);</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>Very simple, just ask the OS to give us a region of virtual memory and off we go (on Windows, the system call is named differently but is equivalent).</p>
 <h2 id="the-bug">
   <a class="title" href="#the-bug">The bug</a>
@@ -184,12 +185,12 @@ Do not edit it by hand.
 <p>So it turns out that I had a bug in my code: I allocated an array from the arena, and then accidentally wrote past the bounds of my array (so far, this sounds like a typical story from the C trenches).</p>
 <p>Normally, this would likely (depending on a few factors, like where in the arena was this allocation located, how big was it, and by how many bytes did the write go past the bounds, etc) write past the memory page that the OS gave us, thus triggering a <code>SIGSEGV</code>.</p>
 <p>However, in that instance, I got unlucky, because my code actually did something like that:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">int main() {</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">int main() {</span>
 <span class="line-number"></span><span class="code-hl">  Arena a = arena_make_from_virtual_mem(4096);</span>
 <span class="line-number"></span><span class="code-hl">  Arena b = arena_make_from_virtual_mem(4096);</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -197,6 +198,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  a.start + 5000 = 42;</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>And...the program did not crash. The symptoms were very weird: data was subtly wrong in another place of the program, thus making it very difficult to troubleshoot. That's basically the nightmare scenario for any engineer. A crash would be so much easier.</p>
 <p>But why?</p>
 <p>Well, we basically asked the OS to give us one page of virtual memory when creating the first arena. Right after, we asked for a second page. And more often than not, the OS gives us a page right after the first page. So from the OS perspective, we allocated <code>2 * 4096 = 8192</code> bytes, and wrote in the middle, so all is good. We wanted to write into the first arena but instead wrote into the second one accidentally.</p>
@@ -223,12 +225,12 @@ Do not edit it by hand.
 <li>The original implementation at the beginning of the article did not have to bother with the size of a page. But this implementation has to, which slightly complicates the logic (but not by much).</li>
 </ul>
 <p>So here it is:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">static Arena arena_make_from_virtual_mem(uint64_t size) {</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">static Arena arena_make_from_virtual_mem(uint64_t size) {</span>
 <span class="line-number"></span><span class="code-hl">  uint64_t page_size = (uint64_t)sysconf(_SC_PAGE_SIZE);</span>
 <span class="line-number"></span><span class="code-hl">  uint64_t alloc_real_size = round_up_multiple_of(size, page_size);</span>
 <span class="line-number"></span><span class="code-hl"></span>
@@ -249,6 +251,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  return (Arena){.start = alloc, .end = alloc + size};</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>We get the page size with POSIX's <code>sysconf (3)</code>. Again, that's required because we will use the system call <code>mprotect</code> to change the permissions on parts of the memory, and <code>mprotect</code> expects a page-aligned memory range.</p>
 <p>Since an allocation is at least one page, even if the user asked for an arena of size <code>1</code>, we first round the user allocation size up, to the next page size. E.g. for a page size of <code>4096</code>: <code>1 -&gt; 4096</code>, <code>4095 -&gt; 4096</code>, <code>4096 -&gt; 4096</code>, <code>4097 -&gt; 8192</code>.</p>
 <p>Then, in one <code>mmap</code> call, we allocate all the memory we need including the two guard pages. For a brief moment, all the memory is readable and writable. The very next thing we do is mark the first page and last page as neither readable nor writable. We then return the arena, and the user is none the wiser.</p>

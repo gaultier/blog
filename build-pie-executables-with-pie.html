@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -148,34 +148,37 @@ main are ignored.</p>
 </blockquote>
 <p>Easy enough, right?</p>
 <p>Let's build a hello world program (<em>not</em> using CGO) with default options:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build main.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build main.go</span>
 <span class="line-number"></span><span class="code-hl">$ file ./main</span>
 <span class="line-number"></span><span class="code-hl">./main: ELF 64-bit LSB executable [..] statically linked [..]</span>
 </code></pre>
+</div>
 <p>Now, let's add the <code>-buildmode=pie</code> option:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build -buildmode=pie ./main.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build -buildmode=pie ./main.go</span>
 <span class="line-number"></span><span class="code-hl">$ file ./main</span>
 <span class="line-number"></span><span class="code-hl">./main: ELF 64-bit LSB pie executable [..] dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2 [..]</span>
 </code></pre>
+</div>
 <p>Ok, it worked, but also: why did we go from a statically linked to a dynamically linked executable? PIE should be orthogonal to static/dynamic linking! Or is it? We'll come back to that in a second.</p>
 <p>When we run our freshly built Go executable in a bare-bone Docker image (distroless), we get a nice cryptic error at runtime:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">exec /home/nonroot/my-service: no such file or directory</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">exec /home/nonroot/my-service: no such file or directory</span>
 </code></pre>
+</div>
 <p>Oh oh. Let's investigate.</p>
 <h3 id="a-helpful-mental-model">
   <a class="title" href="#a-helpful-mental-model">A helpful mental model</a>
@@ -192,12 +195,12 @@ main are ignored.</p>
 </ul>
 <p>The first dimension (static vs dynamic linking) is, from the point of view of the OS trying to launch our program, decided by the field 'Type' in the ELF header (bytes 16-20): if it's <code>EXEC</code>, it's a statically linked executable. If it's <code>DYN</code>, it's a shared object file or a statically linked PIE executable (note that the same file can be both a shared library and an executable. Pretty cool, no?).</p>
 <p>The second dimension (static vs dynamic loading) is decided by the ELF program headers: if there is one program header of type <code>INTERP</code> (which specifies the loader to use), our executable is using dynamic loading meaning it requires a loader (a.k.a. interpreter) at runtime. Otherwise it does not. This aspect can be observed with <code>readelf</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ readelf --program-headers ./main</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ readelf --program-headers ./main</span>
 <span class="line-number"></span><span class="code-hl">[..]</span>
 <span class="line-number"></span><span class="code-hl">Elf file type is DYN (Position-Independent Executable file)</span>
 <span class="line-number"></span><span class="code-hl">[..]</span>
@@ -210,6 +213,7 @@ main are ignored.</p>
 <span class="line-number"></span><span class="code-hl">      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]</span>
 <span class="line-number"></span><span class="code-hl">  [..]</span>
 </code></pre>
+</div>
 <p>Our newly built Go executable is in the second category: static linking, dynamic loading.</p>
 <p>And that's an issue because we deploy it in a distroless Docker container where there is not even a libc available or the loader <code>ld.so</code>.</p>
 <p>It means we now need to change our Docker image to include a loader at runtime.</p>
@@ -224,22 +228,23 @@ main are ignored.</p>
 <p>It turns out that PIE was historically designed for executables using dynamic loading.
 The loader loads at startup the sections of the executable at different places in memory, fills (eagerly or lazily) in a global table (the <a href="https://en.wikipedia.org/wiki/Global_Offset_Table">GOT</a>) the locations of symbols. And voila, functions are placed randomly in memory and function calls go through the GOT which is a level of indirection to know at runtime where the function they want to call is located. Blue team, rejoice! Red team, sad.</p>
 <p>So how does it work with a statically linked executable where a loader is not even <em>present</em> on the system? Here's a bare-bone C program that uses PIE <em>and</em> is statically linked:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
+<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">int main() { printf(&quot;%p %p hello!\n&quot;, &amp;main, &amp;printf); }</span>
 </code></pre>
+</div>
 <p>We compile it, create an empty <code>chroot</code> with only our executable in it, and run it multiple times, to observe that the functions <code>main</code> and <code>printf</code> are indeed loaded in different places of memory each time:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ musl-gcc pie.c -fPIE -static-pie</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ musl-gcc pie.c -fPIE -static-pie</span>
 <span class="line-number"></span><span class="code-hl">$ file ./a.out</span>
 <span class="line-number"></span><span class="code-hl">./a.out: ELF 64-bit LSB pie executable [..] static-pie linked [..]</span>
 <span class="line-number"></span><span class="code-hl">$ mkdir /tmp/scratch</span>
@@ -250,6 +255,7 @@ The loader loads at startup the sections of the executable at different places i
 <span class="line-number"></span><span class="code-hl">$ sudo chroot /tmp/scratch ./a.out</span>
 <span class="line-number"></span><span class="code-hl">0x7f891d95e419 0x7f891d95e7e0 hello!</span>
 </code></pre>
+</div>
 <p>So... how does it work when no loader is present in the environment? Well, what is the only thing that we link in our bare-bone program? Libc! And what does libc contain? You guessed it, a loader!</p>
 <p>For musl, it's the file <code>ldso/dlstart.c</code> and that's the code that runs before our <code>main</code>. Effectively libc doubles as a loader. And when statically linked, the loader gets embedded in our application and runs at startup before our code.</p>
 <p>That means that we can have our cake and eat it too: static linking and PIE! No loader required in the environment.</p>
@@ -259,32 +265,34 @@ The loader loads at startup the sections of the executable at different places i
   <a class="hash-anchor" href="#the-solution" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>The only way I have found is to ask Go to link with an external linker and pass it the flag <code>-static-pie</code>. Due to the explanation above that means that CGO gets enabled automatically and we need to link a libc statically:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ CGO_ENABLED=0 go build -buildmode=pie -ldflags '-linkmode external -extldflags &quot;-static-pie&quot;' main.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ CGO_ENABLED=0 go build -buildmode=pie -ldflags '-linkmode external -extldflags &quot;-static-pie&quot;' main.go</span>
 <span class="line-number"></span><span class="code-hl">-linkmode requires external (cgo) linking, but cgo is not enabled</span>
 </code></pre>
+</div>
 <p>We use <code>musl-gcc</code> again for simplicity but you can also use the Zig build system to automatically build musl from source, or provide your own build of musl, etc:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
 <span class="line-number"></span><span class="code-hl">$ file ./main</span>
 <span class="line-number"></span><span class="code-hl">./main: ELF 64-bit LSB pie executable [..] static-pie linked</span>
 </code></pre>
+</div>
 <p>Yeah!</p>
 <p>We can check that it works in our empty <code>chroot</code> again. Here's is our Go program:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Go</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
+<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">import (</span>
 <span class="line-number"></span><span class="code-hl">	&quot;fmt&quot;</span>
@@ -294,13 +302,14 @@ The loader loads at startup the sections of the executable at different places i
 <span class="line-number"></span><span class="code-hl">	fmt.Println(main, fmt.Println, &quot;hello&quot;)</span>
 <span class="line-number"></span><span class="code-hl">}</span>
 </code></pre>
+</div>
 <p>And here's how we build and run it:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
 <span class="line-number"></span><span class="code-hl">$ cp ./main /tmp/scratch/</span>
 <span class="line-number"></span><span class="code-hl">$ sudo chroot /tmp/scratch ./main</span>
 <span class="line-number"></span><span class="code-hl">0x7f0701b17220 0x7f0701b122a0 hello</span>
@@ -309,13 +318,14 @@ The loader loads at startup the sections of the executable at different places i
 <span class="line-number"></span><span class="code-hl">$ sudo chroot /tmp/scratch ./main</span>
 <span class="line-number"></span><span class="code-hl">0x7f61f8fd7220 0x7f61f8fd22a0 hello</span>
 </code></pre>
+</div>
 <p>Compare that with the non-PIE default build where the function addresses are fixed:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build main.go</span>
+<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build main.go</span>
 <span class="line-number"></span><span class="code-hl">$ cp ./main /tmp/scratch/</span>
 <span class="line-number"></span><span class="code-hl">$ sudo chroot /tmp/scratch ./main</span>
 <span class="line-number"></span><span class="code-hl">0x48f0e0 0x48a160 hello</span>
@@ -324,6 +334,7 @@ The loader loads at startup the sections of the executable at different places i
 <span class="line-number"></span><span class="code-hl">$ sudo chroot /tmp/scratch ./main</span>
 <span class="line-number"></span><span class="code-hl">0x48f0e0 0x48a160 hello</span>
 </code></pre>
+</div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
   <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>

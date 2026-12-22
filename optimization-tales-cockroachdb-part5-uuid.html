@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -125,13 +125,14 @@ Do not edit it by hand.
 . And most of our tables are <code>REGIONAL BY ROW</code>, meaning: the data is sharded by region, and we can ensure at the database level that data for an entity (including all of its related data in JOIN tables) is located in one region. Which is fantastic for compliance and regulatory reasons!</p>
 <p>Note that we never pick the region ourselves: CockroachDB adds a hidden <code>crdb_region</code> column to such tables, and it defaults to the region of the node handling the query.</p>
 <p>Since an id has to be unique (this is the primary key in the table), the naive way to check unicity in a multi-region setup, when <code>INSERT</code>-ing a new entry:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">INSERT INTO my_table (id, some_column) VALUES ('d32223a5-34fd-468a-ab43-aef455d16e0c', 'foo');</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">INSERT INTO my_table (id, some_column) VALUES ('d32223a5-34fd-468a-ab43-aef455d16e0c', 'foo');</span>
 </code></pre>
+</div>
 <p>is to ask each region (in parallel): do you know this (uu)id already? If all of them reply with 'no', then we are good and we can use it for a new entry.</p>
 <hr />
 <p>You might be wondering: isn't there a TOCTOU window here? Could a remote region use this ID for an <code>INSERT</code> right after telling us it is not yet used, thus racing with our own <code>INSERT</code>?</p>
@@ -157,13 +158,14 @@ So if the Europe region wants to insert the same UUID as the Asia region, the tw
 <p>The good news is, CRDB developers know that and for this reason, they provide the built-in function <code>gen_random_uuid()</code> which, as you might expect, generates a UUID v4, but more importantly, <em>skips</em> the unique check for this field. That's huge: it means that if there are no other unique constraints on the table, we now can do an <code>INSERT</code> in multi-region mode <em>instantly</em>, without contacting the remote regions at all!</p>
 <p>Note that we are taking a (minuscule) risk: if there is indeed, by some massive cosmic bad luck, truly a collision between UUIDs, and the same UUID already exists in another region, we would not notice it. But that chance is so mathematically improbable, that this is a tradeoff we are willing to make. And there is some solace: if the UUID does exist in our local region, we <em>would</em> notice, because the unique check is still performed there (and it's quite cheap).</p>
 <p>Our <code>INSERT</code> now becomes:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">INSERT INTO my_table (id, some_column) VALUES (gen_random_uuid(), 'foo') RETURNING id;</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">INSERT INTO my_table (id, some_column) VALUES (gen_random_uuid(), 'foo') RETURNING id;</span>
 </code></pre>
+</div>
 <p>Since the database now picks the id, we need <code>RETURNING id</code> for the application to know it and be able to use it (if necessary).</p>
 <h2 id="the-production-impact">
   <a class="title" href="#the-production-impact">The production impact</a>

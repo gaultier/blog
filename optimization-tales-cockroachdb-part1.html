@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-ny3PaZHMJn8NZ2BA1RdmqaZD+tZ2Vp4ycr7YfkFAJL8=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-L3uXyBoOOSOPaiP67We4yFiF3twVUlii0hl08D/ujmM=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-tDJ62njngaol0KDKT+yWozhi2vJkQyETewrMBrxUxeY=" async></script>
+<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -179,12 +179,12 @@ Do not edit it by hand.
 <p>The user enters one of their addresses (email, phone number, etc), a list of their masked addresses is shown to them, they pick one, and a recovery link or code is sent to them on that address. Using that link or code, they can setup a new password. Pretty standard:</p>
 <p><img src="recovery.png" alt="Account recovery" /></p>
 <p>The table looks like this (showing only relevant fields):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE TABLE public.identity_recovery_addresses (</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE TABLE public.identity_recovery_addresses (</span>
 <span class="line-number"></span><span class="code-hl">    id UUID NOT NULL,</span>
 <span class="line-number"></span><span class="code-hl">    via VARCHAR(16) NOT NULL,        -- 'email' or 'sms'</span>
 <span class="line-number"></span><span class="code-hl">    value VARCHAR(400) NOT NULL,     -- 'foo@bar.com' or '+49123456789'</span>
@@ -196,13 +196,14 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">    UNIQUE INDEX identity_recovery_addresses_id_key (id ASC)</span>
 <span class="line-number"></span><span class="code-hl">);</span>
 </code></pre>
+</div>
 <p>This is done with one SQL query (slightly simplified from the <a href="https://github.com/ory/kratos/commit/c445e40e077ef5aeeedd6642830aba4fc6e36845">real one</a>):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
 <span class="line-number"></span><span class="code-hl">FROM identity_recovery_addresses AS a</span>
 <span class="line-number"></span><span class="code-hl">JOIN identity_recovery_addresses AS b</span>
 <span class="line-number"></span><span class="code-hl">ON a.identity_id = b.identity_id</span>
@@ -211,18 +212,19 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  AND a.nid = ?</span>
 <span class="line-number"></span><span class="code-hl">LIMIT 10</span>
 </code></pre>
+</div>
 <p><em>Kratos supports multi-tenancy, so each tenant has an id called <code>nid</code>, each row stores <code>nid</code>, and each query clause contains <code>WHERE nid = ?</code> to isolate each tenant. But this is a non factor: we know the tenant id from the start since each tenant has its own subdomain(s), so for this query, the <code>nid</code> is effectively a constant.</em></p>
 <p>The approach is relatively straightforward with a self-join, that can be understood as two queries:</p>
 <ol>
 <li>Given the tenant id (<code>nid</code>) and the provided address, for example <code>foo@bar.com</code>, find the identity (i.e. the user account) for it.</li>
 <li>Now that we have the identity id, find all addresses for that identity (<code>ON a.identity_id = b.identity_id</code>):</li>
 </ol>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
 <span class="line-number"></span><span class="code-hl">FROM identity_recovery_addresses AS a</span>
 <span class="line-number"></span><span class="code-hl">JOIN identity_recovery_addresses AS b</span>
 <span class="line-number"></span><span class="code-hl">  ON a.identity_id = b.identity_id</span>
@@ -231,6 +233,7 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">  AND a.nid = '000e377a-062c-45b1-961c-1b28d682df6a'</span>
 <span class="line-number"></span><span class="code-hl">LIMIT 10</span>
 </code></pre>
+</div>
 <ol start="3">
 <li>Return the list of addresses for that identity, up to 10, because we do not expect a user to have more than a handful.</li>
 </ol>
@@ -370,14 +373,15 @@ Do not edit it by hand.
 </h3>
 <p><em>One thing to note first: this particular setup uses CockroachDB multi-region. That means the database has several nodes in multiple regions and rows are region aware, because the table is defined as <code>LOCALITY REGIONAL BY ROW</code>. However, the data for an identity is stored in one region.</em></p>
 <p>The first thing the query does is this:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> table: identity_recovery_addresses@identity_recovery_addresses_status_via_uq_idx  </span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> table: identity_recovery_addresses@identity_recovery_addresses_status_via_uq_idx  </span>
 <span class="line-number"></span><span class="code-hl"> spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</span>
 </code></pre>
+</div>
 <p>We see that it is using the right index <code>identity_recovery_addresses_status_via_uq_idx (nid ASC, via ASC, value ASC)</code>. We notice that it fans-out to every region: Asia, Europe, US, etc. This is expected: we originally do not know in which region the identity is stored, so we have to ask every region in parallel.</p>
 <p>But there is a problem. Can you spot it? Unless you are an advanced CockroachDB user, I'd be surprised if you do. I know I did not spot anything at first.</p>
 <p>I'll explain the plan in layman's terms. This is what the query planner is doing, when a user enters <code>foo@bar.com</code> in the recovery screen:</p>
@@ -413,12 +417,12 @@ Do not edit it by hand.
 </h3>
 <p><code>via</code> is actually a derived value: given the user provided address <code>foo@bar.com</code> or <code>+49123456789</code>, we can trivially identify whether it is an email address or a phone number: if it contains the character <code>@</code>, it's an email address!</p>
 <p>So let's add the <code>via</code> clause in the query:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
 <span class="line-number"></span><span class="code-hl"> FROM identity_recovery_addresses AS a</span>
 <span class="line-number"></span><span class="code-hl">   JOIN identity_recovery_addresses AS b</span>
 <span class="line-number"></span><span class="code-hl">    ON a.identity_id = b.identity_id</span>
@@ -427,15 +431,17 @@ Do not edit it by hand.
 <span class="line-number"></span><span class="code-hl">    AND b.via = 'email'  -- &lt;= First optimization: Add `via`.</span>
 <span class="line-number"></span><span class="code-hl">    AND a.nid = '000e377a-062c-45b1-961c-1b28d682df6a'</span>
 </code></pre>
+</div>
 <p>And now the plan looks <em>much</em> better, using the same index as before:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">table: identity_recovery_addresses@identity_recovery_addresses_status_via_uq_idx</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">table: identity_recovery_addresses@identity_recovery_addresses_status_via_uq_idx</span>
 <span class="line-number"></span><span class="code-hl">spans: [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com']</span>
 </code></pre>
+</div>
 <p>It's now a point lookup! We clearly see the full path from root to leaf: <code>/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com'</code>, meaning for each region, we traverse the index using <code>nid</code> -&gt; <code>via</code> -&gt; <code>value</code>. And the plan even says for this first step: <code>actual row count: 1</code>. Perfect! Such a simple fix... If you know how multi-column indexes work in CockroachDB.</p>
 <h3 id="second-optimization-single-region">
   <a class="title" href="#second-optimization-single-region">Second optimization: single region</a>
@@ -445,12 +451,12 @@ Do not edit it by hand.
 <p>Only the first query truly needs to do a fan-out to all regions. Once we know the identity id, we know in which region it is. Since all the data for an identity is stored in one region, the second query does not need to talk to other regions at all!
 This is a big gain in terms of latency: at around 250ms network latency between distant regions, we can cut out one unneeded round-trip.</p>
 <p>In CockroachDB, this is done by adding <code>crdb_region = ?</code> to the query <code>WHERE</code> or <code>JOIN</code> clause. Let's do that:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT *</span>
 <span class="line-number"></span><span class="code-hl"> FROM identity_recovery_addresses AS a</span>
 <span class="line-number"></span><span class="code-hl">   JOIN identity_recovery_addresses AS b</span>
 <span class="line-number"></span><span class="code-hl">    ON a.identity_id = b.identity_id</span>
@@ -460,6 +466,7 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <span class="line-number"></span><span class="code-hl">    AND b.via = 'email'  -- &lt;= First optimization: Add `via`.</span>
 <span class="line-number"></span><span class="code-hl">    AND a.nid = '000e377a-062c-45b1-961c-1b28d682df6a'</span>
 </code></pre>
+</div>
 <p>From the plan, we now see that the only time we fan-out to all regions is in the first step, afterwards, we stay within the same region. We also see that latency was cut by ~200 ms, as expected.</p>
 <h3 id="third-optimization-only-query-needed-columns">
   <a class="title" href="#third-optimization-only-query-needed-columns">Third optimization: only query needed columns</a>
@@ -467,15 +474,16 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 </h3>
 <p>In the original query we fetched all table columns. But I then realized that we only ever need to fetch and return the <code>value</code> column (the address) because this is what gets returned to the user browser to let them pick which address to receive the recovery link/code on. It's wasteful to query all columns and immediately throw them all away, except one.</p>
 <p>So this is a simple change:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Diff</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-diff"><span class="line-number"></span><span class="code-hl">- SELECT *</span>
+<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">- SELECT *</span>
 <span class="line-number"></span><span class="code-hl">+ SELECT a.value</span>
 <span class="line-number"></span><span class="code-hl">  FROM ...</span>
 </code></pre>
+</div>
 <p>I was mildly surprised to see no change in latency from that. After inspecting the plan and the table schema, this is for a simple reason: the index used in the last step of the query is the primary index. In CockroachDB (and some other databases: e.g. MySQL/InnoDB), the leaf in the primary index stores the whole row. So columns mentioned in the <code>SELECT</code> do not force an extra fetch.</p>
 <p>However, some databases (e.g. PostgreSQL) work otherwise: the leaf in the primary index does <em>not</em> store the whole row, only the indexed columns, and selecting all columns <em>would</em> force an extra fetch, when a column is not part of the index. For these databases, we could add a new covering index to make it store the <code>value</code> column: <code>CREATE INDEX idx ON identity_recovery_addresses (identity_id) INCLUDE (value)</code> to avoid that final extra fetch.  This would make every <code>INSERT</code> a bit more costly because we have to store one extra field, so we would first need to judge if our workload is write-heavy or read-heavy to decide if the tradeoff is worth it.</p>
 <p>Still, by only querying the column we do need, we:</p>
@@ -496,12 +504,12 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <p>More importantly, it completely disappeared from the top 10000 queries in terms of CPU time or rows scanned.</p>
 <p>By revamping the indexes and being very multi-region aware, we could reduce the latency further, but it's already 'good enough'. See the <a href="#conclusion">conclusion</a> for a discussion about what 'good enough' means.</p>
 <p>Let's measure the final query in production in the worst case: a tenant that has 47 million recovery addresses, and we query from a different region (so that we have to pay for the cross-region latency):</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">planning time: 2ms</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">planning time: 2ms</span>
 <span class="line-number"></span><span class="code-hl">execution time: 912ms</span>
 <span class="line-number"></span><span class="code-hl">rows decoded from KV: 4 (406 B, 5 gRPC calls)</span>
 <span class="line-number"></span><span class="code-hl">cumulative time spent in KV: 911ms</span>
@@ -510,14 +518,15 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">Time: 1.180s total (execution 0.914s / network 0.265s)</span>
 </code></pre>
+</div>
 <p>Notice that nearly all of the time is now spent waiting for the network: 911ms out of 912ms. It's purely cross-region round-trips.</p>
 <p>When we are in the favorable case of the same region, latency is really good:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-plaintext"><span class="line-number"></span><span class="code-hl">planning time: 2ms</span>
+<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">planning time: 2ms</span>
 <span class="line-number"></span><span class="code-hl">execution time: 3ms</span>
 <span class="line-number"></span><span class="code-hl">rows decoded from KV: 4 (406 B, 4 gRPC calls)</span>
 <span class="line-number"></span><span class="code-hl">cumulative time spent in KV: 3ms</span>
@@ -526,6 +535,7 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <span class="line-number"></span><span class="code-hl"></span>
 <span class="line-number"></span><span class="code-hl">Time: 26ms total (execution 5ms / network 20ms)</span>
 </code></pre>
+</div>
 <p>Before vs after:</p>
 <ul>
 <li>Rows scanned: multiple millions vs 4</li>
@@ -536,12 +546,12 @@ This is a big gain in terms of latency: at around 250ms network latency between 
   <a class="hash-anchor" href="#things-i-have-tried-to-little-effect" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
 </h2>
 <p>I initially tried to restructure the original self-join into a CTE that does not specify <code>via</code>:</p>
-<pre>
+<div class="code-block">
   <div class="code-header">
     <span>Sql</span>
     <button class="copy-code" type="button"><svg aria-hidden="true" focusable="false" class="octicon octicon-copy" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" display="inline-block" overflow="visible" style="vertical-align: text-bottom;"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"></path><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"></path></svg></button>
   </div>
-  <code class="language-sql"><span class="line-number"></span><span class="code-hl">WITH target AS (</span>
+<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">WITH target AS (</span>
 <span class="line-number"></span><span class="code-hl">  SELECT identity_id</span>
 <span class="line-number"></span><span class="code-hl">  FROM identity_recovery_addresses</span>
 <span class="line-number"></span><span class="code-hl">  WHERE nid = ?</span>
@@ -554,6 +564,7 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <span class="line-number"></span><span class="code-hl">AND A.identity_id = target.identity_id</span>
 <span class="line-number"></span><span class="code-hl">LIMIT 10;</span>
 </code></pre>
+</div>
 <p>It worked and performed a bit better than the original self-join (without <code>via</code>), due to query planner quirks, but as soon as I understood that the query really needed to specify <code>via</code>, the CTE with <code>via</code> resulted in the exact same plan as the self-join with <code>via</code>.</p>
 <hr />
 <p>I tried to split the query into two <code>SELECT</code> queries, thinking it would be easier for the query planner to understand. It did not help performance, and it creates a consistency issue, that we have to either accept, or fix by wrapping the two queries in a transaction. Strictly worse.</p>

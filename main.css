@@ -53,11 +53,10 @@ p {
 }
 
 .code-header {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: space-between;
   background-color: var(--color-banner-bg);
-  align-self: stretch;
   color: var(--color-main);
   padding: 0 .2rem;
 }
@@ -224,19 +223,17 @@ blockquote {
   text-align: center;
 }
 
-pre {
+.code-block {
   display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
   flex-direction: column;
-  align-content: center;
-  align-items: center;
   width: fit-content;
-  margin: auto;
   min-width: 50%;
   max-width: 95%;
-  margin-top: 1rem;
-  margin-bottom: 1rem;
+  margin: 1rem auto;
+}
+
+pre {
+  margin: 0;
 }
 
 code {
@@ -250,9 +247,8 @@ code {
 }
 
 pre code {
+  display: block;
   border: 1px solid var(--color-less-important);
-  align-self: stretch;
-  width: 100%;
 }
 
 object {
