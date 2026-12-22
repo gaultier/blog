@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -149,47 +149,46 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">// Path: user.cpp</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdint&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdio&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstring&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;string&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">class User {</span>
-<span class="line-number"></span><span class="code-hl">  std::string name;</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t comments_count;</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t uuid[16];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">public:</span>
-<span class="line-number"></span><span class="code-hl">  User(std::string name_) : name{name_}, comments_count{0} {</span>
-<span class="line-number"></span><span class="code-hl">    arc4random_buf(uuid, sizeof(uuid));</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  void write_comment(const char *comment, size_t comment_len) {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;%s (&quot;, name.c_str());</span>
-<span class="line-number"></span><span class="code-hl">    for (size_t i = 0; i &lt; sizeof(uuid); i += 1) {</span>
-<span class="line-number"></span><span class="code-hl">      printf(&quot;%x&quot;, uuid[i]);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;) says: %.*s\n&quot;, (int)comment_len, comment);</span>
-<span class="line-number"></span><span class="code-hl">    comments_count += 1;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t get_comment_count() { return comments_count; }</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  User alice{&quot;alice&quot;};</span>
-<span class="line-number"></span><span class="code-hl">  const char msg[] = &quot;hello, world!&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  alice.write_comment(msg, sizeof(msg) - 1);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // This prints:</span>
-<span class="line-number"></span><span class="code-hl">  // alice (fe61252cf5b88432a7e8c8674d58d615) says: hello, world!</span>
-<span class="line-number"></span><span class="code-hl">  // Comment count: 1</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-cpp">// Path: user.cpp
+
+#include &lt;cstdint&gt;
+#include &lt;cstdio&gt;
+#include &lt;cstring&gt;
+#include &lt;string&gt;
+
+class User {
+  std::string name;
+  uint64_t comments_count;
+  uint8_t uuid[16];
+
+public:
+  User(std::string name_) : name{name_}, comments_count{0} {
+    arc4random_buf(uuid, sizeof(uuid));
+  }
+
+  void write_comment(const char *comment, size_t comment_len) {
+    printf(&quot;%s (&quot;, name.c_str());
+    for (size_t i = 0; i &lt; sizeof(uuid); i += 1) {
+      printf(&quot;%x&quot;, uuid[i]);
+    }
+    printf(&quot;) says: %.*s\n&quot;, (int)comment_len, comment);
+    comments_count += 1;
+  }
+
+  uint64_t get_comment_count() { return comments_count; }
+};
+
+int main() {
+  User alice{&quot;alice&quot;};
+  const char msg[] = &quot;hello, world!&quot;;
+  alice.write_comment(msg, sizeof(msg) - 1);
+
+  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());
+
+  // This prints:
+  // alice (fe61252cf5b88432a7e8c8674d58d615) says: hello, world!
+  // Comment count: 1
+}</code></pre>
 </div>
 <p>So let's first ensure it is a standard layout class. We add this compile-time assertion in the constructor (could be placed anywhere, but the constructor is as good a place as any):</p>
 <div class="code-block">
@@ -197,10 +196,9 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">// Path: user.cpp</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    static_assert(std::is_standard_layout_v&lt;User&gt;);</span>
-</code></pre>
+<pre><code class="language-cpp">// Path: user.cpp
+
+    static_assert(std::is_standard_layout_v&lt;User&gt;);</code></pre>
 </div>
 <p>And... it builds!</p>
 <p>Now onto the second step: let's define the equivalent class on the Rust side.</p>
@@ -210,8 +208,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo new --lib user-rs-lib</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo new --lib user-rs-lib</code></pre>
 </div>
 <p>And place our Rust struct in <code>src/lib.rs</code>.</p>
 <p>We just need to be careful about alignment (padding between fields) and the order the fields, so we mark the struct <code>repr(C)</code> to make the Rust compiler use the same layout as C does:</p>
@@ -220,15 +217,14 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">// Path: ./user-rs/src/lib.rs</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[repr(C)]</span>
-<span class="line-number"></span><span class="code-hl">pub struct UserC {</span>
-<span class="line-number"></span><span class="code-hl">    pub name: [u8; 32],</span>
-<span class="line-number"></span><span class="code-hl">    pub comments_count: u64,</span>
-<span class="line-number"></span><span class="code-hl">    pub uuid: [u8; 16],</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">// Path: ./user-rs/src/lib.rs
+
+#[repr(C)]
+pub struct UserC {
+    pub name: [u8; 32],
+    pub comments_count: u64,
+    pub uuid: [u8; 16],
+}</code></pre>
 </div>
 <p>Note that the fields can be named differently from the C++ fields if you so choose.</p>
 <p>Also note that <code>std::string</code> is represented here by an opaque array of 32 bytes. That's because on my machine, with the standard library I have, <code>sizeof(std::string)</code> is 32. That is <em>not</em> guaranteed by the standard, so this makes it very much not portable. We'll go over some options to work-around this at the end. I wanted to include a standard library type to show that it does not prevent the class from being a 'standard layout class', but that is also creates challenges.</p>
@@ -239,13 +235,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">// Path: ./user-rs-lib/src/lib.rs</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn RUST_write_comment(user: &amp;mut UserC, comment: *const u8, comment_len: usize) {</span>
-<span class="line-number"></span><span class="code-hl">    todo!()</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">// Path: ./user-rs-lib/src/lib.rs
+
+#[no_mangle]
+pub extern &quot;C&quot; fn RUST_write_comment(user: &amp;mut UserC, comment: *const u8, comment_len: usize) {
+    todo!()
+}</code></pre>
 </div>
 <p>Now, let's use the tool <a href="https://github.com/mozilla/cbindgen">cbindgen</a> to generate the C header corresponding to this Rust code:</p>
 <div class="code-block">
@@ -253,9 +248,8 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo install cbindgen</span>
-<span class="line-number"></span><span class="code-hl">$ cbindgen -v src/lib.rs --lang=c++ -o ../user-rs-lib.h</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo install cbindgen
+$ cbindgen -v src/lib.rs --lang=c++ -o ../user-rs-lib.h</code></pre>
 </div>
 <p>And we get this C header:</p>
 <div class="code-block">
@@ -263,26 +257,25 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">// Path: user-rs-lib.h</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdarg&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdint&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdlib&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;ostream&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;new&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">struct UserC {</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t name[32];</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t comments_count;</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t uuid[16];</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">extern &quot;C&quot; {</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void RUST_write_comment(UserC *user, const uint8_t *comment, uintptr_t comment_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">} // extern &quot;C&quot;</span>
-</code></pre>
+<pre><code class="language-c">// Path: user-rs-lib.h
+
+#include &lt;cstdarg&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstdlib&gt;
+#include &lt;ostream&gt;
+#include &lt;new&gt;
+
+struct UserC {
+  uint8_t name[32];
+  uint64_t comments_count;
+  uint8_t uuid[16];
+};
+
+extern &quot;C&quot; {
+
+void RUST_write_comment(UserC *user, const uint8_t *comment, uintptr_t comment_len);
+
+} // extern &quot;C&quot;</code></pre>
 </div>
 <p>Now, let's go back to C++, include this C header, and add lots of compile-time assertions to ensure that the layouts are indeed the same. Again, I place these asserts in the constructor:</p>
 <div class="code-block">
@@ -290,26 +283,25 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">#include &quot;user-rs-lib.h&quot;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">class User {</span>
-<span class="line-number"></span><span class="code-hl"> // [..]</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  User(std::string name_) : name{name_}, comments_count{0} {</span>
-<span class="line-number"></span><span class="code-hl">    arc4random_buf(uuid, sizeof(uuid));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    static_assert(std::is_standard_layout_v&lt;User&gt;);</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(sizeof(std::string) == 32);</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(sizeof(User) == sizeof(UserC));</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(offsetof(User, name) == offsetof(UserC, name));</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(offsetof(User, comments_count) ==</span>
-<span class="line-number"></span><span class="code-hl">                  offsetof(UserC, comments_count));</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(offsetof(User, uuid) == offsetof(UserC, uuid));</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // [..]</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-cpp">#include &quot;user-rs-lib.h&quot;
+
+class User {
+ // [..]
+
+  User(std::string name_) : name{name_}, comments_count{0} {
+    arc4random_buf(uuid, sizeof(uuid));
+
+    static_assert(std::is_standard_layout_v&lt;User&gt;);
+    static_assert(sizeof(std::string) == 32);
+    static_assert(sizeof(User) == sizeof(UserC));
+    static_assert(offsetof(User, name) == offsetof(UserC, name));
+    static_assert(offsetof(User, comments_count) ==
+                  offsetof(UserC, comments_count));
+    static_assert(offsetof(User, uuid) == offsetof(UserC, uuid));
+  }
+
+  // [..]
+}</code></pre>
 </div>
 <p>With that, we are certain that the layout in memory of the C++ class and the Rust struct are the same. We could probably generate all of these asserts, with a macro or with a code generator, but for this article, it's fine to do manually.</p>
 <p>So let's rewrite the C++ method in Rust. We will for now leave out the <code>name</code> field since it is a bit problematic. Later we will see how we can still use it from Rust:</p>
@@ -318,17 +310,16 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">// Path: ./user-rs-lib/src/lib.rs</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn RUST_write_comment(user: &amp;mut UserC, comment: *const u8, comment_len: usize) {</span>
-<span class="line-number"></span><span class="code-hl">    let comment = unsafe { std::slice::from_raw_parts(comment, comment_len) };</span>
-<span class="line-number"></span><span class="code-hl">    let comment_str = unsafe { std::str::from_utf8_unchecked(comment) };</span>
-<span class="line-number"></span><span class="code-hl">    println!(&quot;({:x?}) says: {}&quot;, user.uuid.as_slice(), comment_str);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    user.comments_count += 1;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">// Path: ./user-rs-lib/src/lib.rs
+
+#[no_mangle]
+pub extern &quot;C&quot; fn RUST_write_comment(user: &amp;mut UserC, comment: *const u8, comment_len: usize) {
+    let comment = unsafe { std::slice::from_raw_parts(comment, comment_len) };
+    let comment_str = unsafe { std::str::from_utf8_unchecked(comment) };
+    println!(&quot;({:x?}) says: {}&quot;, user.uuid.as_slice(), comment_str);
+
+    user.comments_count += 1;
+}</code></pre>
 </div>
 <p>We want to build a static library so we instruct <code>cargo</code> to do so by sticking these lines in <code>Cargo.toml</code>:</p>
 <div class="code-block">
@@ -336,9 +327,8 @@ Do not edit it by hand.
     <span>Toml</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-toml"><span class="line-number"></span><span class="code-hl">[lib]</span>
-<span class="line-number"></span><span class="code-hl">crate-type = [&quot;staticlib&quot;]</span>
-</code></pre>
+<pre><code class="language-toml">[lib]
+crate-type = [&quot;staticlib&quot;]</code></pre>
 </div>
 <p>We now build:</p>
 <div class="code-block">
@@ -346,10 +336,9 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo build</span>
-<span class="line-number"></span><span class="code-hl"># This is our artifact:</span>
-<span class="line-number"></span><span class="code-hl">$ ls target/debug/libuser_rs_lib.a</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo build
+# This is our artifact:
+$ ls target/debug/libuser_rs_lib.a</code></pre>
 </div>
 <p>We can use our Rust function from C++ in <code>main</code>, with some cumbersome casts:</p>
 <div class="code-block">
@@ -357,20 +346,19 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">// Path: user.cpp</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  User alice{&quot;alice&quot;};</span>
-<span class="line-number"></span><span class="code-hl">  const char msg[] = &quot;hello, world!&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  alice.write_comment(msg, sizeof(msg) - 1);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  RUST_write_comment(reinterpret_cast&lt;UserC *&gt;(&amp;alice),</span>
-<span class="line-number"></span><span class="code-hl">                     reinterpret_cast&lt;const uint8_t *&gt;(msg), sizeof(msg) - 1);</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-cpp">// Path: user.cpp
+
+int main() {
+  User alice{&quot;alice&quot;};
+  const char msg[] = &quot;hello, world!&quot;;
+  alice.write_comment(msg, sizeof(msg) - 1);
+
+  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());
+
+  RUST_write_comment(reinterpret_cast&lt;UserC *&gt;(&amp;alice),
+                     reinterpret_cast&lt;const uint8_t *&gt;(msg), sizeof(msg) - 1);
+  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());
+}</code></pre>
 </div>
 <p>And link (manually) our brand new Rust library to our C++ program:</p>
 <div class="code-block">
@@ -378,13 +366,12 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ clang++ user.cpp ./user-rs-lib/target/debug/libuser_rs_lib.a</span>
-<span class="line-number"></span><span class="code-hl">$ ./a.out</span>
-<span class="line-number"></span><span class="code-hl">alice (336ff4cec0a2ccbfc0c4e4cb9ba7c152) says: hello, world!</span>
-<span class="line-number"></span><span class="code-hl">Comment count: 1</span>
-<span class="line-number"></span><span class="code-hl">([33, 6f, f4, ce, c0, a2, cc, bf, c0, c4, e4, cb, 9b, a7, c1, 52]) says: hello, world!</span>
-<span class="line-number"></span><span class="code-hl">Comment count: 2</span>
-</code></pre>
+<pre><code class="language-shell">$ clang++ user.cpp ./user-rs-lib/target/debug/libuser_rs_lib.a
+$ ./a.out
+alice (336ff4cec0a2ccbfc0c4e4cb9ba7c152) says: hello, world!
+Comment count: 1
+([33, 6f, f4, ce, c0, a2, cc, bf, c0, c4, e4, cb, 9b, a7, c1, 52]) says: hello, world!
+Comment count: 2</code></pre>
 </div>
 <p>The output is slightly different for the uuid, because we use in the Rust implementation the default <code>Debug</code> trait to print the slice, but the content is the same.</p>
 <p>A couple of thoughts:</p>
@@ -405,37 +392,36 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[repr(C)]</span>
-<span class="line-number"></span><span class="code-hl">// Akin to `&amp;[u8]`, for C.</span>
-<span class="line-number"></span><span class="code-hl">pub struct ByteSliceView {</span>
-<span class="line-number"></span><span class="code-hl">    pub ptr: *const u8,</span>
-<span class="line-number"></span><span class="code-hl">    pub len: usize,</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn RUST_write_comment(</span>
-<span class="line-number"></span><span class="code-hl">    user: &amp;mut UserC,</span>
-<span class="line-number"></span><span class="code-hl">    comment: *const u8,</span>
-<span class="line-number"></span><span class="code-hl">    comment_len: usize,</span>
-<span class="line-number"></span><span class="code-hl">    name: ByteSliceView, // &lt;-- Additional parameter</span>
-<span class="line-number"></span><span class="code-hl">) {</span>
-<span class="line-number"></span><span class="code-hl">    let comment = unsafe { std::slice::from_raw_parts(comment, comment_len) };</span>
-<span class="line-number"></span><span class="code-hl">    let comment_str = unsafe { std::str::from_utf8_unchecked(comment) };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    let name_slice = unsafe { std::slice::from_raw_parts(name.ptr, name.len) };</span>
-<span class="line-number"></span><span class="code-hl">    let name_str = unsafe { std::str::from_utf8_unchecked(name_slice) };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    println!(</span>
-<span class="line-number"></span><span class="code-hl">        &quot;{} ({:x?}) says: {}&quot;,</span>
-<span class="line-number"></span><span class="code-hl">        name_str,</span>
-<span class="line-number"></span><span class="code-hl">        user.uuid.as_slice(),</span>
-<span class="line-number"></span><span class="code-hl">        comment_str</span>
-<span class="line-number"></span><span class="code-hl">    );</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    user.comments_count += 1;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[repr(C)]
+// Akin to `&amp;[u8]`, for C.
+pub struct ByteSliceView {
+    pub ptr: *const u8,
+    pub len: usize,
+}
+
+
+#[no_mangle]
+pub extern &quot;C&quot; fn RUST_write_comment(
+    user: &amp;mut UserC,
+    comment: *const u8,
+    comment_len: usize,
+    name: ByteSliceView, // &lt;-- Additional parameter
+) {
+    let comment = unsafe { std::slice::from_raw_parts(comment, comment_len) };
+    let comment_str = unsafe { std::str::from_utf8_unchecked(comment) };
+
+    let name_slice = unsafe { std::slice::from_raw_parts(name.ptr, name.len) };
+    let name_str = unsafe { std::str::from_utf8_unchecked(name_slice) };
+
+    println!(
+        &quot;{} ({:x?}) says: {}&quot;,
+        name_str,
+        user.uuid.as_slice(),
+        comment_str
+    );
+
+    user.comments_count += 1;
+}</code></pre>
 </div>
 <p>We re-run cbindgen, and now C++ has access to the <code>ByteSliceView</code> type. We thus write a helper to convert a <code>std::string</code> to this type, and pass the additional parameter to the Rust function (we also define a trivial <code>get_name()</code> getter for <code>User</code> since <code>name</code> is still private):</p>
 <div class="code-block">
@@ -443,23 +429,22 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">// Path: user.cpp</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">ByteSliceView get_std_string_pointer_and_length(const std::string &amp;str) {</span>
-<span class="line-number"></span><span class="code-hl">  return {</span>
-<span class="line-number"></span><span class="code-hl">      .ptr = reinterpret_cast&lt;const uint8_t *&gt;(str.data()),</span>
-<span class="line-number"></span><span class="code-hl">      .len = str.size(),</span>
-<span class="line-number"></span><span class="code-hl">  };</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">// In main:</span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">    // [..]</span>
-<span class="line-number"></span><span class="code-hl">  RUST_write_comment(reinterpret_cast&lt;UserC *&gt;(&amp;alice),</span>
-<span class="line-number"></span><span class="code-hl">                     reinterpret_cast&lt;const uint8_t *&gt;(msg), sizeof(msg) - 1,</span>
-<span class="line-number"></span><span class="code-hl">                     get_std_string_pointer_and_length(alice.get_name()));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-cpp">// Path: user.cpp
+
+ByteSliceView get_std_string_pointer_and_length(const std::string &amp;str) {
+  return {
+      .ptr = reinterpret_cast&lt;const uint8_t *&gt;(str.data()),
+      .len = str.size(),
+  };
+}
+
+// In main:
+int main() {
+    // [..]
+  RUST_write_comment(reinterpret_cast&lt;UserC *&gt;(&amp;alice),
+                     reinterpret_cast&lt;const uint8_t *&gt;(msg), sizeof(msg) - 1,
+                     get_std_string_pointer_and_length(alice.get_name()));
+}</code></pre>
 </div>
 <p>We re-build, re-run, and lo and behold, the Rust implementation now prints the name:</p>
 <div class="code-block">
@@ -467,11 +452,10 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">alice (69b7c41491ccfbd28c269ea4091652d) says: hello, world!</span>
-<span class="line-number"></span><span class="code-hl">Comment count: 1</span>
-<span class="line-number"></span><span class="code-hl">alice ([69, b7, c4, 14, 9, 1c, cf, bd, 28, c2, 69, ea, 40, 91, 65, 2d]) says: hello, world!</span>
-<span class="line-number"></span><span class="code-hl">Comment count: 2</span>
-</code></pre>
+<pre><code class="language-plaintext">alice (69b7c41491ccfbd28c269ea4091652d) says: hello, world!
+Comment count: 1
+alice ([69, b7, c4, 14, 9, 1c, cf, bd, 28, c2, 69, ea, 40, 91, 65, 2d]) says: hello, world!
+Comment count: 2</code></pre>
 </div>
 <p>Alternatively, if we cannot or do not want to change the Rust signature, we can make the C++ helper <code>get_std_string_pointer_and_length</code> have a C convention and take a void pointer, so that Rust will call the helper itself, at the cost of numerous casts in and out of <code>void*</code>.</p>
 <h2 id="improving-the-std-string-situation">
@@ -511,146 +495,143 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="line-number"></span><span class="code-hl">// Path: user.cpp</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#include &quot;user-rs-lib.h&quot;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdint&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdio&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstring&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;string&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">extern &quot;C&quot; ByteSliceView</span>
-<span class="line-number"></span><span class="code-hl">get_std_string_pointer_and_length(const std::string &amp;str) {</span>
-<span class="line-number"></span><span class="code-hl">  return {</span>
-<span class="line-number"></span><span class="code-hl">      .ptr = reinterpret_cast&lt;const uint8_t *&gt;(str.data()),</span>
-<span class="line-number"></span><span class="code-hl">      .len = str.size(),</span>
-<span class="line-number"></span><span class="code-hl">  };</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">class User {</span>
-<span class="line-number"></span><span class="code-hl">  std::string name;</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t comments_count;</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t uuid[16];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">public:</span>
-<span class="line-number"></span><span class="code-hl">  User(std::string name_) : name{name_}, comments_count{0} {</span>
-<span class="line-number"></span><span class="code-hl">    arc4random_buf(uuid, sizeof(uuid));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    static_assert(std::is_standard_layout_v&lt;User&gt;);</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(sizeof(std::string) == 32);</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(sizeof(User) == sizeof(UserC));</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(offsetof(User, name) == offsetof(UserC, name));</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(offsetof(User, comments_count) ==</span>
-<span class="line-number"></span><span class="code-hl">                  offsetof(UserC, comments_count));</span>
-<span class="line-number"></span><span class="code-hl">    static_assert(offsetof(User, uuid) == offsetof(UserC, uuid));</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  void write_comment(const char *comment, size_t comment_len) {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;%s (&quot;, name.c_str());</span>
-<span class="line-number"></span><span class="code-hl">    for (size_t i = 0; i &lt; sizeof(uuid); i += 1) {</span>
-<span class="line-number"></span><span class="code-hl">      printf(&quot;%x&quot;, uuid[i]);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;) says: %.*s\n&quot;, (int)comment_len, comment);</span>
-<span class="line-number"></span><span class="code-hl">    comments_count += 1;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t get_comment_count() { return comments_count; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  const std::string &amp;get_name() { return name; }</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  User alice{&quot;alice&quot;};</span>
-<span class="line-number"></span><span class="code-hl">  const char msg[] = &quot;hello, world!&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  alice.write_comment(msg, sizeof(msg) - 1);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  RUST_write_comment(reinterpret_cast&lt;UserC *&gt;(&amp;alice),</span>
-<span class="line-number"></span><span class="code-hl">                     reinterpret_cast&lt;const uint8_t *&gt;(msg), sizeof(msg) - 1,</span>
-<span class="line-number"></span><span class="code-hl">                     get_std_string_pointer_and_length(alice.get_name()));</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-cpp">// Path: user.cpp
+
+#include &quot;user-rs-lib.h&quot;
+#include &lt;cstdint&gt;
+#include &lt;cstdio&gt;
+#include &lt;cstring&gt;
+#include &lt;string&gt;
+
+extern &quot;C&quot; ByteSliceView
+get_std_string_pointer_and_length(const std::string &amp;str) {
+  return {
+      .ptr = reinterpret_cast&lt;const uint8_t *&gt;(str.data()),
+      .len = str.size(),
+  };
+}
+
+class User {
+  std::string name;
+  uint64_t comments_count;
+  uint8_t uuid[16];
+
+public:
+  User(std::string name_) : name{name_}, comments_count{0} {
+    arc4random_buf(uuid, sizeof(uuid));
+
+    static_assert(std::is_standard_layout_v&lt;User&gt;);
+    static_assert(sizeof(std::string) == 32);
+    static_assert(sizeof(User) == sizeof(UserC));
+    static_assert(offsetof(User, name) == offsetof(UserC, name));
+    static_assert(offsetof(User, comments_count) ==
+                  offsetof(UserC, comments_count));
+    static_assert(offsetof(User, uuid) == offsetof(UserC, uuid));
+  }
+
+  void write_comment(const char *comment, size_t comment_len) {
+    printf(&quot;%s (&quot;, name.c_str());
+    for (size_t i = 0; i &lt; sizeof(uuid); i += 1) {
+      printf(&quot;%x&quot;, uuid[i]);
+    }
+    printf(&quot;) says: %.*s\n&quot;, (int)comment_len, comment);
+    comments_count += 1;
+  }
+
+  uint64_t get_comment_count() { return comments_count; }
+
+  const std::string &amp;get_name() { return name; }
+};
+
+int main() {
+  User alice{&quot;alice&quot;};
+  const char msg[] = &quot;hello, world!&quot;;
+  alice.write_comment(msg, sizeof(msg) - 1);
+
+  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());
+
+  RUST_write_comment(reinterpret_cast&lt;UserC *&gt;(&amp;alice),
+                     reinterpret_cast&lt;const uint8_t *&gt;(msg), sizeof(msg) - 1,
+                     get_std_string_pointer_and_length(alice.get_name()));
+  printf(&quot;Comment count: %lu\n&quot;, alice.get_comment_count());
+}</code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">// Path: user-rs-lib.h</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdarg&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdint&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;cstdlib&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;ostream&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;new&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">struct UserC {</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t name[32];</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t comments_count;</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t uuid[16];</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">struct ByteSliceView {</span>
-<span class="line-number"></span><span class="code-hl">  const uint8_t *ptr;</span>
-<span class="line-number"></span><span class="code-hl">  uintptr_t len;</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">extern &quot;C&quot; {</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void RUST_write_comment(UserC *user,</span>
-<span class="line-number"></span><span class="code-hl">                        const uint8_t *comment,</span>
-<span class="line-number"></span><span class="code-hl">                        uintptr_t comment_len,</span>
-<span class="line-number"></span><span class="code-hl">                        ByteSliceView name);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">} // extern &quot;C&quot;</span>
-</code></pre>
+<pre><code class="language-c">// Path: user-rs-lib.h
+
+#include &lt;cstdarg&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstdlib&gt;
+#include &lt;ostream&gt;
+#include &lt;new&gt;
+
+struct UserC {
+  uint8_t name[32];
+  uint64_t comments_count;
+  uint8_t uuid[16];
+};
+
+struct ByteSliceView {
+  const uint8_t *ptr;
+  uintptr_t len;
+};
+
+extern &quot;C&quot; {
+
+void RUST_write_comment(UserC *user,
+                        const uint8_t *comment,
+                        uintptr_t comment_len,
+                        ByteSliceView name);
+
+} // extern &quot;C&quot;</code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">// Path: user-rs-lib/src/lib.rs</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[repr(C)]</span>
-<span class="line-number"></span><span class="code-hl">pub struct UserC {</span>
-<span class="line-number"></span><span class="code-hl">    pub name: [u8; 32],</span>
-<span class="line-number"></span><span class="code-hl">    pub comments_count: u64,</span>
-<span class="line-number"></span><span class="code-hl">    pub uuid: [u8; 16],</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[repr(C)]</span>
-<span class="line-number"></span><span class="code-hl">// Akin to `&amp;[u8]`, for C.</span>
-<span class="line-number"></span><span class="code-hl">pub struct ByteSliceView {</span>
-<span class="line-number"></span><span class="code-hl">    pub ptr: *const u8,</span>
-<span class="line-number"></span><span class="code-hl">    pub len: usize,</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn RUST_write_comment(</span>
-<span class="line-number"></span><span class="code-hl">    user: &amp;mut UserC,</span>
-<span class="line-number"></span><span class="code-hl">    comment: *const u8,</span>
-<span class="line-number"></span><span class="code-hl">    comment_len: usize,</span>
-<span class="line-number"></span><span class="code-hl">    name: ByteSliceView,</span>
-<span class="line-number"></span><span class="code-hl">) {</span>
-<span class="line-number"></span><span class="code-hl">    let comment = unsafe { std::slice::from_raw_parts(comment, comment_len) };</span>
-<span class="line-number"></span><span class="code-hl">    let comment_str = unsafe { std::str::from_utf8_unchecked(comment) };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    let name_slice = unsafe { std::slice::from_raw_parts(name.ptr, name.len) };</span>
-<span class="line-number"></span><span class="code-hl">    let name_str = unsafe { std::str::from_utf8_unchecked(name_slice) };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    println!(</span>
-<span class="line-number"></span><span class="code-hl">        &quot;{} ({:x?}) says: {}&quot;,</span>
-<span class="line-number"></span><span class="code-hl">        name_str,</span>
-<span class="line-number"></span><span class="code-hl">        user.uuid.as_slice(),</span>
-<span class="line-number"></span><span class="code-hl">        comment_str</span>
-<span class="line-number"></span><span class="code-hl">    );</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    user.comments_count += 1;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">// Path: user-rs-lib/src/lib.rs
+
+#[repr(C)]
+pub struct UserC {
+    pub name: [u8; 32],
+    pub comments_count: u64,
+    pub uuid: [u8; 16],
+}
+
+#[repr(C)]
+// Akin to `&amp;[u8]`, for C.
+pub struct ByteSliceView {
+    pub ptr: *const u8,
+    pub len: usize,
+}
+
+#[no_mangle]
+pub extern &quot;C&quot; fn RUST_write_comment(
+    user: &amp;mut UserC,
+    comment: *const u8,
+    comment_len: usize,
+    name: ByteSliceView,
+) {
+    let comment = unsafe { std::slice::from_raw_parts(comment, comment_len) };
+    let comment_str = unsafe { std::str::from_utf8_unchecked(comment) };
+
+    let name_slice = unsafe { std::slice::from_raw_parts(name.ptr, name.len) };
+    let name_str = unsafe { std::str::from_utf8_unchecked(name_slice) };
+
+    println!(
+        &quot;{} ({:x?}) says: {}&quot;,
+        name_str,
+        user.uuid.as_slice(),
+        comment_str
+    );
+
+    user.comments_count += 1;
+}</code></pre>
 </div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

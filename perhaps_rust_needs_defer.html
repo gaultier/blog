@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -145,19 +145,18 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[repr(C)]</span>
-<span class="line-number"></span><span class="code-hl">pub struct Foo {</span>
-<span class="line-number"></span><span class="code-hl">    value: usize,</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_get_foos(out_foos: *mut *mut Foo, out_foos_count: &amp;mut usize) -&gt; i32 {</span>
-<span class="line-number"></span><span class="code-hl">    let res = vec![Foo { value: 42 }, Foo { value: 99 }];</span>
-<span class="line-number"></span><span class="code-hl">    *out_foos_count = res.len();</span>
-<span class="line-number"></span><span class="code-hl">    unsafe { *out_foos = res.leak().as_mut_ptr() };</span>
-<span class="line-number"></span><span class="code-hl">    0</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[repr(C)]
+pub struct Foo {
+    value: usize,
+}
+
+#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_get_foos(out_foos: *mut *mut Foo, out_foos_count: &amp;mut usize) -&gt; i32 {
+    let res = vec![Foo { value: 42 }, Foo { value: 99 }];
+    *out_foos_count = res.len();
+    unsafe { *out_foos = res.leak().as_mut_ptr() };
+    0
+}</code></pre>
 </div>
 <p>It allocates and returns a dynamically allocated array as a pointer and a length. Of course in reality, <code>Foo</code> has many fields and the values are not known in advance but what happens is that we send messages to a Smartcard to ask it to send us a piece of data residing on it, and it replies with some encoded messages that our library decodes and returns to the user.</p>
 <p>I tell Cargo this is a static library:</p>
@@ -166,11 +165,10 @@ Do not edit it by hand.
     <span>Toml</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-toml"><span class="line-number"></span><span class="code-hl"># Cargo.toml</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">[lib]</span>
-<span class="line-number"></span><span class="code-hl">crate-type = [&quot;staticlib&quot;]</span>
-</code></pre>
+<pre><code class="language-toml"># Cargo.toml
+
+[lib]
+crate-type = [&quot;staticlib&quot;]</code></pre>
 </div>
 <p>It's a straightforward API, so I generate the corresponding C header with cbindgen:</p>
 <div class="code-block">
@@ -178,8 +176,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cbindgen -v src/lib.rs --lang=c -o mylib.h</span>
-</code></pre>
+<pre><code class="language-shell">$ cbindgen -v src/lib.rs --lang=c -o mylib.h</code></pre>
 </div>
 <p>And I get:</p>
 <div class="code-block">
@@ -187,17 +184,16 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;stdarg.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdbool.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdint.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct Foo {</span>
-<span class="line-number"></span><span class="code-hl">  uintptr_t value;</span>
-<span class="line-number"></span><span class="code-hl">} Foo;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int32_t MYLIB_get_foos(struct Foo **out_foos, uintptr_t *out_foos_count);</span>
-</code></pre>
+<pre><code class="language-c">#include &lt;stdarg.h&gt;
+#include &lt;stdbool.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdlib.h&gt;
+
+typedef struct Foo {
+  uintptr_t value;
+} Foo;
+
+int32_t MYLIB_get_foos(struct Foo **out_foos, uintptr_t *out_foos_count);</code></pre>
 </div>
 <p>I can now use it from C so:</p>
 <div class="code-block">
@@ -205,25 +201,24 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &quot;mylib.h&quot;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;assert.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  Foo *foos = NULL;</span>
-<span class="line-number"></span><span class="code-hl">  size_t foos_count = 0;</span>
-<span class="line-number"></span><span class="code-hl">  assert(0 == MYLIB_get_foos(&amp;foos, &amp;foos_count));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (size_t i = 0; i &lt; foos_count; i++) {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;%lu\n&quot;, foos[i].value);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (NULL != foos) {</span>
-<span class="line-number"></span><span class="code-hl">    free(foos);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#include &quot;mylib.h&quot;
+#include &lt;assert.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int main() {
+  Foo *foos = NULL;
+  size_t foos_count = 0;
+  assert(0 == MYLIB_get_foos(&amp;foos, &amp;foos_count));
+
+  for (size_t i = 0; i &lt; foos_count; i++) {
+    printf(&quot;%lu\n&quot;, foos[i].value);
+  }
+
+  if (NULL != foos) {
+    free(foos);
+  }
+}</code></pre>
 </div>
 <p>I build it with all the warnings enabled, run it with sanitizers on, and/or in Valgrind, all good.</p>
 <p><em>This code has a subtle mistake (can you spot it?), so keep on reading.</em></p>
@@ -236,16 +231,15 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[cfg(test)]</span>
-<span class="line-number"></span><span class="code-hl">mod tests {</span>
-<span class="line-number"></span><span class="code-hl">    #[test]</span>
-<span class="line-number"></span><span class="code-hl">    fn test_get_foos() {</span>
-<span class="line-number"></span><span class="code-hl">        let mut foos = std::ptr::null_mut();</span>
-<span class="line-number"></span><span class="code-hl">        let mut foos_count = 0;</span>
-<span class="line-number"></span><span class="code-hl">        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos, &amp;mut foos_count));</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_get_foos() {
+        let mut foos = std::ptr::null_mut();
+        let mut foos_count = 0;
+        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos, &amp;mut foos_count));
+    }
+}</code></pre>
 </div>
 <p>And it passes:</p>
 <div class="code-block">
@@ -253,12 +247,11 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo test</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-<span class="line-number"></span><span class="code-hl">running 1 test</span>
-<span class="line-number"></span><span class="code-hl">test tests::test_get_foos ... ok</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo test
+...
+running 1 test
+test tests::test_get_foos ... ok
+...</code></pre>
 </div>
 <p>Of course, we have not yet freed anything, so we expect Miri to complain, and it does:</p>
 <div class="code-block">
@@ -266,11 +259,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo +nightly miri test</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-<span class="line-number"></span><span class="code-hl">error: memory leaked: alloc59029 (Rust heap, size: 16, align: 8), allocated here:</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo +nightly miri test
+...
+error: memory leaked: alloc59029 (Rust heap, size: 16, align: 8), allocated here:
+...</code></pre>
 </div>
 <p>Note that the standard test runner does not report memory leaks, unfortunately. If Miri does not work for a given use case, and we still want to check that there are no leaks, we have to reach for nightly sanitizers or Valgrind.</p>
 <h2 id="first-attempt-at-freeing-the-memory-properly">
@@ -283,13 +275,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">    #[test]</span>
-<span class="line-number"></span><span class="code-hl">    fn test_get_foos() {</span>
-<span class="line-number"></span><span class="code-hl">        ...</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        unsafe { libc::free(foos as *mut std::ffi::c_void) };</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-</code></pre>
+<pre><code class="language-rust">    #[test]
+    fn test_get_foos() {
+        ...
+
+        unsafe { libc::free(foos as *mut std::ffi::c_void) };
+    }</code></pre>
 </div>
 <p>The test passes, great. Let's try with Miri:</p>
 <div class="code-block">
@@ -297,11 +288,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo +nightly miri test</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-<span class="line-number"></span><span class="code-hl"> error: Undefined Behavior: deallocating alloc59029, which is Rust heap memory, using C heap deallocation operation</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo +nightly miri test
+...
+ error: Undefined Behavior: deallocating alloc59029, which is Rust heap memory, using C heap deallocation operation
+...</code></pre>
 </div>
 <p>Hmm...ok...Well that's a bit weird, because what Rust does, when the <code>Vec</code> is allocated, is to call out to <code>malloc</code> from libc, as we can see with <code>strace</code>:</p>
 <div class="code-block">
@@ -309,22 +299,21 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ strace -k -v -e brk ./a.out</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-<span class="line-number"></span><span class="code-hl">brk(0x213c0000)                         = 0x213c0000</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(brk+0xb) [0x10fa9b]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(__sbrk+0x6b) [0x118cab]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(__default_morecore@GLIBC_2.2.5+0x15) [0xa5325]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(sysmalloc+0x57b) [0xa637b]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(_int_malloc+0xd39) [0xa7399]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(tcache_init.part.0+0x36) [0xa7676]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /usr/lib64/libc.so.6(__libc_malloc+0x125) [0xa7ef5]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /home/pg/scratch/rust-blog2/a.out(alloc::alloc::alloc+0x6a) [0x4a145a]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /home/pg/scratch/rust-blog2/a.out(alloc::alloc::Global::alloc_impl+0x140) [0x4a15a0]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /home/pg/scratch/rust-blog2/a.out(alloc::alloc::exchange_malloc+0x3a) [0x4a139a]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /home/pg/scratch/rust-blog2/a.out(MYLIB_get_foos+0x26) [0x407cc6]</span>
-<span class="line-number"></span><span class="code-hl"> &gt; /home/pg/scratch/rust-blog2/a.out(main+0x2b) [0x407bfb]</span>
-</code></pre>
+<pre><code class="language-shell">$ strace -k -v -e brk ./a.out
+...
+brk(0x213c0000)                         = 0x213c0000
+ &gt; /usr/lib64/libc.so.6(brk+0xb) [0x10fa9b]
+ &gt; /usr/lib64/libc.so.6(__sbrk+0x6b) [0x118cab]
+ &gt; /usr/lib64/libc.so.6(__default_morecore@GLIBC_2.2.5+0x15) [0xa5325]
+ &gt; /usr/lib64/libc.so.6(sysmalloc+0x57b) [0xa637b]
+ &gt; /usr/lib64/libc.so.6(_int_malloc+0xd39) [0xa7399]
+ &gt; /usr/lib64/libc.so.6(tcache_init.part.0+0x36) [0xa7676]
+ &gt; /usr/lib64/libc.so.6(__libc_malloc+0x125) [0xa7ef5]
+ &gt; /home/pg/scratch/rust-blog2/a.out(alloc::alloc::alloc+0x6a) [0x4a145a]
+ &gt; /home/pg/scratch/rust-blog2/a.out(alloc::alloc::Global::alloc_impl+0x140) [0x4a15a0]
+ &gt; /home/pg/scratch/rust-blog2/a.out(alloc::alloc::exchange_malloc+0x3a) [0x4a139a]
+ &gt; /home/pg/scratch/rust-blog2/a.out(MYLIB_get_foos+0x26) [0x407cc6]
+ &gt; /home/pg/scratch/rust-blog2/a.out(main+0x2b) [0x407bfb]</code></pre>
 </div>
 <p><em>Depending on your system, the call stack and specific system call may vary. It depends on the libc implementation, but point being, <code>malloc</code> from libc gets called by Rust.</em></p>
 <p>Note the irony that we do not need to have a third-party dependency on the <code>libc</code> crate to allocate with <code>malloc</code> (being called under the hood), but we do need it, in order to deallocate the memory with <code>free</code>. Perhaps it's by design. Anyway. Where was I.</p>
@@ -347,10 +336,9 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">  if (capacity &gt; 0) {</span>
-<span class="line-number"></span><span class="code-hl">    free(foos);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-</code></pre>
+<pre><code class="language-c">  if (capacity &gt; 0) {
+    free(foos);
+  }</code></pre>
 </div>
 <p>Let's ignore for now that this will surprise every C developer out there that have been doing <code>if (NULL != ptr) free(ptr)</code> for 50 years now.</p>
 <p>I also tried to investigate how <code>drop</code> is implemented for <code>Vec</code> to understand what's going on and I stopped at this function in <code>core/src/alloc/mod.rs</code>:</p>
@@ -359,8 +347,7 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">    unsafe fn deallocate(&amp;self, ptr: NonNull&lt;u8&gt;, layout: Layout);</span>
-</code></pre>
+<pre><code class="language-rust">    unsafe fn deallocate(&amp;self, ptr: NonNull&lt;u8&gt;, layout: Layout);</code></pre>
 </div>
 <p>Not sure where the implementation is located... Ok, let's move on.</p>
 <p>Let's stay on the safe side and assume that we ought to use <code>Vec::from_raw_parts</code> and let the <code>Vec</code> free the memory when it gets dropped at the end of the scope. The only problem is: This function requires the pointer, the length, <em>and the capacity</em>. Wait, but we lost the capacity when we returned the pointer + length to the caller in <code>MYLIB_get_foos()</code>, and the caller <em>does not care one bit about the capacity</em>! It's irrelevant to them! At work, the mobile developers using our library rightfully asked: wait, what is this <code>cap</code> field? Why do I care? What do I do with it? If you are used to manually managing your own memory, this is a very old concept, but if you are used to a Garbage Collector, it's very much new.</p>
@@ -374,15 +361,14 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">    #[test]</span>
-<span class="line-number"></span><span class="code-hl">    fn test_get_foos() {</span>
-<span class="line-number"></span><span class="code-hl">        ...</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        unsafe {</span>
-<span class="line-number"></span><span class="code-hl">            let _ = Box::from_raw(foos);</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-</code></pre>
+<pre><code class="language-rust">    #[test]
+    fn test_get_foos() {
+        ...
+
+        unsafe {
+            let _ = Box::from_raw(foos);
+        }
+    }</code></pre>
 </div>
 <p>That's I think the first instinct for a C developer. Whatever way the memory was heap allocated, be it with <code>malloc</code>, <code>calloc</code>, <code>realloc</code>, be it for one struct or for a whole array, we want to free it with one call, passing it the base pointer. Let's ignore for a moment the docs that state that sometimes the pointer is heap-allocated and sometimes not.</p>
 <p>So this Rust code builds. The test passes. And Miri is unhappy. I guess you know the drill by now:</p>
@@ -391,11 +377,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo +nightly miri test</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-<span class="line-number"></span><span class="code-hl"> incorrect layout on deallocation: alloc59029 has size 16 and alignment 8, but gave size 8 and alignment 8</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo +nightly miri test
+...
+ incorrect layout on deallocation: alloc59029 has size 16 and alignment 8, but gave size 8 and alignment 8
+...</code></pre>
 </div>
 <p>Let's take a second to marvel at the fact that Rust, probably the programming language the most strict at compile time, the if-it-builds-it-runs-dude-I-swear language, seems to work at compile time and at run time, but only fails when run under an experimental analyzer that only works in nightly and does not support lots of FFI patterns, which is the place where you need Miri the most!</p>
 <p>That's the power of Undefined Behavior and <code>unsafe{}</code>. Again: audit all of your <code>unsafe</code> blocks, and be very suspicious of any third-party code that uses <code>unsafe</code>. I think Rust developers on average do not realize the harm that it is very easy to inflict to your program by using <code>unsafe</code> unwisely even if everything seems fine.</p>
@@ -410,14 +395,13 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">/// Owning Array i.e. `Vec&lt;T&gt;` in Rust or `std::vector&lt;T&gt;` in C++.</span>
-<span class="line-number"></span><span class="code-hl">#[repr(C)]</span>
-<span class="line-number"></span><span class="code-hl">pub struct OwningArrayC&lt;T&gt; {</span>
-<span class="line-number"></span><span class="code-hl">    pub data: *mut T,</span>
-<span class="line-number"></span><span class="code-hl">    pub len: usize,</span>
-<span class="line-number"></span><span class="code-hl">    pub cap: usize,</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">/// Owning Array i.e. `Vec&lt;T&gt;` in Rust or `std::vector&lt;T&gt;` in C++.
+#[repr(C)]
+pub struct OwningArrayC&lt;T&gt; {
+    pub data: *mut T,
+    pub len: usize,
+    pub cap: usize,
+}</code></pre>
 </div>
 <p>It clearly signifies to the caller that they are in charge of freeing the memory, and also it carries the capacity of the <code>Vec</code> with it, so it's not lost.</p>
 <p>In our project, this struct is used a lot. We also define a struct for non owning arrays (slices), etc.</p>
@@ -427,29 +411,28 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_get_foos(out_foos: &amp;mut OwningArrayC&lt;Foo&gt;) -&gt; i32 {</span>
-<span class="line-number"></span><span class="code-hl">    let res = vec![Foo { value: 42 }, Foo { value: 99 }];</span>
-<span class="line-number"></span><span class="code-hl">    let len = res.len();</span>
-<span class="line-number"></span><span class="code-hl">    let cap = res.capacity();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    *out_foos = OwningArrayC {</span>
-<span class="line-number"></span><span class="code-hl">        data: res.leak().as_mut_ptr(),</span>
-<span class="line-number"></span><span class="code-hl">        len,</span>
-<span class="line-number"></span><span class="code-hl">        cap,</span>
-<span class="line-number"></span><span class="code-hl">    };</span>
-<span class="line-number"></span><span class="code-hl">    0</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_free_foos(foos: &amp;mut OwningArrayC&lt;Foo&gt;) {</span>
-<span class="line-number"></span><span class="code-hl">    if foos.cap &gt; 0 {</span>
-<span class="line-number"></span><span class="code-hl">        unsafe {</span>
-<span class="line-number"></span><span class="code-hl">            let _ = Vec::from_raw_parts(foos.data, foos.len, foos.cap);</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_get_foos(out_foos: &amp;mut OwningArrayC&lt;Foo&gt;) -&gt; i32 {
+    let res = vec![Foo { value: 42 }, Foo { value: 99 }];
+    let len = res.len();
+    let cap = res.capacity();
+
+    *out_foos = OwningArrayC {
+        data: res.leak().as_mut_ptr(),
+        len,
+        cap,
+    };
+    0
+}
+
+#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_free_foos(foos: &amp;mut OwningArrayC&lt;Foo&gt;) {
+    if foos.cap &gt; 0 {
+        unsafe {
+            let _ = Vec::from_raw_parts(foos.data, foos.len, foos.cap);
+        }
+    }
+}</code></pre>
 </div>
 <p>Let's also re-generate the C header, adapt the C code, rebuild it, communicate with the various projects that use our C API to make them adapt, etc...</p>
 <p>Back to the Rust test:</p>
@@ -458,21 +441,20 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[cfg(test)]</span>
-<span class="line-number"></span><span class="code-hl">mod tests {</span>
-<span class="line-number"></span><span class="code-hl">    #[test]</span>
-<span class="line-number"></span><span class="code-hl">    fn test_get_foos() {</span>
-<span class="line-number"></span><span class="code-hl">        let mut foos = crate::OwningArrayC {</span>
-<span class="line-number"></span><span class="code-hl">            data: std::ptr::null_mut(),</span>
-<span class="line-number"></span><span class="code-hl">            len: 0,</span>
-<span class="line-number"></span><span class="code-hl">            cap: 0,</span>
-<span class="line-number"></span><span class="code-hl">        };</span>
-<span class="line-number"></span><span class="code-hl">        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos));</span>
-<span class="line-number"></span><span class="code-hl">        println!(&quot;foos: {}&quot;, foos.len);</span>
-<span class="line-number"></span><span class="code-hl">        super::MYLIB_free_foos(&amp;mut foos);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_get_foos() {
+        let mut foos = crate::OwningArrayC {
+            data: std::ptr::null_mut(),
+            len: 0,
+            cap: 0,
+        };
+        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos));
+        println!(&quot;foos: {}&quot;, foos.len);
+        super::MYLIB_free_foos(&amp;mut foos);
+    }
+}</code></pre>
 </div>
 <p>And now, Miri is happy. Urgh. So, back to what we set out to do originally, <code>defer</code>.</p>
 <h2 id="defer">
@@ -489,21 +471,20 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">    #[test]</span>
-<span class="line-number"></span><span class="code-hl">    fn test_get_foos() {</span>
-<span class="line-number"></span><span class="code-hl">        let mut foos = crate::OwningArrayC {</span>
-<span class="line-number"></span><span class="code-hl">            data: std::ptr::null_mut(),</span>
-<span class="line-number"></span><span class="code-hl">            len: 0,</span>
-<span class="line-number"></span><span class="code-hl">            cap: 0,</span>
-<span class="line-number"></span><span class="code-hl">        };</span>
-<span class="line-number"></span><span class="code-hl">        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos));</span>
-<span class="line-number"></span><span class="code-hl">        defer! {</span>
-<span class="line-number"></span><span class="code-hl">            super::MYLIB_free_foos(&amp;mut foos);</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        println!(&quot;foos: {}&quot;, foos.len);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-</code></pre>
+<pre><code class="language-rust">    #[test]
+    fn test_get_foos() {
+        let mut foos = crate::OwningArrayC {
+            data: std::ptr::null_mut(),
+            len: 0,
+            cap: 0,
+        };
+        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos));
+        defer! {
+            super::MYLIB_free_foos(&amp;mut foos);
+        }
+
+        println!(&quot;foos: {}&quot;, foos.len);
+    }</code></pre>
 </div>
 <p>And we get a compile error:</p>
 <div class="code-block">
@@ -511,22 +492,21 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo test</span>
-<span class="line-number"></span><span class="code-hl">error[E0502]: cannot borrow `foos.len` as immutable because it is also borrowed as mutable</span>
-<span class="line-number"></span><span class="code-hl">  --&gt; src/lib.rs:54:30</span>
-<span class="line-number"></span><span class="code-hl">   |</span>
-<span class="line-number"></span><span class="code-hl">50 | /         defer! {</span>
-<span class="line-number"></span><span class="code-hl">51 | |             super::MYLIB_free_foos(&amp;mut foos);</span>
-<span class="line-number"></span><span class="code-hl">   | |                                         ---- first borrow occurs due to use of `foos` in closure</span>
-<span class="line-number"></span><span class="code-hl">52 | |         }</span>
-<span class="line-number"></span><span class="code-hl">   | |_________- mutable borrow occurs here</span>
-<span class="line-number"></span><span class="code-hl">53 |</span>
-<span class="line-number"></span><span class="code-hl">54 |           println!(&quot;foos: {}&quot;, foos.len);</span>
-<span class="line-number"></span><span class="code-hl">   |                                ^^^^^^^^ immutable borrow occurs here</span>
-<span class="line-number"></span><span class="code-hl">55 |       }</span>
-<span class="line-number"></span><span class="code-hl">   |       - mutable borrow might be used here, when `_guard` is dropped and runs the `Drop` code for type `ScopeGuard`</span>
-<span class="line-number"></span><span class="code-hl">   |</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo test
+error[E0502]: cannot borrow `foos.len` as immutable because it is also borrowed as mutable
+  --&gt; src/lib.rs:54:30
+   |
+50 | /         defer! {
+51 | |             super::MYLIB_free_foos(&amp;mut foos);
+   | |                                         ---- first borrow occurs due to use of `foos` in closure
+52 | |         }
+   | |_________- mutable borrow occurs here
+53 |
+54 |           println!(&quot;foos: {}&quot;, foos.len);
+   |                                ^^^^^^^^ immutable borrow occurs here
+55 |       }
+   |       - mutable borrow might be used here, when `_guard` is dropped and runs the `Drop` code for type `ScopeGuard`
+   |</code></pre>
 </div>
 <p>Dum dum duuuum....Yes, we cannot use the <code>defer</code> idiom here (or at least I did not find a way). In some cases it's possible, in lots of cases it's not. The borrow checker considers that the <code>defer</code> block holds an exclusive mutable reference and the rest of the code cannot use that reference in any way.</p>
 <p>Despite the fact, that the version without defer, and with defer, are semantically equivalent and the borrow checker is fine with the former and not with the latter.</p>
@@ -544,29 +524,28 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn foo_init() -&gt; *mut () { &amp;mut () }</span>
-<span class="line-number"></span><span class="code-hl">fn foo_bar(_: *mut ()) -&gt; bool { false }</span>
-<span class="line-number"></span><span class="code-hl">fn foo_baz(_: *mut ()) -&gt; bool { true }</span>
-<span class="line-number"></span><span class="code-hl">fn foo_free(_: *mut ()) {}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">fn main() {</span>
-<span class="line-number"></span><span class="code-hl">  let f = foo_init();</span>
-<span class="line-number"></span><span class="code-hl">  </span>
-<span class="line-number"></span><span class="code-hl">  'free: {</span>
-<span class="line-number"></span><span class="code-hl">    if foo_bar(f) {</span>
-<span class="line-number"></span><span class="code-hl">        break 'free;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">    </span>
-<span class="line-number"></span><span class="code-hl">    if foo_baz(f) {</span>
-<span class="line-number"></span><span class="code-hl">        break 'free;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">    </span>
-<span class="line-number"></span><span class="code-hl">    // ...</span>
-<span class="line-number"></span><span class="code-hl">  };</span>
-<span class="line-number"></span><span class="code-hl">  </span>
-<span class="line-number"></span><span class="code-hl">  foo_free(f);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn foo_init() -&gt; *mut () { &amp;mut () }
+fn foo_bar(_: *mut ()) -&gt; bool { false }
+fn foo_baz(_: *mut ()) -&gt; bool { true }
+fn foo_free(_: *mut ()) {}
+
+fn main() {
+  let f = foo_init();
+  
+  'free: {
+    if foo_bar(f) {
+        break 'free;
+    }
+    
+    if foo_baz(f) {
+        break 'free;
+    }
+    
+    // ...
+  };
+  
+  foo_free(f);
+}</code></pre>
 </div>
 <p>It's very nifty, but I am not sure I would enjoy reading and writing this kind of code, especially with multiple levels of nesting. Again, it does not scale very well. But it's something.</p>
 </li>
@@ -593,16 +572,15 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">    OwningArrayC_Foo foos = {0};</span>
-<span class="line-number"></span><span class="code-hl">    if (some_condition) {</span>
-<span class="line-number"></span><span class="code-hl">         MYLIB_get_foos(&amp;foos);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    // `foos.data` is null here in some code paths.</span>
-<span class="line-number"></span><span class="code-hl">    MYLIB_free_foos(&amp;foos);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">int main() {
+    OwningArrayC_Foo foos = {0};
+    if (some_condition) {
+         MYLIB_get_foos(&amp;foos);
+    }
+
+    // `foos.data` is null here in some code paths.
+    MYLIB_free_foos(&amp;foos);
+}</code></pre>
 </div>
 <p>In this case, <code>MYLIB_free_foos</code> actually can receive an argument with a null pointer (the <code>data</code> field), which would then trigger an assert inside <code>Vec::from_raw_parts</code>. So we should check that in <code>MY_LIB_free_foos</code>:</p>
 <div class="code-block">
@@ -610,15 +588,14 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_free_foos(foos: &amp;mut OwningArrayC&lt;Foo&gt;) {</span>
-<span class="line-number"></span><span class="code-hl">    if !foos.data.is_null() {</span>
-<span class="line-number"></span><span class="code-hl">        unsafe {</span>
-<span class="line-number"></span><span class="code-hl">            let _ = Vec::from_raw_parts(foos.data, foos.len, foos.cap);</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_free_foos(foos: &amp;mut OwningArrayC&lt;Foo&gt;) {
+    if !foos.data.is_null() {
+        unsafe {
+            let _ = Vec::from_raw_parts(foos.data, foos.len, foos.cap);
+        }
+    }
+}</code></pre>
 </div>
 <p>It might be a bit surprising to a pure Rust developer given the <code>Vec</code> guarantees, but since the C side could pass anything, we must be defensive.</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

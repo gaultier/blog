@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -149,8 +149,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">UPDATE sessions SET active = false WHERE token = ?</span>
-</code></pre>
+<pre><code class="language-sql">UPDATE sessions SET active = false WHERE token = ?</code></pre>
 </div>
 <p>This is such a simple query. It uses the right index. And yet it misbehaves. Time to investigate!</p>
 <h2 id="investigation">
@@ -163,10 +162,9 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">Error Code: 40001</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">Error Message: TransactionRetryWithProtoRefreshError: ReadWithinUncertaintyIntervalError: read at time 1781712863.936725360,0 encountered previous write with future timestamp 1781712863.957518522,0 within uncertainty interval 't&lt;= (local=1781712864.036725360,0, global=1781712864.036725360,0)'; observed timestamps: [{25 1781712864.055700939,0} {62 1781712864.179153461,0} {63 1781712863.936725360,0}]: &quot;sq| txn&quot; meta={id=920488bd key=/Min iso=Serializable pri=0.00655660 epo=0 ts=1781712863.936725360,0 min=1781712863.936725360,0 seq=0} lock=false stat=PENDING</span>
-</code></pre>
+<pre><code class="language-plaintext">Error Code: 40001
+
+Error Message: TransactionRetryWithProtoRefreshError: ReadWithinUncertaintyIntervalError: read at time 1781712863.936725360,0 encountered previous write with future timestamp 1781712863.957518522,0 within uncertainty interval 't&lt;= (local=1781712864.036725360,0, global=1781712864.036725360,0)'; observed timestamps: [{25 1781712864.055700939,0} {62 1781712864.179153461,0} {63 1781712863.936725360,0}]: &quot;sq| txn&quot; meta={id=920488bd key=/Min iso=Serializable pri=0.00655660 epo=0 ts=1781712863.936725360,0 min=1781712863.936725360,0 seq=0} lock=false stat=PENDING</code></pre>
 </div>
 <p>If it looks like gibberish to you... Know that it did to me initially. Let's unpack it slowly:</p>
 <ul>
@@ -198,8 +196,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">UPDATE sessions SET active = false WHERE active = true AND token = ?</span>
-</code></pre>
+<pre><code class="language-sql">UPDATE sessions SET active = false WHERE active = true AND token = ?</code></pre>
 </div>
 <p>There is no semantic change, and yet, this means way fewer writes (up to 1, now) and fewer retries. Why? Because <a href="https://www.cockroachlabs.com/docs/v26.2/architecture/transaction-layer#transaction-conflicts">transaction conflicts</a> in CockroachDB happen in two main cases, write-write and write-read:</p>
 <blockquote>
@@ -238,12 +235,11 @@ Your application needs to maintain a high workload concurrency with minimal tran
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">UPDATE sessions SET active = false WHERE active = true AND token = ?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">COMMIT;</span>
-</code></pre>
+<pre><code class="language-sql">BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;
+
+UPDATE sessions SET active = false WHERE active = true AND token = ?;
+
+COMMIT;</code></pre>
 </div>
 <h2 id="one-last-hurdle-does-the-row-even-exist">
   <a class="title" href="#one-last-hurdle-does-the-row-even-exist">One last hurdle: does the row even exist?</a>
@@ -257,19 +253,18 @@ Your application needs to maintain a high workload concurrency with minimal tran
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">WITH found AS (</span>
-<span class="line-number"></span><span class="code-hl">  SELECT id</span>
-<span class="line-number"></span><span class="code-hl">  FROM sessions</span>
-<span class="line-number"></span><span class="code-hl">    WHERE token = ?</span>
-<span class="line-number"></span><span class="code-hl">),</span>
-<span class="line-number"></span><span class="code-hl">upd AS (</span>
-<span class="line-number"></span><span class="code-hl">  UPDATE sessions SET active = false</span>
-<span class="line-number"></span><span class="code-hl">  FROM found</span>
-<span class="line-number"></span><span class="code-hl">    WHERE sessions.id = found.id</span>
-<span class="line-number"></span><span class="code-hl">    AND sessions.active = true RETURNING 1)</span>
-<span class="line-number"></span><span class="code-hl">SELECT count(*)</span>
-<span class="line-number"></span><span class="code-hl">FROM found</span>
-</code></pre>
+<pre><code class="language-sql">WITH found AS (
+  SELECT id
+  FROM sessions
+    WHERE token = ?
+),
+upd AS (
+  UPDATE sessions SET active = false
+  FROM found
+    WHERE sessions.id = found.id
+    AND sessions.active = true RETURNING 1)
+SELECT count(*)
+FROM found</code></pre>
 </div>
 <p>With the caveat that an <code>UPDATE</code> inside a CTE (and <code>RETURNING</code>) only works in CockroachDB and PostgreSQL.</p>
 <p>Our optimizations still apply: we use <code>WHERE active = true</code> and wrap this <del>monstrosity</del> quirky query in a <code>READ COMMITTED</code> transaction. The API did not change, and we still improved performance.</p>

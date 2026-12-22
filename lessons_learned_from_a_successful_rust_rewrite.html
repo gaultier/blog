@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -180,17 +180,16 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn main() {</span>
-<span class="line-number"></span><span class="code-hl">    let mut x = 1;</span>
-<span class="line-number"></span><span class="code-hl">    unsafe {</span>
-<span class="line-number"></span><span class="code-hl">        let a: *mut usize = &amp;mut x;</span>
-<span class="line-number"></span><span class="code-hl">        let b: *mut usize = &amp;mut x;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        *a = 2;</span>
-<span class="line-number"></span><span class="code-hl">        *b = 3;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn main() {
+    let mut x = 1;
+    unsafe {
+        let a: *mut usize = &amp;mut x;
+        let b: *mut usize = &amp;mut x;
+
+        *a = 2;
+        *b = 3;
+    }
+}</code></pre>
 </div>
 <p>You might think that this code is dumb and obviously wrong, but in a big real codebase, this is not so easy to spot, especially when these operations are hidden inside helper functions or layers and layers of abstraction, as Rust loves to do.</p>
 <p><code>cargo run</code> is perfectly content with the code above. The Rust compiler can and will silently assume that there is only one mutable pointer to <code>x</code>, and make optimizations, and generate machine code, based on that assumption, which this code breaks.</p>
@@ -200,28 +199,27 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo +nightly-2024-09-01 miri r</span>
-<span class="line-number"></span><span class="code-hl">error: Undefined Behavior: attempting a write access using &lt;2883&gt; at alloc1335[0x0], but that tag does not exist in the borrow stack for this location</span>
-<span class="line-number"></span><span class="code-hl"> --&gt; src/main.rs:7:9</span>
-<span class="line-number"></span><span class="code-hl">  |</span>
-<span class="line-number"></span><span class="code-hl">7 |         *a = 2;</span>
-<span class="line-number"></span><span class="code-hl">  |         ^^^^^^</span>
-<span class="line-number"></span><span class="code-hl">  |         |</span>
-<span class="line-number"></span><span class="code-hl">  |         attempting a write access using &lt;2883&gt; at alloc1335[0x0], but that tag does not exist in the borrow stack for this location</span>
-<span class="line-number"></span><span class="code-hl">  |         this error occurs as part of an access at alloc1335[0x0..0x8]</span>
-<span class="line-number"></span><span class="code-hl">  |</span>
-<span class="line-number"></span><span class="code-hl">  [...]</span>
-<span class="line-number"></span><span class="code-hl"> --&gt; src/main.rs:4:29</span>
-<span class="line-number"></span><span class="code-hl">  |</span>
-<span class="line-number"></span><span class="code-hl">4 |         let a: *mut usize = &amp;mut x;</span>
-<span class="line-number"></span><span class="code-hl">  |                             ^^^^^^</span>
-<span class="line-number"></span><span class="code-hl">help: &lt;2883&gt; was later invalidated at offsets [0x0..0x8] by a Unique retag</span>
-<span class="line-number"></span><span class="code-hl"> --&gt; src/main.rs:5:29</span>
-<span class="line-number"></span><span class="code-hl">  |</span>
-<span class="line-number"></span><span class="code-hl">5 |         let b: *mut usize = &amp;mut x;</span>
-<span class="line-number"></span><span class="code-hl">  |                             ^^^^^^</span>
-<span class="line-number"></span><span class="code-hl">  [...]</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo +nightly-2024-09-01 miri r
+error: Undefined Behavior: attempting a write access using &lt;2883&gt; at alloc1335[0x0], but that tag does not exist in the borrow stack for this location
+ --&gt; src/main.rs:7:9
+  |
+7 |         *a = 2;
+  |         ^^^^^^
+  |         |
+  |         attempting a write access using &lt;2883&gt; at alloc1335[0x0], but that tag does not exist in the borrow stack for this location
+  |         this error occurs as part of an access at alloc1335[0x0..0x8]
+  |
+  [...]
+ --&gt; src/main.rs:4:29
+  |
+4 |         let a: *mut usize = &amp;mut x;
+  |                             ^^^^^^
+help: &lt;2883&gt; was later invalidated at offsets [0x0..0x8] by a Unique retag
+ --&gt; src/main.rs:5:29
+  |
+5 |         let b: *mut usize = &amp;mut x;
+  |                             ^^^^^^
+  [...]</code></pre>
 </div>
 <p>So, what could have been a compile time error, is now a runtime error. Great. I hope you have 100% test coverage! Thank god there's Miri.</p>
 <p>If you are writing <code>unsafe{}</code> code without Miri checking it, or if you do so without absolutely having to, I think this is foolish. It will blow up in your face.</p>
@@ -237,13 +235,12 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">    |</span>
-<span class="line-number"></span><span class="code-hl">471 |     let pkey_ctx = LcPtr::new(unsafe { EVP_PKEY_CTX_new_id(EVP_PKEY_EC, null_mut()) })?;</span>
-<span class="line-number"></span><span class="code-hl">    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't call foreign function `␁aws_lc_0_16_0_EVP_PKEY_CTX_new_id` on OS `linux`</span>
-<span class="line-number"></span><span class="code-hl">    |</span>
-<span class="line-number"></span><span class="code-hl">    = help: if this is a basic API commonly used on this target, please report an issue with Miri</span>
-<span class="line-number"></span><span class="code-hl">    = help: however, note that Miri does not aim to support every FFI function out there; for instance, we will not support APIs for things such as GUIs, scripting languages, or databases</span>
-</code></pre>
+<pre><code class="language-plaintext">    |
+471 |     let pkey_ctx = LcPtr::new(unsafe { EVP_PKEY_CTX_new_id(EVP_PKEY_EC, null_mut()) })?;
+    |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can't call foreign function `␁aws_lc_0_16_0_EVP_PKEY_CTX_new_id` on OS `linux`
+    |
+    = help: if this is a basic API commonly used on this target, please report an issue with Miri
+    = help: however, note that Miri does not aim to support every FFI function out there; for instance, we will not support APIs for things such as GUIs, scripting languages, or databases</code></pre>
 </div>
 <p>If you are using a library that has parts written in C or assembly, which is usual for cryptography libraries, or video compression, etc, you are out of luck.</p>
 <p>So we resorted to add a feature flag to split the codebase between parts that use this problematic library and parts that don't. And Miri only runs tests with the feature disabled.</p>
@@ -260,12 +257,11 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">void* handle = MYLIB_init();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">// Do some stuff with the handle...</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">MYLIB_release(handle);</span>
-</code></pre>
+<pre><code class="language-c">void* handle = MYLIB_init();
+
+// Do some stuff with the handle...
+
+MYLIB_release(handle);</code></pre>
 </div>
 <p>Under the hood, <code>MYLIB_init</code> allocates some memory and <code>MYLIB_release()</code> frees it. This is a very usual pattern in C libraries, e.g. <code>curl_easy_init()/curl_easy_cleanup()</code>.</p>
 <p>So immediately, you are thinking: well, it's easy to forget to call <code>MYLIB_release</code> in some code paths, and thus leak memory. And you'd be right. So let's implement them to illustrate. We are good principled developers so we write a Rust test:</p>
@@ -274,37 +270,36 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_init() -&gt; *mut std::ffi::c_void {</span>
-<span class="line-number"></span><span class="code-hl">    let alloc = Box::leak(Box::new(1usize));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    alloc as *mut usize as *mut std::ffi::c_void</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_do_stuff(_handle: *mut std::ffi::c_void) {</span>
-<span class="line-number"></span><span class="code-hl">    // Do some stuff.</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[no_mangle]</span>
-<span class="line-number"></span><span class="code-hl">pub extern &quot;C&quot; fn MYLIB_release(handle: *mut std::ffi::c_void) {</span>
-<span class="line-number"></span><span class="code-hl">    let _ = unsafe { Box::from_raw(handle as *mut usize) };</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">fn main() {}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#[cfg(test)]</span>
-<span class="line-number"></span><span class="code-hl">mod test {</span>
-<span class="line-number"></span><span class="code-hl">    #[test]</span>
-<span class="line-number"></span><span class="code-hl">    fn test_init_release() {</span>
-<span class="line-number"></span><span class="code-hl">        let x = super::MYLIB_init();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        super::MYLIB_do_stuff(x);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        super::MYLIB_release(x);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_init() -&gt; *mut std::ffi::c_void {
+    let alloc = Box::leak(Box::new(1usize));
+
+    alloc as *mut usize as *mut std::ffi::c_void
+}
+
+#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_do_stuff(_handle: *mut std::ffi::c_void) {
+    // Do some stuff.
+}
+
+#[no_mangle]
+pub extern &quot;C&quot; fn MYLIB_release(handle: *mut std::ffi::c_void) {
+    let _ = unsafe { Box::from_raw(handle as *mut usize) };
+}
+
+fn main() {}
+
+#[cfg(test)]
+mod test {
+    #[test]
+    fn test_init_release() {
+        let x = super::MYLIB_init();
+
+        super::MYLIB_do_stuff(x);
+
+        super::MYLIB_release(x);
+    }
+}</code></pre>
 </div>
 <p>A Rust developer first instinct would be to use RAII by creating a wrapper object which implements <code>Drop</code> and automatically calls the cleanup function.
 However, we wanted to write our tests using the public C API of the library like a normal C application would, and it would not have access to this Rust feature.

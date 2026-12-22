@@ -1,7 +1,7 @@
 location.origin.includes("github") || (new EventSource("/blog/live-reload").onmessage = () => location.reload());
 
 // Highlight.js and its languages only load on pages with code.
-async function highlightCode(lines) {
+async function highlightCode(blocks) {
   const [hljs, cmake, scheme, x86asm, dockerfile] = (await Promise.all([
     import('./highlight.min.js'),
     import('./cmake.min.js'),
@@ -68,12 +68,29 @@ async function highlightCode(lines) {
     }
   });
 
-  lines.forEach((el) => hljs.highlightElement(el));
+  blocks.forEach((el) => hljs.highlightElement(el));
 }
 
-const codeLines = document.querySelectorAll('.code-hl');
-if (codeLines.length > 0) {
-  highlightCode(codeLines);
+// Wrap each line of a code block in a span, for its number: a highlighting
+// span that a line ends inside is closed there, and opened again on the next.
+function wrapLines(code) {
+  const open = [];
+  code.innerHTML = code.innerHTML.split('\n').map((line) => {
+    const reopened = open.join('');
+    for (const [tag] of line.matchAll(/<span[^>]*>|<\/span>/g)) {
+      if (tag === '</span>') {
+        open.pop();
+      } else {
+        open.push(tag);
+      }
+    }
+    return '<span class="code-line">' + reopened + line + '</span>'.repeat(open.length) + '</span>';
+  }).join('\n');
+}
+
+const codeBlocks = document.querySelectorAll('pre > code');
+if (codeBlocks.length > 0) {
+  highlightCode(codeBlocks).finally(() => codeBlocks.forEach(wrapLines));
 }
 
 // The stored theme is applied by a script in the head, before the first paint.

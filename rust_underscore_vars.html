@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -122,9 +122,8 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">let _ = foo();</span>
-<span class="line-number"></span><span class="code-hl">let _bar = foo();</span>
-</code></pre>
+<pre><code class="language-rust">let _ = foo();
+let _bar = foo();</code></pre>
 </div>
 <p>And for the longest time I thought these were the same. But they're not.</p>
 <h2 id="context">
@@ -137,27 +136,26 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn live_reload(</span>
-<span class="line-number"></span><span class="code-hl">    mut resp: BufWriter&lt;TcpStream&gt;,</span>
-<span class="line-number"></span><span class="code-hl">    mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;,</span>
-<span class="line-number"></span><span class="code-hl">) -&gt; Result&lt;(), ()&gt; {</span>
-<span class="line-number"></span><span class="code-hl">    write!(</span>
-<span class="line-number"></span><span class="code-hl">        resp,</span>
-<span class="line-number"></span><span class="code-hl">        &quot;HTTP/1.1 200\r\nCache-Control: no-cache\r\nContent-Type: text/event-stream\r\n\r\n&quot;</span>
-<span class="line-number"></span><span class="code-hl">    )</span>
-<span class="line-number"></span><span class="code-hl">    .map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    loop {</span>
-<span class="line-number"></span><span class="code-hl">        let (lock, cvar) = &amp;*mtx_cond;</span>
-<span class="line-number"></span><span class="code-hl">        let guard = lock.lock().map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        let _ = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">        write!(resp, &quot;data: changed\n\n&quot;).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">        resp.flush().map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">        println!(&quot;🔃 sse event sent&quot;);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn live_reload(
+    mut resp: BufWriter&lt;TcpStream&gt;,
+    mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;,
+) -&gt; Result&lt;(), ()&gt; {
+    write!(
+        resp,
+        &quot;HTTP/1.1 200\r\nCache-Control: no-cache\r\nContent-Type: text/event-stream\r\n\r\n&quot;
+    )
+    .map_err(|_| ())?;
+
+    loop {
+        let (lock, cvar) = &amp;*mtx_cond;
+        let guard = lock.lock().map_err(|_| ())?;
+
+        let _ = cvar.wait(guard).map_err(|_| ())?;
+        write!(resp, &quot;data: changed\n\n&quot;).map_err(|_| ())?;
+        resp.flush().map_err(|_| ())?;
+        println!(&quot;🔃 sse event sent&quot;);
+    }
+}</code></pre>
 </div>
 <p><a href="https://linux.die.net/man/3/pthread_cond_wait">Condition variables</a> were made for this: the waiting thread has nothing to do until a file is changed, and it should wait patiently without consuming any CPU cycles. Condition variables must be protected by a mutex since they, by definition, are shared between threads.</p>
 <p>For context (although this is not needed for this article), this is the notifying thread:</p>
@@ -166,16 +164,15 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn watch_file_system(mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;) {</span>
-<span class="line-number"></span><span class="code-hl">    loop {</span>
-<span class="line-number"></span><span class="code-hl">        // [...]</span>
-<span class="line-number"></span><span class="code-hl">        // On file changed:</span>
-<span class="line-number"></span><span class="code-hl">        let (lock, cvar) = &amp;*mtx_cond;</span>
-<span class="line-number"></span><span class="code-hl">        let _unused = lock.lock().unwrap();</span>
-<span class="line-number"></span><span class="code-hl">        cvar.notify_all();</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn watch_file_system(mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;) {
+    loop {
+        // [...]
+        // On file changed:
+        let (lock, cvar) = &amp;*mtx_cond;
+        let _unused = lock.lock().unwrap();
+        cvar.notify_all();
+    }
+}</code></pre>
 </div>
 <p>Note that this code technically suffers from possible spurious wake-ups by the OS as pointed out by the <a href="https://doc.rust-lang.org/std/sync/struct.Condvar.html">Rust docs</a>:</p>
 <blockquote>
@@ -196,23 +193,22 @@ protect against spurious wakeups.</p>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">error: non-binding let on a synchronization lock</span>
-<span class="line-number"></span><span class="code-hl">    --&gt; src/main.rs:1462:13</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-<span class="line-number"></span><span class="code-hl">1462 |         let _ = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">     |             ^ this lock is not assigned to a binding and is immediately dropped</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-<span class="line-number"></span><span class="code-hl">     = note: `#[deny(let_underscore_lock)]` (part of `#[deny(let_underscore)]`) on by default</span>
-<span class="line-number"></span><span class="code-hl">help: consider binding to an unused variable to avoid immediately dropping the value</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-<span class="line-number"></span><span class="code-hl">1462 |         let _unused = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">     |              ++++++</span>
-<span class="line-number"></span><span class="code-hl">     help: consider immediately dropping the value</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-<span class="line-number"></span><span class="code-hl">1462 -         let _ = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">1462 +         drop(cvar.wait(guard).map_err(|_| ())?);</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-</code></pre>
+<pre><code class="language-plaintext">error: non-binding let on a synchronization lock
+    --&gt; src/main.rs:1462:13
+     |
+1462 |         let _ = cvar.wait(guard).map_err(|_| ())?;
+     |             ^ this lock is not assigned to a binding and is immediately dropped
+     |
+     = note: `#[deny(let_underscore_lock)]` (part of `#[deny(let_underscore)]`) on by default
+help: consider binding to an unused variable to avoid immediately dropping the value
+     |
+1462 |         let _unused = cvar.wait(guard).map_err(|_| ())?;
+     |              ++++++
+     help: consider immediately dropping the value
+     |
+1462 -         let _ = cvar.wait(guard).map_err(|_| ())?;
+1462 +         drop(cvar.wait(guard).map_err(|_| ())?);
+     |</code></pre>
 </div>
 <p>The two important parts are: <code>this lock is not assigned to a binding and is immediately dropped</code> and <code>consider binding to an unused variable to avoid immediately dropping the value</code>.</p>
 <p>I was not aware of the difference between <code>_</code> and <code>_unused</code>. In fact I went through the <a href="https://doc.rust-lang.org/reference/destructors.html">Rust reference</a> and <del>I did not find anything about this (perhaps I missed it?)</del> some <a href="https://www.reddit.com/r/rust/comments/1rmkt2d/comment/o90mdow/?utm_source=share&amp;utm_medium=web3x&amp;utm_name=web3xcss&amp;utm_term=1&amp;utm_content=share_button">kind commenter</a> pointed it out:</p>
@@ -226,11 +222,10 @@ protect against spurious wakeups.</p>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">        let mutex_guard = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">        mutex_guard.release();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        // [...] Rest of the code in the scope.</span>
-</code></pre>
+<pre><code class="language-rust">        let mutex_guard = cvar.wait(guard).map_err(|_| ())?;
+        mutex_guard.release();
+
+        // [...] Rest of the code in the scope.</code></pre>
 </div>
 <p>And this is the code for <code>_unused</code>:</p>
 <div class="code-block">
@@ -238,13 +233,12 @@ protect against spurious wakeups.</p>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">        let mutex_guard = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        // [...] Rest of the code in the scope.</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        // At the end of the scope:</span>
-<span class="line-number"></span><span class="code-hl">        mutex_guard.release();</span>
-</code></pre>
+<pre><code class="language-rust">        let mutex_guard = cvar.wait(guard).map_err(|_| ())?;
+
+        // [...] Rest of the code in the scope.
+
+        // At the end of the scope:
+        mutex_guard.release();</code></pre>
 </div>
 <p>Since in this code, dropping the mutex guard releases the mutex that guards the condition variable, this is a big difference in semantics.</p>
 <p>Another commenter also helpfully gave an ELI5:</p>

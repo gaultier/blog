@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -165,20 +165,19 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">read header.html</span>
-<span class="line-number"></span><span class="code-hl">read footer.html </span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">get the list of all articles</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">for each article:</span>
-<span class="line-number"></span><span class="code-hl">    parse article</span>
-<span class="line-number"></span><span class="code-hl">    lint content</span>
-<span class="line-number"></span><span class="code-hl">    generate table of content </span>
-<span class="line-number"></span><span class="code-hl">    generate html</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">generate rss feed</span>
-<span class="line-number"></span><span class="code-hl">generate home page</span>
-</code></pre>
+<pre><code class="language-plaintext">read header.html
+read footer.html 
+
+get the list of all articles
+
+for each article:
+    parse article
+    lint content
+    generate table of content 
+    generate html
+
+generate rss feed
+generate home page</code></pre>
 </div>
 <p>The first version was this Makefile:</p>
 <div class="code-block">
@@ -186,11 +185,10 @@ Do not edit it by hand.
     <span>Makefile</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-makefile"><span class="line-number"></span><span class="code-hl">%.html: %.md header.html footer.html</span>
-<span class="line-number"></span><span class="code-hl">        cat header.html &gt;&gt; $@</span>
-<span class="line-number"></span><span class="code-hl">        pandoc --toc $&lt; &gt;&gt; $@</span>
-<span class="line-number"></span><span class="code-hl">        cat footer.html &gt;&gt; $@</span>
-</code></pre>
+<pre><code class="language-makefile">%.html: %.md header.html footer.html
+        cat header.html &gt;&gt; $@
+        pandoc --toc $&lt; &gt;&gt; $@
+        cat footer.html &gt;&gt; $@</code></pre>
 </div>
 <p>It did not have a RSS/Atom feed, no search, no tags, no linting, the home page listing articles was manually kept in sync, and it was slower than my current custom-grown generator!</p>
 <h2 id="list-all-articles">
@@ -204,8 +202,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git log --format='%aI' --name-status --no-merges --diff-filter=AMDR --reverse '*.md'</span>
-</code></pre>
+<pre><code class="language-shell">$ git log --format='%aI' --name-status --no-merges --diff-filter=AMDR --reverse '*.md'</code></pre>
 </div>
 <p>The output of that one command is large, but it contains everything needed, and the overhead of process spawning is surpringly big, so spawning N processes is to be avoided at all costs.</p>
 <p>Once in a while, cleaning up is a good idea to improve Git's performance:</p>
@@ -214,8 +211,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git gc --aggressive --prune=now</span>
-</code></pre>
+<pre><code class="language-shell">$ git gc --aggressive --prune=now</code></pre>
 </div>
 <p>I am considering adding this command as a cron job on my computer, or as a background job in my generator.</p>
 <h2 id="parsing">
@@ -240,20 +236,18 @@ Do not edit it by hand.
     <span>Markdown</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```</span>
-<span class="line-number"></span><span class="code-hl">    foo := bar()</span>
-<span class="line-number"></span><span class="code-hl">   ```</span>
-</code></pre>
+<pre><code class="language-markdown">   ```
+    foo := bar()
+   ```</code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>Markdown</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```g0</span>
-<span class="line-number"></span><span class="code-hl">    foo := bar()</span>
-<span class="line-number"></span><span class="code-hl">   ```</span>
-</code></pre>
+<pre><code class="language-markdown">   ```g0
+    foo := bar()
+   ```</code></pre>
 </div>
 <p>And this is valid:</p>
 <div class="code-block">
@@ -261,10 +255,9 @@ Do not edit it by hand.
     <span>Markdown</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">   ```go</span>
-<span class="line-number"></span><span class="code-hl">    foo := bar()</span>
-<span class="line-number"></span><span class="code-hl">   ```</span>
-</code></pre>
+<pre><code class="language-markdown">   ```go
+    foo := bar()
+   ```</code></pre>
 </div>
 </li>
 <li>Style: Prefer <code>1 KiB</code> over other variants e.g. <code>1 kb</code>, <code>1 KB</code>, <code>1 K</code>, etc</li>
@@ -288,12 +281,11 @@ Do not edit it by hand.
     <span>Markdown</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">## Foo</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">### Bar</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">## Baz</span>
-</code></pre>
+<pre><code class="language-markdown">## Foo
+
+### Bar
+
+## Baz</code></pre>
 </div>
 <p>Get collected into this array, conceptually:</p>
 <div class="code-block">
@@ -301,21 +293,20 @@ Do not edit it by hand.
     <span>Json</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-json"><span class="line-number"></span><span class="code-hl">[</span>
-<span class="line-number"></span><span class="code-hl">  {</span>
-<span class="line-number"></span><span class="code-hl">    &quot;title&quot;: &quot;Foo&quot;,</span>
-<span class="line-number"></span><span class="code-hl">    &quot;depth&quot;: 2</span>
-<span class="line-number"></span><span class="code-hl">  },</span>
-<span class="line-number"></span><span class="code-hl">  {</span>
-<span class="line-number"></span><span class="code-hl">    &quot;title&quot;: &quot;Bar&quot;,</span>
-<span class="line-number"></span><span class="code-hl">    &quot;depth&quot;: 3</span>
-<span class="line-number"></span><span class="code-hl">  },</span>
-<span class="line-number"></span><span class="code-hl">  {</span>
-<span class="line-number"></span><span class="code-hl">    &quot;title&quot;: &quot;Baz&quot;,</span>
-<span class="line-number"></span><span class="code-hl">    &quot;depth&quot;: 2</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">]</span>
-</code></pre>
+<pre><code class="language-json">[
+  {
+    &quot;title&quot;: &quot;Foo&quot;,
+    &quot;depth&quot;: 2
+  },
+  {
+    &quot;title&quot;: &quot;Bar&quot;,
+    &quot;depth&quot;: 3
+  },
+  {
+    &quot;title&quot;: &quot;Baz&quot;,
+    &quot;depth&quot;: 2
+  }
+]</code></pre>
 </div>
 <p>And that gets turned into this HTML, which is just nested lists with links:</p>
 <div class="code-block">
@@ -323,21 +314,20 @@ Do not edit it by hand.
     <span>Html</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-html"><span class="line-number"></span><span class="code-hl">&lt;ul&gt;</span>
-<span class="line-number"></span><span class="code-hl">  &lt;li&gt;</span>
-<span class="line-number"></span><span class="code-hl">      &lt;a href=&quot;/Foo&quot;&gt;Foo&lt;/a&gt;</span>
-<span class="line-number"></span><span class="code-hl">    &lt;ul&gt;</span>
-<span class="line-number"></span><span class="code-hl">        &lt;li&gt;</span>
-<span class="line-number"></span><span class="code-hl">            &lt;a href=&quot;/Bar&quot;&gt;Bar&lt;/a&gt;</span>
-<span class="line-number"></span><span class="code-hl">        &lt;/li&gt;</span>
-<span class="line-number"></span><span class="code-hl">    &lt;/ul&gt;</span>
-<span class="line-number"></span><span class="code-hl">  &lt;/li&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  &lt;li&gt;</span>
-<span class="line-number"></span><span class="code-hl">      &lt;a href=&quot;/Baz&quot;&gt;Baz&lt;/a&gt;</span>
-<span class="line-number"></span><span class="code-hl">  &lt;/li&gt;</span>
-<span class="line-number"></span><span class="code-hl">&lt;/ul&gt;</span>
-</code></pre>
+<pre><code class="language-html">&lt;ul&gt;
+  &lt;li&gt;
+      &lt;a href=&quot;/Foo&quot;&gt;Foo&lt;/a&gt;
+    &lt;ul&gt;
+        &lt;li&gt;
+            &lt;a href=&quot;/Bar&quot;&gt;Bar&lt;/a&gt;
+        &lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/li&gt;
+
+  &lt;li&gt;
+      &lt;a href=&quot;/Baz&quot;&gt;Baz&lt;/a&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</code></pre>
 </div>
 <p>The only interesting thing about this code is that it performs a linear scan of all titles in the article, which are stored in a flat array. In the past I used to build a tree of the titles, but it's unnecessary, slower, allocates more, and honestly not really more readable:</p>
 <div class="code-block">
@@ -345,62 +335,61 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">struct Title {</span>
-<span class="line-number"></span><span class="code-hl">    text: String,</span>
-<span class="line-number"></span><span class="code-hl">    depth: u8,</span>
-<span class="line-number"></span><span class="code-hl">    start_md_offset: usize,</span>
-<span class="line-number"></span><span class="code-hl">    slug: String,</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">fn md_render_toc(content: &amp;mut Vec&lt;u8&gt;, titles: &amp;[Title]) {</span>
-<span class="line-number"></span><span class="code-hl">    if titles.is_empty() {</span>
-<span class="line-number"></span><span class="code-hl">        return;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    writeln!(</span>
-<span class="line-number"></span><span class="code-hl">        content,</span>
-<span class="line-number"></span><span class="code-hl">        r#&quot;  &lt;details class=&quot;toc&quot;&gt;&lt;summary&gt;Table of contents&lt;/summary&gt;</span>
-<span class="line-number"></span><span class="code-hl">&lt;ul&gt;&quot;#</span>
-<span class="line-number"></span><span class="code-hl">    )</span>
-<span class="line-number"></span><span class="code-hl">    .unwrap();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    let mut current_depth = titles[0].depth;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    for (i, title) in titles.iter().enumerate() {</span>
-<span class="line-number"></span><span class="code-hl">        if title.depth &gt; current_depth {</span>
-<span class="line-number"></span><span class="code-hl">            for _ in 0..(title.depth - current_depth) {</span>
-<span class="line-number"></span><span class="code-hl">                writeln!(content, &quot;&lt;ul&gt;&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">            }</span>
-<span class="line-number"></span><span class="code-hl">        } else if title.depth &lt; current_depth {</span>
-<span class="line-number"></span><span class="code-hl">            // Close the current &lt;li&gt;, then close the &lt;ul&gt; levels, then close the parent &lt;li&gt;.</span>
-<span class="line-number"></span><span class="code-hl">            for _ in 0..(current_depth - title.depth) {</span>
-<span class="line-number"></span><span class="code-hl">                writeln!(content, &quot;&lt;/li&gt;\n&lt;/ul&gt;&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">            }</span>
-<span class="line-number"></span><span class="code-hl">            writeln!(content, &quot;&lt;/li&gt;&quot;).unwrap(); // Close the &lt;li&gt; of the previous same-level item.</span>
-<span class="line-number"></span><span class="code-hl">        } else if i &gt; 0 {</span>
-<span class="line-number"></span><span class="code-hl">            // Same level: just close the previous item.</span>
-<span class="line-number"></span><span class="code-hl">            writeln!(content, &quot;&lt;/li&gt;&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl">        current_depth = title.depth;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        writeln!(</span>
-<span class="line-number"></span><span class="code-hl">            content,</span>
-<span class="line-number"></span><span class="code-hl">            r##&quot;</span>
-<span class="line-number"></span><span class="code-hl">  &lt;li&gt;</span>
-<span class="line-number"></span><span class="code-hl">    &lt;a href=&quot;#{}&quot;&gt;{}&lt;/a&gt;&quot;##,</span>
-<span class="line-number"></span><span class="code-hl">            title.slug, &amp;title.text,</span>
-<span class="line-number"></span><span class="code-hl">        )</span>
-<span class="line-number"></span><span class="code-hl">        .unwrap();</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    // Final cleanup: close all remaining open tags.</span>
-<span class="line-number"></span><span class="code-hl">    let base_depth = titles[0].depth;</span>
-<span class="line-number"></span><span class="code-hl">    for _ in 0..=(current_depth - base_depth) {</span>
-<span class="line-number"></span><span class="code-hl">        writeln!(content, &quot;&lt;/li&gt;\n&lt;/ul&gt;&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">    writeln!(content, &quot;&lt;/details&gt;\n&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">struct Title {
+    text: String,
+    depth: u8,
+    start_md_offset: usize,
+    slug: String,
+}
+
+fn md_render_toc(content: &amp;mut Vec&lt;u8&gt;, titles: &amp;[Title]) {
+    if titles.is_empty() {
+        return;
+    }
+
+    writeln!(
+        content,
+        r#&quot;  &lt;details class=&quot;toc&quot;&gt;&lt;summary&gt;Table of contents&lt;/summary&gt;
+&lt;ul&gt;&quot;#
+    )
+    .unwrap();
+
+    let mut current_depth = titles[0].depth;
+
+    for (i, title) in titles.iter().enumerate() {
+        if title.depth &gt; current_depth {
+            for _ in 0..(title.depth - current_depth) {
+                writeln!(content, &quot;&lt;ul&gt;&quot;).unwrap();
+            }
+        } else if title.depth &lt; current_depth {
+            // Close the current &lt;li&gt;, then close the &lt;ul&gt; levels, then close the parent &lt;li&gt;.
+            for _ in 0..(current_depth - title.depth) {
+                writeln!(content, &quot;&lt;/li&gt;\n&lt;/ul&gt;&quot;).unwrap();
+            }
+            writeln!(content, &quot;&lt;/li&gt;&quot;).unwrap(); // Close the &lt;li&gt; of the previous same-level item.
+        } else if i &gt; 0 {
+            // Same level: just close the previous item.
+            writeln!(content, &quot;&lt;/li&gt;&quot;).unwrap();
+        }
+        current_depth = title.depth;
+
+        writeln!(
+            content,
+            r##&quot;
+  &lt;li&gt;
+    &lt;a href=&quot;#{}&quot;&gt;{}&lt;/a&gt;&quot;##,
+            title.slug, &amp;title.text,
+        )
+        .unwrap();
+    }
+
+    // Final cleanup: close all remaining open tags.
+    let base_depth = titles[0].depth;
+    for _ in 0..=(current_depth - base_depth) {
+        writeln!(content, &quot;&lt;/li&gt;\n&lt;/ul&gt;&quot;).unwrap();
+    }
+    writeln!(content, &quot;&lt;/details&gt;\n&quot;).unwrap();
+}</code></pre>
 </div>
 <p>If the same title appears multiple times (in different sections), a counter (<code>1</code>, <code>2</code>, etc) is appended to the link so that each link is unique on the page. This <a href="/blog/making_my_debug_build_run_100_times_faster.html">article</a> is a good example.</p>
 <p>Finally, a bit of CSS gets us section numbers before each title, e.g. <code>3.4.1</code>:</p>
@@ -409,15 +398,14 @@ Do not edit it by hand.
     <span>Css</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">.toc ul { </span>
-<span class="line-number"></span><span class="code-hl">  counter-reset: section;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">.toc li::before {</span>
-<span class="line-number"></span><span class="code-hl">  counter-increment: section;</span>
-<span class="line-number"></span><span class="code-hl">  content: counters(section, &quot;.&quot;) &quot; &quot;;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-css">.toc ul { 
+  counter-reset: section;
+}
+
+.toc li::before {
+  counter-increment: section;
+  content: counters(section, &quot;.&quot;) &quot; &quot;;
+}</code></pre>
 </div>
 <h2 id="generate-the-html">
   <a class="title" href="#generate-the-html">Generate the HTML</a>
@@ -438,38 +426,37 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn md_to_html_rec(</span>
-<span class="line-number"></span><span class="code-hl">    content: &amp;mut Vec&lt;u8&gt;,</span>
-<span class="line-number"></span><span class="code-hl">    footnote_defs: &amp;mut Vec&lt;FootnoteDefinition&gt;,</span>
-<span class="line-number"></span><span class="code-hl">    node: &amp;Node,</span>
-<span class="line-number"></span><span class="code-hl">    titles: &amp;[Title],</span>
-<span class="line-number"></span><span class="code-hl">    inside_thead: bool,</span>
-<span class="line-number"></span><span class="code-hl">) {</span>
-<span class="line-number"></span><span class="code-hl">    match node {</span>
-<span class="line-number"></span><span class="code-hl">        Node::InlineCode(inline_code) =&gt; {</span>
-<span class="line-number"></span><span class="code-hl">            let sanitized = text_sanitize_for_html(&amp;inline_code.value, false);</span>
-<span class="line-number"></span><span class="code-hl">            write!(content, &quot;&lt;code&gt;{}&lt;/code&gt;&quot;, sanitized).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl">        Node::Delete(delete) =&gt; {</span>
-<span class="line-number"></span><span class="code-hl">            write!(content, &quot;&lt;del&gt;&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">            for child in &amp;delete.children {</span>
-<span class="line-number"></span><span class="code-hl">                md_to_html_rec(content, footnote_defs, child, titles, false);</span>
-<span class="line-number"></span><span class="code-hl">            }</span>
-<span class="line-number"></span><span class="code-hl">            write!(content, &quot;&lt;/del&gt;&quot;).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl">        Node::Image(image) =&gt; {</span>
-<span class="line-number"></span><span class="code-hl">            write!(</span>
-<span class="line-number"></span><span class="code-hl">                content,</span>
-<span class="line-number"></span><span class="code-hl">                r#&quot;&lt;img src=&quot;{}&quot; alt=&quot;{}&quot; /&gt;&quot;#,</span>
-<span class="line-number"></span><span class="code-hl">                image.url, image.alt</span>
-<span class="line-number"></span><span class="code-hl">            )</span>
-<span class="line-number"></span><span class="code-hl">            .unwrap();</span>
-<span class="line-number"></span><span class="code-hl">        }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        // [...]</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn md_to_html_rec(
+    content: &amp;mut Vec&lt;u8&gt;,
+    footnote_defs: &amp;mut Vec&lt;FootnoteDefinition&gt;,
+    node: &amp;Node,
+    titles: &amp;[Title],
+    inside_thead: bool,
+) {
+    match node {
+        Node::InlineCode(inline_code) =&gt; {
+            let sanitized = text_sanitize_for_html(&amp;inline_code.value, false);
+            write!(content, &quot;&lt;code&gt;{}&lt;/code&gt;&quot;, sanitized).unwrap();
+        }
+        Node::Delete(delete) =&gt; {
+            write!(content, &quot;&lt;del&gt;&quot;).unwrap();
+            for child in &amp;delete.children {
+                md_to_html_rec(content, footnote_defs, child, titles, false);
+            }
+            write!(content, &quot;&lt;/del&gt;&quot;).unwrap();
+        }
+        Node::Image(image) =&gt; {
+            write!(
+                content,
+                r#&quot;&lt;img src=&quot;{}&quot; alt=&quot;{}&quot; /&gt;&quot;#,
+                image.url, image.alt
+            )
+            .unwrap();
+        }
+
+        // [...]
+    }
+}</code></pre>
 </div>
 <h2 id="generate-the-rss-atom-feed">
   <a class="title" href="#generate-the-rss-atom-feed">Generate the RSS/Atom feed</a>
@@ -482,8 +469,7 @@ Do not edit it by hand.
     <span>Html</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-html"><span class="line-number"></span><span class="code-hl">&lt;link type=&quot;application/atom+xml&quot; href=&quot;/blog/feed.xml&quot; rel=&quot;self&quot;&gt;</span>
-</code></pre>
+<pre><code class="language-html">&lt;link type=&quot;application/atom+xml&quot; href=&quot;/blog/feed.xml&quot; rel=&quot;self&quot;&gt;</code></pre>
 </div>
 <h2 id="line-numbers-in-code-snippets">
   <a class="title" href="#line-numbers-in-code-snippets">Line numbers in code snippets</a>
@@ -496,15 +482,14 @@ Do not edit it by hand.
     <span>Css</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">.line-number {</span>
-<span class="line-number"></span><span class="code-hl">  user-select: none;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">.line-number::before {</span>
-<span class="line-number"></span><span class="code-hl">  counter-increment: line-count;</span>
-<span class="line-number"></span><span class="code-hl">  content: counter(line-count);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-css">.line-number {
+  user-select: none;
+}
+
+.line-number::before {
+  counter-increment: line-count;
+  content: counter(line-count);
+}</code></pre>
 </div>
 <p>Thanks to <code>user-select: none</code>, copy-pasting code works out of the box: the line numbers will not be part of the selection.</p>
 <p>And to gain a bit of space, line numbers are not displayed on small screens:</p>
@@ -513,10 +498,9 @@ Do not edit it by hand.
     <span>Css</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">@media only screen and (max-width: 650px) {</span>
-<span class="line-number"></span><span class="code-hl">  .line-number { display: none; }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-css">@media only screen and (max-width: 650px) {
+  .line-number { display: none; }
+}</code></pre>
 </div>
 <h2 id="generate-the-home-page">
   <a class="title" href="#generate-the-home-page">Generate the home page</a>
@@ -556,27 +540,26 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn live_reload(</span>
-<span class="line-number"></span><span class="code-hl">    mut resp: BufWriter&lt;TcpStream&gt;,</span>
-<span class="line-number"></span><span class="code-hl">    mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;,</span>
-<span class="line-number"></span><span class="code-hl">) -&gt; Result&lt;(), ()&gt; {</span>
-<span class="line-number"></span><span class="code-hl">    write!(</span>
-<span class="line-number"></span><span class="code-hl">        resp,</span>
-<span class="line-number"></span><span class="code-hl">        &quot;HTTP/1.1 200\r\nCache-Control: no-cache\r\nContent-Type: text/event-stream\r\n\r\n&quot;</span>
-<span class="line-number"></span><span class="code-hl">    )</span>
-<span class="line-number"></span><span class="code-hl">    .map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    loop {</span>
-<span class="line-number"></span><span class="code-hl">        let (lock, cvar) = &amp;*mtx_cond;</span>
-<span class="line-number"></span><span class="code-hl">        let guard = lock.lock().map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">        drop(cvar.wait(guard).map_err(|_| ())?);</span>
-<span class="line-number"></span><span class="code-hl">        write!(resp, &quot;data: foobar\n\n&quot;).map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">        resp.flush().map_err(|_| ())?;</span>
-<span class="line-number"></span><span class="code-hl">        println!(&quot;🔃 sse event sent&quot;);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn live_reload(
+    mut resp: BufWriter&lt;TcpStream&gt;,
+    mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;,
+) -&gt; Result&lt;(), ()&gt; {
+    write!(
+        resp,
+        &quot;HTTP/1.1 200\r\nCache-Control: no-cache\r\nContent-Type: text/event-stream\r\n\r\n&quot;
+    )
+    .map_err(|_| ())?;
+
+    loop {
+        let (lock, cvar) = &amp;*mtx_cond;
+        let guard = lock.lock().map_err(|_| ())?;
+
+        drop(cvar.wait(guard).map_err(|_| ())?);
+        write!(resp, &quot;data: foobar\n\n&quot;).map_err(|_| ())?;
+        resp.flush().map_err(|_| ())?;
+        println!(&quot;🔃 sse event sent&quot;);
+    }
+}</code></pre>
 </div>
 <p>And the JavaScript side is also very short (this used to be longer but a friendly commenter posted a much shorter version!):</p>
 <div class="code-block">
@@ -584,8 +567,7 @@ Do not edit it by hand.
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="line-number"></span><span class="code-hl">location.origin.includes(&quot;github&quot;) || (new EventSource(&quot;/blog/live-reload&quot;).onmessage = () =&gt; location.reload());</span>
-</code></pre>
+<pre><code class="language-javascript">location.origin.includes(&quot;github&quot;) || (new EventSource(&quot;/blog/live-reload&quot;).onmessage = () =&gt; location.reload());</code></pre>
 </div>
 <p>The check means: I only try to live-reload locally, not when the page is served from Github pages.</p>
 <p>SSE has a big advantage: The browser tries to reconnect automatically if the network connection goes away.</p>
@@ -605,50 +587,49 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">#[derive(Clone)]</span>
-<span class="line-number"></span><span class="code-hl">struct Article {</span>
-<span class="line-number"></span><span class="code-hl">    git_stat: GitStat,</span>
-<span class="line-number"></span><span class="code-hl">    html_title: String,</span>
-<span class="line-number"></span><span class="code-hl">    html_path: PathBuf,</span>
-<span class="line-number"></span><span class="code-hl">    tags: Vec&lt;String&gt;,</span>
-<span class="line-number"></span><span class="code-hl">    html_output: Vec&lt;u8&gt;,</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">fn hash_article_inputs(html_header: &amp;[u8], html_footer: &amp;[u8], md_content: &amp;[u8]) -&gt; u64 {</span>
-<span class="line-number"></span><span class="code-hl">    let mut hasher = DefaultHasher::new();</span>
-<span class="line-number"></span><span class="code-hl">    html_header.hash(&amp;mut hasher);</span>
-<span class="line-number"></span><span class="code-hl">    html_footer.hash(&amp;mut hasher);</span>
-<span class="line-number"></span><span class="code-hl">    md_content.hash(&amp;mut hasher);</span>
-<span class="line-number"></span><span class="code-hl">    hasher.finish()</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">fn md_render_article(</span>
-<span class="line-number"></span><span class="code-hl">    git_stat: GitStat,</span>
-<span class="line-number"></span><span class="code-hl">    html_header: &amp;[u8],</span>
-<span class="line-number"></span><span class="code-hl">    html_footer: &amp;[u8],</span>
-<span class="line-number"></span><span class="code-hl">    cache: &amp;mut HashMap&lt;u64, Article&gt;,</span>
-<span class="line-number"></span><span class="code-hl">) -&gt; Article {</span>
-<span class="line-number"></span><span class="code-hl">    let md_content_bytes = fs::read(&amp;git_stat.path_from_git_root).unwrap();</span>
-<span class="line-number"></span><span class="code-hl">    let hash = Cache::hash(&amp;html_header, &amp;html_footer, &amp;md_content_bytes);</span>
-<span class="line-number"></span><span class="code-hl">    if let Some(article) = cache.get(&amp;hash) {</span>
-<span class="line-number"></span><span class="code-hl">        return article.clone();</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    // [...] Do the work, write the HTML to the byte array `sb`.</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    let article = Article {</span>
-<span class="line-number"></span><span class="code-hl">        git_stat,</span>
-<span class="line-number"></span><span class="code-hl">        html_title: html_root_title,</span>
-<span class="line-number"></span><span class="code-hl">        html_path,</span>
-<span class="line-number"></span><span class="code-hl">        tags: tags.iter().map(|t| t.to_string()).collect(),</span>
-<span class="line-number"></span><span class="code-hl">        html_output: sb,</span>
-<span class="line-number"></span><span class="code-hl">    };</span>
-<span class="line-number"></span><span class="code-hl">    cache.insert(hash, article.clone());</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    article</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">#[derive(Clone)]
+struct Article {
+    git_stat: GitStat,
+    html_title: String,
+    html_path: PathBuf,
+    tags: Vec&lt;String&gt;,
+    html_output: Vec&lt;u8&gt;,
+}
+
+fn hash_article_inputs(html_header: &amp;[u8], html_footer: &amp;[u8], md_content: &amp;[u8]) -&gt; u64 {
+    let mut hasher = DefaultHasher::new();
+    html_header.hash(&amp;mut hasher);
+    html_footer.hash(&amp;mut hasher);
+    md_content.hash(&amp;mut hasher);
+    hasher.finish()
+}
+
+fn md_render_article(
+    git_stat: GitStat,
+    html_header: &amp;[u8],
+    html_footer: &amp;[u8],
+    cache: &amp;mut HashMap&lt;u64, Article&gt;,
+) -&gt; Article {
+    let md_content_bytes = fs::read(&amp;git_stat.path_from_git_root).unwrap();
+    let hash = Cache::hash(&amp;html_header, &amp;html_footer, &amp;md_content_bytes);
+    if let Some(article) = cache.get(&amp;hash) {
+        return article.clone();
+    }
+
+    // [...] Do the work, write the HTML to the byte array `sb`.
+
+
+    let article = Article {
+        git_stat,
+        html_title: html_root_title,
+        html_path,
+        tags: tags.iter().map(|t| t.to_string()).collect(),
+        html_output: sb,
+    };
+    cache.insert(hash, article.clone());
+
+    article
+}</code></pre>
 </div>
 <p>Technically I could use the <a href="https://docs.rs/nohash-hasher/0.2.0/nohash_hasher/">nohash</a> crate to optimize a bit, since the key in the map is already a hash, no need to hash it a second time. But I don't bother for now.</p>
 <p>I never clear the cache, because my computer has so much memory. This has one advantage: if I undo a change when writing an article, and the work had already finished, I will hit the existing cache entry again. Crucially, all HTML files are written to disk every time, whether it was a cache hit or not. This is required to avoid the cache and the disk going out-of-sync.</p>
@@ -669,10 +650,9 @@ Do not edit it by hand.
     <span>Css</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">body {</span>
-<span class="line-number"></span><span class="code-hl">  color-scheme: light dark;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-css">body {
+  color-scheme: light dark;
+}</code></pre>
 </div>
 <p>or</p>
 <div class="code-block">
@@ -680,8 +660,7 @@ Do not edit it by hand.
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="line-number"></span><span class="code-hl">document.body.style['color-scheme'] = 'light dark';</span>
-</code></pre>
+<pre><code class="language-javascript">document.body.style['color-scheme'] = 'light dark';</code></pre>
 </div>
 <p>And used like this:</p>
 <div class="code-block">
@@ -689,11 +668,10 @@ Do not edit it by hand.
     <span>Css</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-css"><span class="line-number"></span><span class="code-hl">div {</span>
-<span class="line-number"></span><span class="code-hl">  background: light-dark(#fbf1c7, #282828);</span>
-<span class="line-number"></span><span class="code-hl">  color: light-dark(#282828, #fbf1c7);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-css">div {
+  background: light-dark(#fbf1c7, #282828);
+  color: light-dark(#282828, #fbf1c7);
+}</code></pre>
 </div>
 <p>The first argument is the color in light mode, and the second argument the color in dark mode.</p>
 <p>The browser detects the current mode if the OS supports that concept and sets the value for the page automatically. Then, it picks the right CSS color that was provided with <code>light-dark()</code>.</p>
@@ -703,12 +681,11 @@ Do not edit it by hand.
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="line-number"></span><span class="code-hl">console.log(document.body.style.colorScheme);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">document.body.style.colorScheme = 'light';</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">document.body.style.colorScheme = 'dark';</span>
-</code></pre>
+<pre><code class="language-javascript">console.log(document.body.style.colorScheme);
+
+document.body.style.colorScheme = 'light';
+
+document.body.style.colorScheme = 'dark';</code></pre>
 </div>
 <p>Easy!</p>
 <h2 id="conclusion">

@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -100,11 +100,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ staticcheck  ./...</span>
-<span class="line-number"></span><span class="code-hl">-: module requires at least go1.23.6, but Staticcheck was built with go1.23.1 (compile)</span>
-<span class="line-number"></span><span class="code-hl">$ go version</span>
-<span class="line-number"></span><span class="code-hl">go version go1.23.6 linux/amd64</span>
-</code></pre>
+<pre><code class="language-shell">$ staticcheck  ./...
+-: module requires at least go1.23.6, but Staticcheck was built with go1.23.1 (compile)
+$ go version
+go version go1.23.6 linux/amd64</code></pre>
 </div>
 <p>Indeed the project was specifying <code>go 1.23.6</code> in <code>go.mod</code>.</p>
 <p>Even after removing the staticcheck binary and re-installing it I still had the same issue:</p>
@@ -113,15 +112,14 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ which staticcheck</span>
-<span class="line-number"></span><span class="code-hl">/home/pg/go/bin/staticcheck</span>
-<span class="line-number"></span><span class="code-hl">$ rm /home/pg/go/bin/staticcheck</span>
-<span class="line-number"></span><span class="code-hl">$ which staticcheck</span>
-<span class="line-number"></span><span class="code-hl">which: no staticcheck </span>
-<span class="line-number"></span><span class="code-hl">$ go install honnef.co/go/tools/cmd/staticcheck@v0.5.1</span>
-<span class="line-number"></span><span class="code-hl">$ staticcheck  ./...</span>
-<span class="line-number"></span><span class="code-hl">-: module requires at least go1.23.6, but Staticcheck was built with go1.23.1 (compile)</span>
-</code></pre>
+<pre><code class="language-shell">$ which staticcheck
+/home/pg/go/bin/staticcheck
+$ rm /home/pg/go/bin/staticcheck
+$ which staticcheck
+which: no staticcheck 
+$ go install honnef.co/go/tools/cmd/staticcheck@v0.5.1
+$ staticcheck  ./...
+-: module requires at least go1.23.6, but Staticcheck was built with go1.23.1 (compile)</code></pre>
 </div>
 <p>I even tried the <code>-a</code> flag for <code>go install</code> to force a clean build (since <code>go install</code> fetches the sources and builds them) to no avail.</p>
 <p><strong>Solution:</strong> following <a href="https://go.dev/doc/manage-install">https://go.dev/doc/manage-install</a>, I installed the specific version of Go I needed and used that to install the tool:</p>
@@ -130,11 +128,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go install golang.org/dl/go1.23.6@latest</span>
-<span class="line-number"></span><span class="code-hl">$ go1.23.6 download</span>
-<span class="line-number"></span><span class="code-hl">$ go1.23.6 install honnef.co/go/tools/cmd/staticcheck@v0.5.1</span>
-<span class="line-number"></span><span class="code-hl">$ staticcheck  -tags=integration_tests ./... # Works!</span>
-</code></pre>
+<pre><code class="language-shell">$ go install golang.org/dl/go1.23.6@latest
+$ go1.23.6 download
+$ go1.23.6 install honnef.co/go/tools/cmd/staticcheck@v0.5.1
+$ staticcheck  -tags=integration_tests ./... # Works!</code></pre>
 </div>
 <p>That was a TIL for me.</p>
 <p>Note that Go 1.24 supports the project listing tools directly in <code>go.mod</code> which would probably solve this issue directly.</p>

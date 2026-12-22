@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -143,15 +143,14 @@ And files can also be read at runtime of course.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">io:::start // Listen to I/O requests.</span>
-<span class="line-number"></span><span class="code-hl">/ execname == &quot;go&quot; || execname == &quot;migratest.test&quot; / // Filter by executable name.</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;p = args[2]-&gt;fi_pathname; // Get the file name.</span>
-<span class="line-number"></span><span class="code-hl">  if (rindex(this-&gt;p, &quot;.sql&quot;) == strlen(this-&gt;p) - 4) { // Only consider files with a `.sql` extension.</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;%s %s\n&quot;, execname, this-&gt;p);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">io:::start // Listen to I/O requests.
+/ execname == &quot;go&quot; || execname == &quot;migratest.test&quot; / // Filter by executable name.
+{
+  this-&gt;p = args[2]-&gt;fi_pathname; // Get the file name.
+  if (rindex(this-&gt;p, &quot;.sql&quot;) == strlen(this-&gt;p) - 4) { // Only consider files with a `.sql` extension.
+    printf(&quot;%s %s\n&quot;, execname, this-&gt;p);
+  }
+}</code></pre>
 </div>
 <p>We watch for executables named <code>go</code> (the Go compiler - build time) or <code>migratest.test</code> (the faulty test - run time) that open files ending with <code>.sql</code>, in which case we print the executable name and file name.</p>
 <p>The nice thing is that we can keep our D script running forever, if we feel like it, even on a busy system, and run the test suite many times, it will work just fine.</p>
@@ -163,23 +162,22 @@ And files can also be read at runtime of course.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl"># In one terminal.</span>
-<span class="line-number"></span><span class="code-hl">$ go test .</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"># In another terminal.</span>
-<span class="line-number"></span><span class="code-hl">$ sudo dtrace -s ~/scratch/io.d -q</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">go ??/sql/20250623113513000000_hydra_secret_pagination.down.sql</span>
-<span class="line-number"></span><span class="code-hl">go ??/sql/20250623113513000000_hydra_secret_pagination.up.sql</span>
-<span class="line-number"></span><span class="code-hl">go ??/sql/20250624111454000000_keto_secret_pagination.down.sql</span>
-<span class="line-number"></span><span class="code-hl">go ??/sql/20250624111454000000_keto_secret_pagination.up.sql</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">migratest.test ??/testdata/20231129123900_testdata.sql</span>
-<span class="line-number"></span><span class="code-hl">migratest.test ??/testdata/20240113512800_testdata.sql</span>
-<span class="line-number"></span><span class="code-hl">migratest.test ??/testdata/20240131100001_testdata.sql</span>
-</code></pre>
+<pre><code class="language-shell"># In one terminal.
+$ go test .
+
+# In another terminal.
+$ sudo dtrace -s ~/scratch/io.d -q
+
+go ??/sql/20250623113513000000_hydra_secret_pagination.down.sql
+go ??/sql/20250623113513000000_hydra_secret_pagination.up.sql
+go ??/sql/20250624111454000000_keto_secret_pagination.down.sql
+go ??/sql/20250624111454000000_keto_secret_pagination.up.sql
+
+[...]
+
+migratest.test ??/testdata/20231129123900_testdata.sql
+migratest.test ??/testdata/20240113512800_testdata.sql
+migratest.test ??/testdata/20240131100001_testdata.sql</code></pre>
 </div>
 <p>Looking at the first few lines of output: The executable name is <code>go</code> (the first field) so these particular SQL files are read at build time and baked into the test executable.</p>
 <p>Then, looking at the last few lines of output: The executable name is this time <code>migratest.test</code> so those other SQL files are read at run time.</p>

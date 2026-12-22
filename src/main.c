@@ -1753,14 +1753,15 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       const Bytes value = md_block_value(node);
       Bytes rest = value;
       Bytes line = {0};
+      // Lines are wrapped by main.js after highlighting, for their numbers.
       for (usize i = 0; i <= value.len; i++) {
         if (!bytes_next_line(&rest, &line)) {
           break;
         }
-        sb_append(sb, S("<span class=\"line-number\"></span><span "
-                        "class=\"code-hl\">"));
+        if (i > 0) {
+          sb_append_byte(sb, '\n');
+        }
         sb_append_html_escaped(sb, line, false);
-        sb_append(sb, S("</span>\n"));
       }
       sb_append(sb, S("</code></pre>\n</div>\n"));
       break;

@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -103,15 +103,14 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv</span>
-<span class="line-number"></span><span class="code-hl">name	version	authors	repository	license	license_file	description</span>
-<span class="line-number"></span><span class="code-hl">clap	2.33.0	Kevin K. &lt;kbknapp@gmail.com&gt;	https://github.com/clap-rs/clap	MIT		A simple to use, efficient, and full-featured Command Line Argument Parser</span>
-<span class="line-number"></span><span class="code-hl">heck	0.3.1	Without Boats &lt;woboats@gmail.com&gt;	https://github.com/withoutboats/heck	Apache-2.0 OR MIT		heck is a case conversion library.</span>
-<span class="line-number"></span><span class="code-hl">kotlin	0.1.0	Philippe Gaultier &lt;philigaultier@gmail.com&gt;				</span>
-<span class="line-number"></span><span class="code-hl">log	0.4.8	The Rust Project Developers	https://github.com/rust-lang/log	Apache-2.0 OR MIT		A lightweight logging facade for Rust</span>
-<span class="line-number"></span><span class="code-hl">pretty_env_logger	0.3.1	Sean McArthur &lt;sean@seanmonstar&gt;	https://github.com/seanmonstar/pretty-env-logger	Apache-2.0 OR MIT		a visually pretty env_logger</span>
-<span class="line-number"></span><span class="code-hl">termcolor	1.1.0	Andrew Gallant &lt;jamslam@gmail.com&gt;	https://github.com/BurntSushi/termcolor	MIT OR Unlicense		A simple cross platform library for writing colored text to a terminal.</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv
+name	version	authors	repository	license	license_file	description
+clap	2.33.0	Kevin K. &lt;kbknapp@gmail.com&gt;	https://github.com/clap-rs/clap	MIT		A simple to use, efficient, and full-featured Command Line Argument Parser
+heck	0.3.1	Without Boats &lt;woboats@gmail.com&gt;	https://github.com/withoutboats/heck	Apache-2.0 OR MIT		heck is a case conversion library.
+kotlin	0.1.0	Philippe Gaultier &lt;philigaultier@gmail.com&gt;				
+log	0.4.8	The Rust Project Developers	https://github.com/rust-lang/log	Apache-2.0 OR MIT		A lightweight logging facade for Rust
+pretty_env_logger	0.3.1	Sean McArthur &lt;sean@seanmonstar&gt;	https://github.com/seanmonstar/pretty-env-logger	Apache-2.0 OR MIT		a visually pretty env_logger
+termcolor	1.1.0	Andrew Gallant &lt;jamslam@gmail.com&gt;	https://github.com/BurntSushi/termcolor	MIT OR Unlicense		A simple cross platform library for writing colored text to a terminal.</code></pre>
 </div>
 <p>Not really readable. We need to transform this data into a <a href="https://github.github.com/gfm/#tables-extension-">markdown table</a>, something like that:</p>
 <div class="code-block">
@@ -119,11 +118,10 @@ Do not edit it by hand.
     <span>Markdown</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-markdown"><span class="line-number"></span><span class="code-hl">| First Header  | Second Header |</span>
-<span class="line-number"></span><span class="code-hl">| ------------- | ------------- |</span>
-<span class="line-number"></span><span class="code-hl">| Content Cell  | Content Cell  |</span>
-<span class="line-number"></span><span class="code-hl">| Content Cell  | Content Cell  |</span>
-</code></pre>
+<pre><code class="language-markdown">| First Header  | Second Header |
+| ------------- | ------------- |
+| Content Cell  | Content Cell  |
+| Content Cell  | Content Cell  |</code></pre>
 </div>
 <p>Technically, markdown tables are an extension to standard markdown (if there is such a thing), but they are very common and supported by all the major platforms e.g. Github, Azure, etc. So how do we do that?</p>
 <p>Once again, I turn to the trusty AWK. It's always been there for me. And it's present on every UNIX system out of the box.</p>
@@ -139,29 +137,28 @@ Do not edit it by hand.
     <span>Awk</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-awk"><span class="line-number"></span><span class="code-hl">#!/usr/bin/env -S awk -F '\t' -f</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;|&quot;);</span>
-<span class="line-number"></span><span class="code-hl">    for (i = 1; i &lt;= NF; i++) {</span>
-<span class="line-number"></span><span class="code-hl">        # Note: if a field contains the character `|`,</span>
-<span class="line-number"></span><span class="code-hl">        # it will mess up the table.</span>
-<span class="line-number"></span><span class="code-hl">        # In this case, we should replace this character</span>
-<span class="line-number"></span><span class="code-hl">        # by something else e.g. `,`:</span>
-<span class="line-number"></span><span class="code-hl">        gsub(/\|/, &quot;,&quot;, $i);</span>
-<span class="line-number"></span><span class="code-hl">        printf(&quot; %s |&quot;, $i);</span>
-<span class="line-number"></span><span class="code-hl">    } </span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;\n&quot;);</span>
-<span class="line-number"></span><span class="code-hl">} </span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">NR==1 { # Output the delimiting line</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;|&quot;);</span>
-<span class="line-number"></span><span class="code-hl">    for(i = 1; i &lt;= NF; i++) {</span>
-<span class="line-number"></span><span class="code-hl">        printf(&quot; --- | &quot;);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;\n&quot;);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-awk">#!/usr/bin/env -S awk -F '\t' -f
+
+{
+    printf(&quot;|&quot;);
+    for (i = 1; i &lt;= NF; i++) {
+        # Note: if a field contains the character `|`,
+        # it will mess up the table.
+        # In this case, we should replace this character
+        # by something else e.g. `,`:
+        gsub(/\|/, &quot;,&quot;, $i);
+        printf(&quot; %s |&quot;, $i);
+    } 
+    printf(&quot;\n&quot;);
+} 
+
+NR==1 { # Output the delimiting line
+    printf(&quot;|&quot;);
+    for(i = 1; i &lt;= NF; i++) {
+        printf(&quot; --- | &quot;);
+    }
+    printf(&quot;\n&quot;);
+}</code></pre>
 </div>
 <p>The first clause will execute for each line of the input.
 The for loop then iterates over each field and outputs the right thing.</p>
@@ -173,16 +170,15 @@ The for loop then iterates over each field and outputs the right thing.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk </span>
-<span class="line-number"></span><span class="code-hl">| name | version | authors | repository | license | license_file | description |</span>
-<span class="line-number"></span><span class="code-hl">| --- |  --- |  --- |  --- |  --- |  --- |  --- | </span>
-<span class="line-number"></span><span class="code-hl">| clap | 2.33.0 | Kevin K. &lt;kbknapp@gmail.com&gt; | https://github.com/clap-rs/clap | MIT |  | A simple to use, efficient, and full-featured Command Line Argument Parser |</span>
-<span class="line-number"></span><span class="code-hl">| heck | 0.3.1 | Without Boats &lt;woboats@gmail.com&gt; | https://github.com/withoutboats/heck | Apache-2.0 OR MIT |  | heck is a case conversion library. |</span>
-<span class="line-number"></span><span class="code-hl">| kotlin | 0.1.0 | Philippe Gaultier &lt;philigaultier@gmail.com&gt; |  |  |  |  |</span>
-<span class="line-number"></span><span class="code-hl">| log | 0.4.8 | The Rust Project Developers | https://github.com/rust-lang/log | Apache-2.0 OR MIT |  | A lightweight logging facade for Rust |</span>
-<span class="line-number"></span><span class="code-hl">| pretty_env_logger | 0.3.1 | Sean McArthur &lt;sean@seanmonstar&gt; | https://github.com/seanmonstar/pretty-env-logger | Apache-2.0 OR MIT |  | a visually pretty env_logger |</span>
-<span class="line-number"></span><span class="code-hl">| termcolor | 1.1.0 | Andrew Gallant &lt;jamslam@gmail.com&gt; | https://github.com/BurntSushi/termcolor | MIT OR Unlicense |  | A simple cross platform library for writing colored text to a terminal. |</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk 
+| name | version | authors | repository | license | license_file | description |
+| --- |  --- |  --- |  --- |  --- |  --- |  --- | 
+| clap | 2.33.0 | Kevin K. &lt;kbknapp@gmail.com&gt; | https://github.com/clap-rs/clap | MIT |  | A simple to use, efficient, and full-featured Command Line Argument Parser |
+| heck | 0.3.1 | Without Boats &lt;woboats@gmail.com&gt; | https://github.com/withoutboats/heck | Apache-2.0 OR MIT |  | heck is a case conversion library. |
+| kotlin | 0.1.0 | Philippe Gaultier &lt;philigaultier@gmail.com&gt; |  |  |  |  |
+| log | 0.4.8 | The Rust Project Developers | https://github.com/rust-lang/log | Apache-2.0 OR MIT |  | A lightweight logging facade for Rust |
+| pretty_env_logger | 0.3.1 | Sean McArthur &lt;sean@seanmonstar&gt; | https://github.com/seanmonstar/pretty-env-logger | Apache-2.0 OR MIT |  | a visually pretty env_logger |
+| termcolor | 1.1.0 | Andrew Gallant &lt;jamslam@gmail.com&gt; | https://github.com/BurntSushi/termcolor | MIT OR Unlicense |  | A simple cross platform library for writing colored text to a terminal. |</code></pre>
 </div>
 <p>Ok, it's hard to really know if that's correct or not. Let's pipe it into <a href="https://github.com/github/cmark-gfm">cmark-gfm</a> to render this markdown table as HTML:</p>
 <div class="code-block">
@@ -190,8 +186,7 @@ The for loop then iterates over each field and outputs the right thing.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk | cmark-gfm -e table</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk | cmark-gfm -e table</code></pre>
 </div>
 <p>And voila:</p>
 <table>

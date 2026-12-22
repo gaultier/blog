@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -135,16 +135,15 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE TABLE courier_messages (</span>
-<span class="line-number"></span><span class="code-hl">  id UUID NOT NULL,</span>
-<span class="line-number"></span><span class="code-hl">  created_at TIMESTAMP NOT NULL,</span>
-<span class="line-number"></span><span class="code-hl">  nid UUID NULL,</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  -- [...]</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  INDEX courier_messages_nid_recipient_created_at_id_idx (nid ASC, recipient ASC, created_at DESC)</span>
-<span class="line-number"></span><span class="code-hl">)</span>
-</code></pre>
+<pre><code class="language-sql">CREATE TABLE courier_messages (
+  id UUID NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  nid UUID NULL,
+
+  -- [...]
+
+  INDEX courier_messages_nid_recipient_created_at_id_idx (nid ASC, recipient ASC, created_at DESC)
+)</code></pre>
 </div>
 <p><code>nid</code> is the tenant id, because <a href="https://github.com/ory/kratos">Kratos</a> in its enterprise edition supports multi-tenancy, and each row stores the tenant id. Since it is a constant here, we can ignore it.</p>
 <p>And the query roughly does:</p>
@@ -153,14 +152,13 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">SELECT * </span>
-<span class="line-number"></span><span class="code-hl">FROM courier_messages</span>
-<span class="line-number"></span><span class="code-hl">WHERE nid = ? </span>
-<span class="line-number"></span><span class="code-hl">    AND (created_at &lt; ? OR created_at = ?)</span>
-<span class="line-number"></span><span class="code-hl">    AND id &gt; ?</span>
-<span class="line-number"></span><span class="code-hl">ORDER BY created_at DESC, id ASC</span>
-<span class="line-number"></span><span class="code-hl">LIMIT 100;</span>
-</code></pre>
+<pre><code class="language-sql">SELECT * 
+FROM courier_messages
+WHERE nid = ? 
+    AND (created_at &lt; ? OR created_at = ?)
+    AND id &gt; ?
+ORDER BY created_at DESC, id ASC
+LIMIT 100;</code></pre>
 </div>
 <p>This is basic pagination by <code>(created_at, id)</code>. The query gets generated from a pagination library so it looks a bit funky and perhaps slightly suboptimal but it works correctly.</p>
 <p>So why is it so goddamn slow?</p>
@@ -170,9 +168,8 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">table: courier_messages@courier_messages_nid_recipient_created_at_id_idx</span>
-<span class="line-number"></span><span class="code-hl">spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</span>
-</code></pre>
+<pre><code class="language-plaintext">table: courier_messages@courier_messages_nid_recipient_created_at_id_idx
+spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</code></pre>
 </div>
 <p>Let's unpack it, the index in use is <code>nid ASC, recipient ASC, created_at DESC)</code>, and a span is <code>/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'</code>, which means:</p>
 <ol>
@@ -196,22 +193,21 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">  └── • limit</span>
-<span class="line-number"></span><span class="code-hl">      │ count: 100</span>
-<span class="line-number"></span><span class="code-hl">      │</span>
-<span class="line-number"></span><span class="code-hl">      └── • filter</span>
-<span class="line-number"></span><span class="code-hl">          │ [...]</span>
-<span class="line-number"></span><span class="code-hl">          │ filter: (created_at &lt; '2026-06-16 09:02:42.094011') OR ((created_at = '2026-06-16 09:02:42.094011') AND (id &gt; '5956b380-9f51-4882-be87-277e05b60d23'))</span>
-<span class="line-number"></span><span class="code-hl">          │</span>
-<span class="line-number"></span><span class="code-hl">          └── • sort</span>
-<span class="line-number"></span><span class="code-hl">              │ [...]</span>
-<span class="line-number"></span><span class="code-hl">              │ order: -created_at,+id</span>
-<span class="line-number"></span><span class="code-hl">              │</span>
-<span class="line-number"></span><span class="code-hl">              └── • scan</span>
-<span class="line-number"></span><span class="code-hl">                    [...]</span>
-<span class="line-number"></span><span class="code-hl">                    table: courier_messages@courier_messages_nid_recipient_created_at_id_idx</span>
-<span class="line-number"></span><span class="code-hl">                    spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</span>
-</code></pre>
+<pre><code class="language-plaintext">  └── • limit
+      │ count: 100
+      │
+      └── • filter
+          │ [...]
+          │ filter: (created_at &lt; '2026-06-16 09:02:42.094011') OR ((created_at = '2026-06-16 09:02:42.094011') AND (id &gt; '5956b380-9f51-4882-be87-277e05b60d23'))
+          │
+          └── • sort
+              │ [...]
+              │ order: -created_at,+id
+              │
+              └── • scan
+                    [...]
+                    table: courier_messages@courier_messages_nid_recipient_created_at_id_idx
+                    spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-east4'/'000e377a-062c-45b1-961c-1b28d682df6a'] [/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a']</code></pre>
 </div>
 <p>So, completely suboptimal.</p>
 <h2 id="the-right-fix">
@@ -226,9 +222,8 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">CREATE INDEX courier_messages_nid_created_at_id_idx</span>
-<span class="line-number"></span><span class="code-hl">  ON courier_messages (nid ASC, created_at DESC, id ASC);</span>
-</code></pre>
+<pre><code class="language-sql">CREATE INDEX courier_messages_nid_created_at_id_idx
+  ON courier_messages (nid ASC, created_at DESC, id ASC);</code></pre>
 </div>
 <p>CockroachDB has a cool feature where you can add an index in production as <code>NOT VISIBLE</code>, which means no queries use it, and then when testing, you can force your query to see the index and use it. I did that, and I confirmed the same query used the new index. Since indexes are added in a background job (and we can even lower the load with <code>LOW PRIORITY</code>), we have the luxury to experiment in production safely.</p>
 <p>Since <code>Kratos</code> supports 4 databases (SQLite, PostgreSQL, MySQL, CockroachDB), and this fix works on all databases, every single user benefits from it!</p>

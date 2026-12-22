@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -162,12 +162,11 @@ Do not edit it by hand.
     <span>Kotlin</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-kotlin"><span class="line-number"></span><span class="code-hl"> tasks.withType&lt;Test&gt; {</span>
-<span class="line-number"></span><span class="code-hl">     useJUnitPlatform()</span>
-<span class="line-number"></span><span class="code-hl">     reports.html.isEnabled = false</span>
-<span class="line-number"></span><span class="code-hl">     reports.junitXml.isEnabled = false</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-</code></pre>
+<pre><code class="language-kotlin"> tasks.withType&lt;Test&gt; {
+     useJUnitPlatform()
+     reports.html.isEnabled = false
+     reports.junitXml.isEnabled = false
+ }</code></pre>
 </div>
 </li>
 <li>Check alternative repositories for a dependency instead of building it from source. It can happen that a certain dependency you need is not in the main repositories of the package manager of your system. You can however inspect other repositories before falling back to building it yourself. On Alpine, you can simply add the URL of the repository to <code>/etc/apk/repositories</code>. For example, in the main Alpine Docker image, the repository <code>https://&lt;mirror-server&gt;/alpine/edge/testing</code> is not enabled. More information <a href="https://wiki.alpinelinux.org/wiki/Enable_Community_Repository">here</a>. Other example: on OpenBSD or FreeBSD, you can opt-in to use the <code>current</code> branch to get the newest and latest changes, and along them the newest dependencies.</li>
@@ -179,9 +178,8 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">**/*</span>
-<span class="line-number"></span><span class="code-hl">!**/*.js</span>
-</code></pre>
+<pre><code class="language-plaintext">**/*
+!**/*.js</code></pre>
 </div>
 <p>This can have a huge impact on performance since Docker will copy all the files inside the Docker context directory inside the container (or virtual machine on macOS) and it can be a lot. You don't want to copy build artifacts, images, and so on each time which your image does not need.</p>
 </li>
@@ -200,8 +198,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ printf '/* eslint-disable */\n\n' | cat - foo.js &gt; foo_tmp &amp;&amp; mv foo_tmp foo.js</span>
-</code></pre>
+<pre><code class="language-shell">$ printf '/* eslint-disable */\n\n' | cat - foo.js &gt; foo_tmp &amp;&amp; mv foo_tmp foo.js</code></pre>
 </div>
 <p>which involves reading the whole file, copying it, and renaming it, we can do:</p>
 <div class="code-block">
@@ -209,8 +206,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ sed -i '1s#^#/* eslint-disable */ #' foo.js</span>
-</code></pre>
+<pre><code class="language-shell">$ sed -i '1s#^#/* eslint-disable */ #' foo.js</code></pre>
 </div>
 <p>which is simpler.</p>
 </li>

@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -152,30 +152,29 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option strsize=16K</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::write:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_ptr = arg1;</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_fd = arg0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:return</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; self-&gt;read_ptr != 0 &amp;&amp; arg0 &gt; 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d len=%d data=%s\n&quot;, self-&gt;read_fd, arg0, stringof(copyin(self-&gt;read_ptr, arg0)));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_ptr = 0;</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_fd = 0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">#pragma D option strsize=16K
+
+syscall::write:entry
+/ pid == $target &amp;&amp; arg0 &gt; 0 /
+{
+  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));
+}
+
+syscall::read:entry
+/ pid == $target /
+{
+  self-&gt;read_ptr = arg1;
+  self-&gt;read_fd = arg0;
+}
+
+syscall::read:return
+/ pid == $target &amp;&amp; self-&gt;read_ptr != 0 &amp;&amp; arg0 &gt; 0 /
+{
+  printf(&quot;fd=%d len=%d data=%s\n&quot;, self-&gt;read_fd, arg0, stringof(copyin(self-&gt;read_ptr, arg0)));
+
+  self-&gt;read_ptr = 0;
+  self-&gt;read_fd = 0;
+}</code></pre>
 </div>
 <p>We run it like this: <code>sudo dtrace -s myscript.d -p &lt;pid&gt;</code> or <code>sudo dtrace -s myscript.d -c ./myprogram</code>.</p>
 <p><code>write(2)</code> is the easiest since it is enough to instrument the entry point of the system call. <code>read(2)</code> must be done in two steps, at the entry point we record what is the pointer to the source data, and in the return probe we know how much data was actually read and we can print it.</p>
@@ -191,12 +190,11 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">syscall::write:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == 123 || pid == 456 || execname == &quot;curl&quot; /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">syscall::write:entry
+/ pid == 123 || pid == 456 || execname == &quot;curl&quot; /
+{
+  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));
+}</code></pre>
 </div>
 <p>Then, no need to provide a PID in the DTrace invocation: <code>sudo dtrace -s myscript.d</code>.</p>
 <h3 id="trace-all-system-calls-for-networking">
@@ -209,34 +207,33 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">syscall::write:entry,</span>
-<span class="line-number"></span><span class="code-hl">syscall::sendto_nocancel:entry,</span>
-<span class="line-number"></span><span class="code-hl">syscall::sendto:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 2 &amp;&amp; arg0 &gt; 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:entry,</span>
-<span class="line-number"></span><span class="code-hl">syscall::recvfrom_nocancel:entry,</span>
-<span class="line-number"></span><span class="code-hl">syscall::recvfrom:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_ptr = arg1;</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_fd = arg0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:return,</span>
-<span class="line-number"></span><span class="code-hl">syscall::recvfrom_nocancel:return,</span>
-<span class="line-number"></span><span class="code-hl">syscall::recvfrom:return</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 0 &amp;&amp; self-&gt;read_ptr != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d len=%d data=%s\n&quot;, self-&gt;read_fd, arg0, stringof(copyin(self-&gt;read_ptr, arg0)));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_ptr = 0;</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;read_fd = 0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">syscall::write:entry,
+syscall::sendto_nocancel:entry,
+syscall::sendto:entry
+/ pid == $target &amp;&amp; arg0 &gt; 2 &amp;&amp; arg0 &gt; 0 /
+{
+  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));
+}
+
+syscall::read:entry,
+syscall::recvfrom_nocancel:entry,
+syscall::recvfrom:entry
+/ pid == $target /
+{
+  self-&gt;read_ptr = arg1;
+  self-&gt;read_fd = arg0;
+}
+
+syscall::read:return,
+syscall::recvfrom_nocancel:return,
+syscall::recvfrom:return
+/ pid == $target &amp;&amp; arg0 &gt; 0 &amp;&amp; self-&gt;read_ptr != 0 /
+{
+  printf(&quot;fd=%d len=%d data=%s\n&quot;, self-&gt;read_fd, arg0, stringof(copyin(self-&gt;read_ptr, arg0)));
+
+  self-&gt;read_ptr = 0;
+  self-&gt;read_fd = 0;
+}</code></pre>
 </div>
 <h2 id="level-2-only-observe-network-data">
   <a class="title" href="#level-2-only-observe-network-data">Level 2: Only observe network data</a>
@@ -249,32 +246,31 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">+ syscall::socket:return, syscall::listen:return</span>
-<span class="line-number"></span><span class="code-hl">+ / pid == $target &amp;&amp; arg0 != -1 /</span>
-<span class="line-number"></span><span class="code-hl">+ {</span>
-<span class="line-number"></span><span class="code-hl">+   socket_fds[arg0] = 1;</span>
-<span class="line-number"></span><span class="code-hl">+ }</span>
-<span class="line-number"></span><span class="code-hl">+ </span>
-<span class="line-number"></span><span class="code-hl">+ syscall::close:entry</span>
-<span class="line-number"></span><span class="code-hl">+ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /</span>
-<span class="line-number"></span><span class="code-hl">+ {</span>
-<span class="line-number"></span><span class="code-hl">+   socket_fds[arg0] = 0;</span>
-<span class="line-number"></span><span class="code-hl">+ }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::write:entry, syscall::sendto_nocancel:entry, syscall::sendto:entry </span>
-<span class="line-number"></span><span class="code-hl">- / pid == $target &amp;&amp; arg1 != 0 /</span>
-<span class="line-number"></span><span class="code-hl">+ / pid == $target &amp;&amp; arg1 != 0 &amp;&amp; socket_fds[arg0] != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{ </span>
-<span class="line-number"></span><span class="code-hl">  // [...]</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:entry, syscall::recvfrom_nocancel:entry, syscall::recvfrom:entry </span>
-<span class="line-number"></span><span class="code-hl">- / pid == $target /</span>
-<span class="line-number"></span><span class="code-hl">+ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{ </span>
-<span class="line-number"></span><span class="code-hl">  // [...]</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-diff">+ syscall::socket:return, syscall::listen:return
++ / pid == $target &amp;&amp; arg0 != -1 /
++ {
++   socket_fds[arg0] = 1;
++ }
++ 
++ syscall::close:entry
++ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /
++ {
++   socket_fds[arg0] = 0;
++ }
+
+syscall::write:entry, syscall::sendto_nocancel:entry, syscall::sendto:entry 
+- / pid == $target &amp;&amp; arg1 != 0 /
++ / pid == $target &amp;&amp; arg1 != 0 &amp;&amp; socket_fds[arg0] != 0 /
+{ 
+  // [...]
+}
+
+syscall::read:entry, syscall::recvfrom_nocancel:entry, syscall::recvfrom:entry 
+- / pid == $target /
++ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /
+{ 
+  // [...]
+}</code></pre>
 </div>
 <p>When a socket is closed, we need to remove it from our set, since this file descriptor could be used later for a file, etc.</p>
 <p>This trick is occasionally useful, but this script has one big requirement: it must start before a socket of interest is opened by the program, otherwise this socket will not be traced. For a web server, if we intend to only trace new connections, that's completely fine, but for a program with long-lived connections that we cannot restart, that approach will not work as is.</p>
@@ -290,13 +286,12 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">tcp:::send,</span>
-<span class="line-number"></span><span class="code-hl">tcp:::receive</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  tracemem(args[0]-&gt;pkt_addr-&gt;M_dat.MH_databuf, 288);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">tcp:::send,
+tcp:::receive
+/ pid == $target /
+{
+  tracemem(args[0]-&gt;pkt_addr-&gt;M_dat.MH_databuf, 288);
+}</code></pre>
 </div>
 <p>We see:</p>
 <div class="code-block">
@@ -304,30 +299,29 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">[...]</span>
-<span class="line-number"></span><span class="code-hl">  9 511191                           .:send </span>
-<span class="line-number"></span><span class="code-hl">             0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f  0123456789abcdef</span>
-<span class="line-number"></span><span class="code-hl">         0: 00 00 00 00 00 00 00 00 11 27 00 00 02 00 00 00  .........'......</span>
-<span class="line-number"></span><span class="code-hl">        10: 60 0c 05 00 00 14 06 ff 20 03 00 e8 77 32 44 00  `....... ...w2D.</span>
-<span class="line-number"></span><span class="code-hl">        20: b1 fa c3 e4 9c bd 36 62 2a 00 14 50 40 01 08 27  ......6b*..P@..'</span>
-<span class="line-number"></span><span class="code-hl">        30: 00 00 00 00 00 00 20 04 f4 68 00 50 41 29 e5 72  ...... ..h.PA).r</span>
-<span class="line-number"></span><span class="code-hl">        40: d9 5e 76 73 80 18 08 10 cc 3a 00 00 01 01 08 0a  .^vs.....:......</span>
-<span class="line-number"></span><span class="code-hl">        50: e8 0c ec 49 e5 ac 84 15 47 45 54 20 2f 20 48 54  ...I....GET / HT</span>
-<span class="line-number"></span><span class="code-hl">        60: 54 50 2f 31 2e 31 0d 0a 48 6f 73 74 3a 20 77 77  TP/1.1..Host: ww</span>
-<span class="line-number"></span><span class="code-hl">        70: 77 2e 67 6f 6f 67 6c 65 2e 63 6f 6d 0d 0a 55 73  w.google.com..Us</span>
-<span class="line-number"></span><span class="code-hl">        80: 65 72 2d 41 67 65 6e 74 3a 20 47 6f 2d 68 74 74  er-Agent: Go-htt</span>
-<span class="line-number"></span><span class="code-hl">        90: 70 2d 63 6c 69 65 6e 74 2f 31 2e 31 0d 0a 52 65  p-client/1.1..Re</span>
-<span class="line-number"></span><span class="code-hl">        a0: 66 65 72 65 72 3a 20 68 74 74 70 3a 2f 2f 67 6f  ferer: http://go</span>
-<span class="line-number"></span><span class="code-hl">        b0: 6f 67 6c 65 2e 63 6f 6d 0d 0a 41 63 63 65 70 74  ogle.com..Accept</span>
-<span class="line-number"></span><span class="code-hl">        c0: 2d 45 6e 63 6f 64 69 6e 67 3a 20 67 7a 69 70 0d  -Encoding: gzip.</span>
-<span class="line-number"></span><span class="code-hl">        d0: 0a 0d 0a 0a 0c 1a 07 03 8b 89 b2 8a 89 00 22 01  ..............&quot;.</span>
-<span class="line-number"></span><span class="code-hl">        e0: 04 1a 00 b0 01 00 00 65 00 00 00 00 00 00 00 00  .......e........</span>
-<span class="line-number"></span><span class="code-hl">        f0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................</span>
-<span class="line-number"></span><span class="code-hl">       100: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................</span>
-<span class="line-number"></span><span class="code-hl">       110: 00 00 00 00 00 00 00 00 00 9b 10 01 00 00 00 00  ................</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-</code></pre>
+<pre><code class="language-plaintext">[...]
+  9 511191                           .:send 
+             0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f  0123456789abcdef
+         0: 00 00 00 00 00 00 00 00 11 27 00 00 02 00 00 00  .........'......
+        10: 60 0c 05 00 00 14 06 ff 20 03 00 e8 77 32 44 00  `....... ...w2D.
+        20: b1 fa c3 e4 9c bd 36 62 2a 00 14 50 40 01 08 27  ......6b*..P@..'
+        30: 00 00 00 00 00 00 20 04 f4 68 00 50 41 29 e5 72  ...... ..h.PA).r
+        40: d9 5e 76 73 80 18 08 10 cc 3a 00 00 01 01 08 0a  .^vs.....:......
+        50: e8 0c ec 49 e5 ac 84 15 47 45 54 20 2f 20 48 54  ...I....GET / HT
+        60: 54 50 2f 31 2e 31 0d 0a 48 6f 73 74 3a 20 77 77  TP/1.1..Host: ww
+        70: 77 2e 67 6f 6f 67 6c 65 2e 63 6f 6d 0d 0a 55 73  w.google.com..Us
+        80: 65 72 2d 41 67 65 6e 74 3a 20 47 6f 2d 68 74 74  er-Agent: Go-htt
+        90: 70 2d 63 6c 69 65 6e 74 2f 31 2e 31 0d 0a 52 65  p-client/1.1..Re
+        a0: 66 65 72 65 72 3a 20 68 74 74 70 3a 2f 2f 67 6f  ferer: http://go
+        b0: 6f 67 6c 65 2e 63 6f 6d 0d 0a 41 63 63 65 70 74  ogle.com..Accept
+        c0: 2d 45 6e 63 6f 64 69 6e 67 3a 20 67 7a 69 70 0d  -Encoding: gzip.
+        d0: 0a 0d 0a 0a 0c 1a 07 03 8b 89 b2 8a 89 00 22 01  ..............&quot;.
+        e0: 04 1a 00 b0 01 00 00 65 00 00 00 00 00 00 00 00  .......e........
+        f0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+       100: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+       110: 00 00 00 00 00 00 00 00 00 9b 10 01 00 00 00 00  ................
+
+[...]</code></pre>
 </div>
 <p>The only advantage I can see is that we will only see network data (and not disk I/O, stdout logs, etc). Otherwise, the data is hard to read because the probe fires for each TCP frame and the hexdump contains the TCP header. On top, since this is a kernel probe, wean only see the kernel call stack, not the application call stack.</p>
 <p>So this approach is mentioned for completeness, but unless you are a kernel developer working on the TCP stack... This is not so useful.</p>
@@ -341,20 +335,19 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">import (</span>
-<span class="line-number"></span><span class="code-hl">	&quot;crypto/tls&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;net/http&quot;</span>
-<span class="line-number"></span><span class="code-hl">)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func main() {</span>
-<span class="line-number"></span><span class="code-hl">	// Force HTTP 1.</span>
-<span class="line-number"></span><span class="code-hl">	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	http.Get(&quot;https://google.com&quot;)</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-go">package main
+
+import (
+	&quot;crypto/tls&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	// Force HTTP 1.
+	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)}
+
+	http.Get(&quot;https://google.com&quot;)
+}</code></pre>
 </div>
 <p><em>I force HTTP 1 because most people are familiar with it, and the data is text, contrary to HTTP 2 or 3 which use binary. But this is just for readability, the DTrace script works either way. For binary data, <code>tracemem</code> should be used to print a hexdump.</em></p>
 <p>When using our previous approach, we only see gibberish, as expected:</p>
@@ -363,10 +356,9 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">9    176                      write:entry size=1502 fd=8: �</span>
-<span class="line-number"></span><span class="code-hl">10    175                      read:return size=1216 fd=8: ��O��b�%�e�ڡXw2d�q�$���NX�d�P�|�`HY-To�dpK	�x�8to�DO���_ibc��y��]�ވe��</span>
-<span class="line-number"></span><span class="code-hl">                                                 �c��ҿ��^�L#��Ue	</span>
-</code></pre>
+<pre><code class="language-plaintext">9    176                      write:entry size=1502 fd=8: �
+10    175                      read:return size=1216 fd=8: ��O��b�%�e�ڡXw2d�q�$���NX�d�P�|�`HY-To�dpK	�x�8to�DO���_ibc��y��]�ވe��
+                                                 �c��ҿ��^�L#��Ue	</code></pre>
 </div>
 <p>How can we see the data in clear? Well, we need to find where the data gets encrypted/decrypted in our program and observe the input/output, respectively.</p>
 <p>In a typical Go program, the functions of interest are <code>crypto/tls.(*halfConn).decrypt</code> and <code>crypto/tls.(*halfConn).encrypt</code>. Since they are private functions, there is a risk that the Go compiler would inline them which would make them invisible to DTrace. But since they have relatively long and complex bodies, this is unlikely.</p>
@@ -381,16 +373,15 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::crypto?tls.(?halfConn).decrypt:return</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg0)));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::crypto?tls.(?halfConn).encrypt:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;%s\n&quot;, stringof(copyin(arg4, arg3)));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">pid$target::crypto?tls.(?halfConn).decrypt:return
+{
+  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg0)));
+}
+
+pid$target::crypto?tls.(?halfConn).encrypt:entry
+{
+  printf(&quot;%s\n&quot;, stringof(copyin(arg4, arg3)));
+}</code></pre>
 </div>
 <p>We need to replace the <code>*</code> character by <code>?</code> since <code>*</code> is interpreted by DTrace as a wildcard (any character, any number of times) in the probe name. <code>?</code> is interpreted as: any character, once.</p>
 <p>And boom, we can now see the data in clear:</p>
@@ -399,27 +390,26 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 12 273146 crypto/tls.(*halfConn).encrypt:entry GET / HTTP/1.1</span>
-<span class="line-number"></span><span class="code-hl">Host: google.com</span>
-<span class="line-number"></span><span class="code-hl">User-Agent: Go-http-client/1.1</span>
-<span class="line-number"></span><span class="code-hl">Accept-Encoding: gzip</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  1 273145 crypto/tls.(*halfConn).decrypt:return HTTP/1.1 200 OK</span>
-<span class="line-number"></span><span class="code-hl">Date: Thu, 25 Sep 2025 15:39:00 GMT</span>
-<span class="line-number"></span><span class="code-hl">Expires: -1</span>
-<span class="line-number"></span><span class="code-hl">Cache-Control: private, max-age=0</span>
-<span class="line-number"></span><span class="code-hl">Content-Type: text/html; charset=ISO-8859-1</span>
-<span class="line-number"></span><span class="code-hl">Content-Security-Policy-Report-Only: object-src 'none';base-uri 'self';script-src 'nonce-NNo3yQEGH1Cydlkm4FuhSg' 'strict-dynamic' 'report-sample' 'unsafe-eval' 'unsafe-inline' https: http:;report-uri https://csp.withgoogle.com/csp/gws/other-hp</span>
-<span class="line-number"></span><span class="code-hl">Accept-CH: Sec-CH-Prefers-Color-Scheme</span>
-<span class="line-number"></span><span class="code-hl">P3P: CP=&quot;This is not a P3P policy! See g.co/p3phelp for more info.&quot;</span>
-<span class="line-number"></span><span class="code-hl">Content-Encoding: gzip</span>
-<span class="line-number"></span><span class="code-hl">Server: gws</span>
-<span class="line-number"></span><span class="code-hl">X-XSS-Protection: 0</span>
-<span class="line-number"></span><span class="code-hl">X-Frame-Options: SAMEORIGIN</span>
-<span class="line-number"></span><span class="code-hl">Set-Cookie: AEC=AaJma5t2IauygzCrcZIEVudn3SEoGHoVuevRl4vUfxpCR5b6Hnusm3RgLIU; expires=Tue, 24-Mar-2026 15:39:00 GMT; path=/; domain=.google.com; Secure; HttpOnly; SameSite=lax</span>
-<span class="line-number"></span><span class="code-hl">Set-Cookie: __Se</span>
-</code></pre>
+<pre><code class="language-plaintext"> 12 273146 crypto/tls.(*halfConn).encrypt:entry GET / HTTP/1.1
+Host: google.com
+User-Agent: Go-http-client/1.1
+Accept-Encoding: gzip
+
+
+  1 273145 crypto/tls.(*halfConn).decrypt:return HTTP/1.1 200 OK
+Date: Thu, 25 Sep 2025 15:39:00 GMT
+Expires: -1
+Cache-Control: private, max-age=0
+Content-Type: text/html; charset=ISO-8859-1
+Content-Security-Policy-Report-Only: object-src 'none';base-uri 'self';script-src 'nonce-NNo3yQEGH1Cydlkm4FuhSg' 'strict-dynamic' 'report-sample' 'unsafe-eval' 'unsafe-inline' https: http:;report-uri https://csp.withgoogle.com/csp/gws/other-hp
+Accept-CH: Sec-CH-Prefers-Color-Scheme
+P3P: CP=&quot;This is not a P3P policy! See g.co/p3phelp for more info.&quot;
+Content-Encoding: gzip
+Server: gws
+X-XSS-Protection: 0
+X-Frame-Options: SAMEORIGIN
+Set-Cookie: AEC=AaJma5t2IauygzCrcZIEVudn3SEoGHoVuevRl4vUfxpCR5b6Hnusm3RgLIU; expires=Tue, 24-Mar-2026 15:39:00 GMT; path=/; domain=.google.com; Secure; HttpOnly; SameSite=lax
+Set-Cookie: __Se</code></pre>
 </div>
 <h2 id="level-4-see-compressed-data-in-clear">
   <a class="title" href="#level-4-see-compressed-data-in-clear">Level 4: See compressed data in clear</a>
@@ -432,29 +422,28 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">import (</span>
-<span class="line-number"></span><span class="code-hl">	&quot;compress/gzip&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;crypto/rand&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;crypto/tls&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;net/http&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;strings&quot;</span>
-<span class="line-number"></span><span class="code-hl">)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func main() {</span>
-<span class="line-number"></span><span class="code-hl">	// Force HTTP 1.</span>
-<span class="line-number"></span><span class="code-hl">	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	w := strings.Builder{}</span>
-<span class="line-number"></span><span class="code-hl">	gzipWriter := gzip.NewWriter(&amp;w)</span>
-<span class="line-number"></span><span class="code-hl">	msg := &quot;hello &quot; + rand.Text()</span>
-<span class="line-number"></span><span class="code-hl">	gzipWriter.Write([]byte(msg))</span>
-<span class="line-number"></span><span class="code-hl">	gzipWriter.Close()</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	http.Post(&quot;http://google.com&quot;, &quot;application/octet-stream&quot;, strings.NewReader(w.String()))</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-go">package main
+
+import (
+	&quot;compress/gzip&quot;
+	&quot;crypto/rand&quot;
+	&quot;crypto/tls&quot;
+	&quot;net/http&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	// Force HTTP 1.
+	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)}
+
+	w := strings.Builder{}
+	gzipWriter := gzip.NewWriter(&amp;w)
+	msg := &quot;hello &quot; + rand.Text()
+	gzipWriter.Write([]byte(msg))
+	gzipWriter.Close()
+
+	http.Post(&quot;http://google.com&quot;, &quot;application/octet-stream&quot;, strings.NewReader(w.String()))
+}</code></pre>
 </div>
 <p>If we run our previous D script, we can see the HTTP headers just fine, but the body is gibberish (as expected):</p>
 <div class="code-block">
@@ -462,15 +451,14 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">  9    176                      write:entry action=write pid=46367 execname=go-get size=208 fd=6: POST / HTTP/1.1</span>
-<span class="line-number"></span><span class="code-hl">Host: google.com</span>
-<span class="line-number"></span><span class="code-hl">User-Agent: Go-http-client/1.1</span>
-<span class="line-number"></span><span class="code-hl">Content-Length: 56</span>
-<span class="line-number"></span><span class="code-hl">Content-Type: application/octet-stream</span>
-<span class="line-number"></span><span class="code-hl">Accept-Encoding: gzip</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">�</span>
-</code></pre>
+<pre><code class="language-plaintext">  9    176                      write:entry action=write pid=46367 execname=go-get size=208 fd=6: POST / HTTP/1.1
+Host: google.com
+User-Agent: Go-http-client/1.1
+Content-Length: 56
+Content-Type: application/octet-stream
+Accept-Encoding: gzip
+
+�</code></pre>
 </div>
 <p>We can trace the method <code>compress/gzip.(*Writer).Write</code> to print its input:</p>
 <div class="code-block">
@@ -478,11 +466,10 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::compress?gzip.(?Writer).Write:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">pid$target::compress?gzip.(?Writer).Write:entry
+{
+  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));
+}</code></pre>
 </div>
 <p>And we see:</p>
 <div class="code-block">
@@ -490,8 +477,7 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 10 530790 compress/gzip.(*Writer).Write:entry hello ZYDEDSRZBY7D65DQHWWVSUOVJ5</span>
-</code></pre>
+<pre><code class="language-plaintext"> 10 530790 compress/gzip.(*Writer).Write:entry hello ZYDEDSRZBY7D65DQHWWVSUOVJ5</code></pre>
 </div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>

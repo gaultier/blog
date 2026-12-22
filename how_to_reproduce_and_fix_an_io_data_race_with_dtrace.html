@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -133,62 +133,61 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">package main</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">import (</span>
-<span class="line-number"></span><span class="code-hl">	&quot;fmt&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;math/rand/v2&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;net&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;os&quot;</span>
-<span class="line-number"></span><span class="code-hl">	&quot;time&quot;</span>
-<span class="line-number"></span><span class="code-hl">)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">const fileName = &quot;test.addr&quot;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func retryForever(fn func() error) {</span>
-<span class="line-number"></span><span class="code-hl">	for {</span>
-<span class="line-number"></span><span class="code-hl">		if err := fn(); err != nil {</span>
-<span class="line-number"></span><span class="code-hl">			time.Sleep(10 * time.Millisecond)</span>
-<span class="line-number"></span><span class="code-hl">		} else {</span>
-<span class="line-number"></span><span class="code-hl">			return</span>
-<span class="line-number"></span><span class="code-hl">		}</span>
-<span class="line-number"></span><span class="code-hl">	}</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func writeHostAndPortToFile() {</span>
-<span class="line-number"></span><span class="code-hl">	addr := fmt.Sprintf(&quot;localhost:%d&quot;, rand.Uint32N(1&lt;&lt;16))</span>
-<span class="line-number"></span><span class="code-hl">	_ = os.WriteFile(fileName, []byte(addr), 0600)</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func readHostAndPortFromFile() (string, string, error) {</span>
-<span class="line-number"></span><span class="code-hl">	retryForever(func() error {</span>
-<span class="line-number"></span><span class="code-hl">		_, err := os.Stat(fileName)</span>
-<span class="line-number"></span><span class="code-hl">		return err</span>
-<span class="line-number"></span><span class="code-hl">	})</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	content, err := os.ReadFile(fileName)</span>
-<span class="line-number"></span><span class="code-hl">	if err != nil {</span>
-<span class="line-number"></span><span class="code-hl">		return &quot;&quot;, &quot;&quot;, err</span>
-<span class="line-number"></span><span class="code-hl">	}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	host, addr, err := net.SplitHostPort(string(content))</span>
-<span class="line-number"></span><span class="code-hl">	return host, addr, err</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func main() {</span>
-<span class="line-number"></span><span class="code-hl">	os.Remove(fileName)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	go writeHostAndPortToFile()</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	host, addr, err := readHostAndPortFromFile()</span>
-<span class="line-number"></span><span class="code-hl">	if err != nil {</span>
-<span class="line-number"></span><span class="code-hl">		fmt.Fprintf(os.Stderr, &quot;error reading: %v\n&quot;, err)</span>
-<span class="line-number"></span><span class="code-hl">		os.Exit(1)</span>
-<span class="line-number"></span><span class="code-hl">	}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">	fmt.Printf(&quot;host=%s addr=%s\n&quot;, host, addr)</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;math/rand/v2&quot;
+	&quot;net&quot;
+	&quot;os&quot;
+	&quot;time&quot;
+)
+
+const fileName = &quot;test.addr&quot;
+
+func retryForever(fn func() error) {
+	for {
+		if err := fn(); err != nil {
+			time.Sleep(10 * time.Millisecond)
+		} else {
+			return
+		}
+	}
+}
+
+func writeHostAndPortToFile() {
+	addr := fmt.Sprintf(&quot;localhost:%d&quot;, rand.Uint32N(1&lt;&lt;16))
+	_ = os.WriteFile(fileName, []byte(addr), 0600)
+}
+
+func readHostAndPortFromFile() (string, string, error) {
+	retryForever(func() error {
+		_, err := os.Stat(fileName)
+		return err
+	})
+
+	content, err := os.ReadFile(fileName)
+	if err != nil {
+		return &quot;&quot;, &quot;&quot;, err
+	}
+
+	host, addr, err := net.SplitHostPort(string(content))
+	return host, addr, err
+}
+
+func main() {
+	os.Remove(fileName)
+
+	go writeHostAndPortToFile()
+
+	host, addr, err := readHostAndPortFromFile()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, &quot;error reading: %v\n&quot;, err)
+		os.Exit(1)
+	}
+
+	fmt.Printf(&quot;host=%s addr=%s\n&quot;, host, addr)
+}</code></pre>
 </div>
 <p>The code tries to (spoiler alert: not quite correctly) spin in a loop to wait for the file to appear, and then reads from it.</p>
 <p>When we run this, sometimes it works fine, and sometimes it fails. A clear data race on a shared resource!</p>
@@ -197,13 +196,12 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go run io_race.go</span>
-<span class="line-number"></span><span class="code-hl">host=localhost addr=28773</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">$ go run io_race.go</span>
-<span class="line-number"></span><span class="code-hl">error reading: missing port in address</span>
-<span class="line-number"></span><span class="code-hl">exit status 1</span>
-</code></pre>
+<pre><code class="language-shell">$ go run io_race.go
+host=localhost addr=28773
+
+$ go run io_race.go
+error reading: missing port in address
+exit status 1</code></pre>
 </div>
 <p>The astute  reader may have already detected a classic <a href="https://en.wikipedia.org/wiki/Time-of-check_to_time-of-use">TOCTOU</a> issue.</p>
 <h2 id="observe-reads-and-writes">
@@ -216,64 +214,63 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::os.ReadFile:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;name = stringof(copyin(arg0, arg1));</span>
-<span class="line-number"></span><span class="code-hl">  ustack();</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;name=%s\n&quot;, this-&gt;name);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::os.ReadFile:return</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::os.WriteFile:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;name = stringof(copyin(arg0, arg1));</span>
-<span class="line-number"></span><span class="code-hl">  ustack();</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;name=%s\n&quot;, this-&gt;name);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::os.WriteFile:return</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::os.Stat:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::os.Stat:return</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;err=%d\n&quot;, arg2);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::write:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 2 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;trace = 1;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::write:return</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; self-&gt;trace != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;write return: res=%d\n&quot;, arg0);</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;trace = 0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:entry</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; arg0 &gt; 2 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;fd=%d\n&quot;, arg0);</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;trace = 1;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">syscall::read:return</span>
-<span class="line-number"></span><span class="code-hl">/ pid == $target &amp;&amp; self-&gt;trace != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;read return: res=%d\n&quot;, arg0);</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;trace = 0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">pid$target::os.ReadFile:entry
+{
+  this-&gt;name = stringof(copyin(arg0, arg1));
+  ustack();
+  printf(&quot;name=%s\n&quot;, this-&gt;name);
+}
+
+pid$target::os.ReadFile:return
+{
+}
+
+pid$target::os.WriteFile:entry
+{
+  this-&gt;name = stringof(copyin(arg0, arg1));
+  ustack();
+  printf(&quot;name=%s\n&quot;, this-&gt;name);
+}
+
+pid$target::os.WriteFile:return
+{
+}
+
+pid$target::os.Stat:entry
+{
+}
+
+pid$target::os.Stat:return
+{
+  printf(&quot;err=%d\n&quot;, arg2);
+}
+
+syscall::write:entry
+/ pid == $target &amp;&amp; arg0 &gt; 2 /
+{
+  self-&gt;trace = 1;
+}
+
+syscall::write:return
+/ pid == $target &amp;&amp; self-&gt;trace != 0 /
+{
+  printf(&quot;write return: res=%d\n&quot;, arg0);
+  self-&gt;trace = 0;
+}
+
+syscall::read:entry
+/ pid == $target &amp;&amp; arg0 &gt; 2 /
+{
+  printf(&quot;fd=%d\n&quot;, arg0);
+  self-&gt;trace = 1;
+}
+
+syscall::read:return
+/ pid == $target &amp;&amp; self-&gt;trace != 0 /
+{
+  printf(&quot;read return: res=%d\n&quot;, arg0);
+  self-&gt;trace = 0;
+}</code></pre>
 </div>
 <p>Let's observe the happy case:</p>
 <div class="code-block">
@@ -281,43 +278,42 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
-<span class="line-number"></span><span class="code-hl">host=localhost addr=45564</span>
-<span class="line-number"></span><span class="code-hl">CPU     ID                    FUNCTION:NAME</span>
-<span class="line-number"></span><span class="code-hl">  5  65087                    os.Stat:entry </span>
-<span class="line-number"></span><span class="code-hl">  5  65162                   os.Stat:return err=0</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7  65081               os.WriteFile:entry </span>
-<span class="line-number"></span><span class="code-hl">              io_race`os.WriteFile</span>
-<span class="line-number"></span><span class="code-hl">              io_race`main.writeHostAndPortToFile+0x88</span>
-<span class="line-number"></span><span class="code-hl">              io_race`runtime.goexit.abi0+0x4</span>
-<span class="line-number"></span><span class="code-hl">name=test.addr</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7    177                     write:return write return: res=15</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7  65130              os.WriteFile:return </span>
-<span class="line-number"></span><span class="code-hl">  7  65087                    os.Stat:entry </span>
-<span class="line-number"></span><span class="code-hl">  7  65162                   os.Stat:return err=0</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7  62760                os.ReadFile:entry </span>
-<span class="line-number"></span><span class="code-hl">              io_race`os.ReadFile</span>
-<span class="line-number"></span><span class="code-hl">              io_race`main.readHostAndPortFromFile+0x34</span>
-<span class="line-number"></span><span class="code-hl">              io_race`main.main+0x3c</span>
-<span class="line-number"></span><span class="code-hl">              io_race`runtime.main+0x278</span>
-<span class="line-number"></span><span class="code-hl">              io_race`runtime.goexit.abi0+0x4</span>
-<span class="line-number"></span><span class="code-hl">name=test.addr</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7    174                       read:entry fd=4</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7    175                      read:return read return: res=15</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7    174                       read:entry fd=4</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7    175                      read:return read return: res=0</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  7  65044               os.ReadFile:return </span>
-<span class="line-number"></span><span class="code-hl">dtrace: pid 99037 has exited</span>
-</code></pre>
+<pre><code class="language-plaintext">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes
+host=localhost addr=45564
+CPU     ID                    FUNCTION:NAME
+  5  65087                    os.Stat:entry 
+  5  65162                   os.Stat:return err=0
+
+  7  65081               os.WriteFile:entry 
+              io_race`os.WriteFile
+              io_race`main.writeHostAndPortToFile+0x88
+              io_race`runtime.goexit.abi0+0x4
+name=test.addr
+
+  7    177                     write:return write return: res=15
+
+  7  65130              os.WriteFile:return 
+  7  65087                    os.Stat:entry 
+  7  65162                   os.Stat:return err=0
+
+  7  62760                os.ReadFile:entry 
+              io_race`os.ReadFile
+              io_race`main.readHostAndPortFromFile+0x34
+              io_race`main.main+0x3c
+              io_race`runtime.main+0x278
+              io_race`runtime.goexit.abi0+0x4
+name=test.addr
+
+  7    174                       read:entry fd=4
+
+  7    175                      read:return read return: res=15
+
+  7    174                       read:entry fd=4
+
+  7    175                      read:return read return: res=0
+
+  7  65044               os.ReadFile:return 
+dtrace: pid 99037 has exited</code></pre>
 </div>
 <p><em>The last read returning 0 is normal: this is how <code>os.ReadFile</code> detects the end of the file.</em></p>
 <p>We see that this case worked out well because the write fully finished before the read started.</p>
@@ -327,39 +323,38 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
-<span class="line-number"></span><span class="code-hl">error reading: missing port in address</span>
-<span class="line-number"></span><span class="code-hl">CPU     ID                    FUNCTION:NAME</span>
-<span class="line-number"></span><span class="code-hl">  7 532133                    os.Stat:entry </span>
-<span class="line-number"></span><span class="code-hl">  7 532134                   os.Stat:return err=0</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  6 532131               os.WriteFile:entry </span>
-<span class="line-number"></span><span class="code-hl">              io_race`os.WriteFile</span>
-<span class="line-number"></span><span class="code-hl">              io_race`main.writeHostAndPortToFile+0x88</span>
-<span class="line-number"></span><span class="code-hl">              io_race`runtime.goexit.abi0+0x4</span>
-<span class="line-number"></span><span class="code-hl">name=test.addr</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  8 532133                    os.Stat:entry </span>
-<span class="line-number"></span><span class="code-hl">  8 532134                   os.Stat:return err=0</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  8 532129                os.ReadFile:entry </span>
-<span class="line-number"></span><span class="code-hl">              io_race`os.ReadFile</span>
-<span class="line-number"></span><span class="code-hl">              io_race`main.readHostAndPortFromFile+0x34</span>
-<span class="line-number"></span><span class="code-hl">              io_race`main.main+0x3c</span>
-<span class="line-number"></span><span class="code-hl">              io_race`runtime.main+0x278</span>
-<span class="line-number"></span><span class="code-hl">              io_race`runtime.goexit.abi0+0x4</span>
-<span class="line-number"></span><span class="code-hl">name=test.addr</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  8    174                       read:entry fd=5</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  8    175                      read:return read return: res=0</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"> 10 532130               os.ReadFile:return </span>
-<span class="line-number"></span><span class="code-hl">  6    177                     write:return write return: res=15</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  6 532132              os.WriteFile:return </span>
-<span class="line-number"></span><span class="code-hl">dtrace: pid 432 has exited</span>
-</code></pre>
+<pre><code class="language-shell">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes
+error reading: missing port in address
+CPU     ID                    FUNCTION:NAME
+  7 532133                    os.Stat:entry 
+  7 532134                   os.Stat:return err=0
+
+  6 532131               os.WriteFile:entry 
+              io_race`os.WriteFile
+              io_race`main.writeHostAndPortToFile+0x88
+              io_race`runtime.goexit.abi0+0x4
+name=test.addr
+
+  8 532133                    os.Stat:entry 
+  8 532134                   os.Stat:return err=0
+
+  8 532129                os.ReadFile:entry 
+              io_race`os.ReadFile
+              io_race`main.readHostAndPortFromFile+0x34
+              io_race`main.main+0x3c
+              io_race`runtime.main+0x278
+              io_race`runtime.goexit.abi0+0x4
+name=test.addr
+
+  8    174                       read:entry fd=5
+
+  8    175                      read:return read return: res=0
+
+ 10 532130               os.ReadFile:return 
+  6    177                     write:return write return: res=15
+
+  6 532132              os.WriteFile:return 
+dtrace: pid 432 has exited</code></pre>
 </div>
 <p>Now, the bug triggered because the read operation finished before the write operation could. Thus, the read sees no data (<code>res=0</code>).</p>
 <p>Note the order of operations for this bug to occur:</p>
@@ -395,13 +390,12 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">syscall::write:entry </span>
-<span class="line-number"></span><span class="code-hl">/pid==$target/</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">+ chill(500000000);</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;trace = 1;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-diff">syscall::write:entry 
+/pid==$target/
+{
++ chill(500000000);
+  self-&gt;trace = 1;
+}</code></pre>
 </div>
 <p>To limit adverse effects on the system, DTrace limits the <code>chill</code> value to 500 ms:</p>
 <blockquote>
@@ -421,35 +415,34 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">--- io_race.go	2025-10-01 18:01:47</span>
-<span class="line-number"></span><span class="code-hl">+++ io_race_fixed.go	2025-10-01 18:14:51</span>
-<span class="line-number"></span><span class="code-hl">@@ -25,18 +25,18 @@</span>
-<span class="line-number"></span><span class="code-hl"> 	_ = os.WriteFile(fileName, []byte(addr), 0600)</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">-func readHostAndPortFromFile() (string, string, error) {</span>
-<span class="line-number"></span><span class="code-hl">+func readHostAndPortFromFile() (host string, addr string, err error) {</span>
-<span class="line-number"></span><span class="code-hl"> 	retryForever(func() error {</span>
-<span class="line-number"></span><span class="code-hl">-		_, err := os.Stat(fileName)</span>
-<span class="line-number"></span><span class="code-hl">+		var content []byte</span>
-<span class="line-number"></span><span class="code-hl">+		content, err = os.ReadFile(fileName)</span>
-<span class="line-number"></span><span class="code-hl">+		if err != nil {</span>
-<span class="line-number"></span><span class="code-hl">+			return err</span>
-<span class="line-number"></span><span class="code-hl">+		}</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl">+		host, addr, err = net.SplitHostPort(string(content))</span>
-<span class="line-number"></span><span class="code-hl"> 		return err</span>
-<span class="line-number"></span><span class="code-hl"> 	})</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">-	content, err := os.ReadFile(fileName)</span>
-<span class="line-number"></span><span class="code-hl">-	if err != nil {</span>
-<span class="line-number"></span><span class="code-hl">-		return &quot;&quot;, &quot;&quot;, err</span>
-<span class="line-number"></span><span class="code-hl">-	}</span>
-<span class="line-number"></span><span class="code-hl">-</span>
-<span class="line-number"></span><span class="code-hl">-	host, addr, err := net.SplitHostPort(string(content))</span>
-<span class="line-number"></span><span class="code-hl"> 	return host, addr, err</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-</code></pre>
+<pre><code class="language-diff">--- io_race.go	2025-10-01 18:01:47
++++ io_race_fixed.go	2025-10-01 18:14:51
+@@ -25,18 +25,18 @@
+ 	_ = os.WriteFile(fileName, []byte(addr), 0600)
+ }
+ 
+-func readHostAndPortFromFile() (string, string, error) {
++func readHostAndPortFromFile() (host string, addr string, err error) {
+ 	retryForever(func() error {
+-		_, err := os.Stat(fileName)
++		var content []byte
++		content, err = os.ReadFile(fileName)
++		if err != nil {
++			return err
++		}
++
++		host, addr, err = net.SplitHostPort(string(content))
+ 		return err
+ 	})
+ 
+-	content, err := os.ReadFile(fileName)
+-	if err != nil {
+-		return &quot;&quot;, &quot;&quot;, err
+-	}
+-
+-	host, addr, err := net.SplitHostPort(string(content))
+ 	return host, addr, err
+ }</code></pre>
 </div>
 <p>With the patch applied, we see in the DTrace output, even with the write delay, that the bug is fixed. We sometimes do multiple reads until one succeeds with the right data.</p>
 <p>There are other possible ways to fix this problem such as using a lockfile, etc, but this is the simplest.</p>

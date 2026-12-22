@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -132,11 +132,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ odin build src -target=linux_arm64</span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-<span class="line-number"></span><span class="code-hl">/usr/bin/ld: /home/pg/my-code/odin-music-chords-placements/src.o: error adding symbols: file in wrong format</span>
-<span class="line-number"></span><span class="code-hl">clang: error: linker command failed with exit code 1 (use -v to see invocation)</span>
-</code></pre>
+<pre><code class="language-shell">$ odin build src -target=linux_arm64
+[...]
+/usr/bin/ld: /home/pg/my-code/odin-music-chords-placements/src.o: error adding symbols: file in wrong format
+clang: error: linker command failed with exit code 1 (use -v to see invocation)</code></pre>
 </div>
 <p>Oh no...The key part is: <code>file in wrong format</code>.</p>
 <p>That's because behind the scenes, the Odin compiler builds our code into an ARM64 object file, which is great. But then it tries to link this object file with libc, which on this computer is a x86_64 library, and that won't work.</p>
@@ -146,9 +145,8 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ odin build src -target=linux_arm64 -print-linker-flags</span>
-<span class="line-number"></span><span class="code-hl">clang -Wno-unused-command-line-argument [...]  -lm -lc   -L/       -no-pie</span>
-</code></pre>
+<pre><code class="language-shell">$ odin build src -target=linux_arm64 -print-linker-flags
+clang -Wno-unused-command-line-argument [...]  -lm -lc   -L/       -no-pie</code></pre>
 </div>
 <p>And we see it links libc with <code>-lc</code>, meaning it links our program with the local libc it finds on my machine which is a different architecture than our target.</p>
 <h2 id="confrontation">
@@ -166,17 +164,16 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ git clone --recurse --depth 1 https://git.musl-libc.org/git/musl</span>
-<span class="line-number"></span><span class="code-hl">$ cd musl</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"># With Clang:</span>
-<span class="line-number"></span><span class="code-hl">$ CFLAGS='--target=aarch64-unknown-linux-musl' RANLIB=llvm-ranlib AR=llvm-ar CC=clang ./configure --target=aarch64 --disable-shared</span>
-<span class="line-number"></span><span class="code-hl"># Or with GCC:</span>
-<span class="line-number"></span><span class="code-hl">$ RANLIB=/usr/bin/aarch64-linux-gnu-gcc-ranlib AR=/usr/bin/aarch64-linux-gnu-gcc-ar CC=/usr/bin/aarch64-linux-gnu-gcc ./configure --target=aarch64 --disable-shared</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"># Either way (Clang/GCC), the build command itself is the same.</span>
-<span class="line-number"></span><span class="code-hl">$ make</span>
-</code></pre>
+<pre><code class="language-shell">$ git clone --recurse --depth 1 https://git.musl-libc.org/git/musl
+$ cd musl
+
+# With Clang:
+$ CFLAGS='--target=aarch64-unknown-linux-musl' RANLIB=llvm-ranlib AR=llvm-ar CC=clang ./configure --target=aarch64 --disable-shared
+# Or with GCC:
+$ RANLIB=/usr/bin/aarch64-linux-gnu-gcc-ranlib AR=/usr/bin/aarch64-linux-gnu-gcc-ar CC=/usr/bin/aarch64-linux-gnu-gcc ./configure --target=aarch64 --disable-shared
+
+# Either way (Clang/GCC), the build command itself is the same.
+$ make</code></pre>
 </div>
 <p>We now have the two artifacts we want: <code>crt1.o</code> and <code>libc.a</code>. We can confirm that they have been correctly built for our target:</p>
 <div class="code-block">
@@ -184,14 +181,13 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ file lib/crt1.o</span>
-<span class="line-number"></span><span class="code-hl">lib/crt1.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped</span>
-<span class="line-number"></span><span class="code-hl">$ readelf -h lib/libc.a | grep '^\s*Machine:'</span>
-<span class="line-number"></span><span class="code-hl">  Machine:                           AArch64</span>
-<span class="line-number"></span><span class="code-hl">  Machine:                           AArch64</span>
-<span class="line-number"></span><span class="code-hl">  Machine:                           AArch64</span>
-<span class="line-number"></span><span class="code-hl">  [...]</span>
-</code></pre>
+<pre><code class="language-shell">$ file lib/crt1.o
+lib/crt1.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
+$ readelf -h lib/libc.a | grep '^\s*Machine:'
+  Machine:                           AArch64
+  Machine:                           AArch64
+  Machine:                           AArch64
+  [...]</code></pre>
 </div>
 <h2 id="resolution">
   <a class="title" href="#resolution">Resolution</a>
@@ -203,13 +199,12 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ odin build src  -target=linux_arm64 -build-mode=object</span>
-<span class="line-number"></span><span class="code-hl">$ file src.o</span>
-<span class="line-number"></span><span class="code-hl">src.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped</span>
-<span class="line-number"></span><span class="code-hl">$ ld.lld main.o ~/not-my-code/musl/lib/libc.a ~/not-my-code/musl/lib/crt1.o</span>
-<span class="line-number"></span><span class="code-hl">$ file a.out</span>
-<span class="line-number"></span><span class="code-hl">a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, not stripped</span>
-</code></pre>
+<pre><code class="language-shell">$ odin build src  -target=linux_arm64 -build-mode=object
+$ file src.o
+src.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
+$ ld.lld main.o ~/not-my-code/musl/lib/libc.a ~/not-my-code/musl/lib/crt1.o
+$ file a.out
+a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, not stripped</code></pre>
 </div>
 <p>Alternatively, we can decide to stick with the Odin compiler through and through, and we pass it the (lengthy) required build options:</p>
 <div class="code-block">
@@ -217,8 +212,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ odin build src -target=linux_arm64 -extra-linker-flags:'-L ~/not-my-code/musl/lib/ -nostdlib -fuse-ld=lld --target=linux-aarch64 ~/not-my-code/musl/lib/crt1.o -static'</span>
-</code></pre>
+<pre><code class="language-shell">$ odin build src -target=linux_arm64 -extra-linker-flags:'-L ~/not-my-code/musl/lib/ -nostdlib -fuse-ld=lld --target=linux-aarch64 ~/not-my-code/musl/lib/crt1.o -static'</code></pre>
 </div>
 <p>We can even verify it works by running it inside an ARM64 Linux system using <code>qemu</code>:</p>
 <div class="code-block">
@@ -226,9 +220,8 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ qemu-aarch64-static a.out</span>
-<span class="line-number"></span><span class="code-hl"># It runs!</span>
-</code></pre>
+<pre><code class="language-shell">$ qemu-aarch64-static a.out
+# It runs!</code></pre>
 </div>
 <p>Cherry on the cake, the resulting program is small:</p>
 <div class="code-block">
@@ -236,10 +229,9 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ llvm-strip a.out</span>
-<span class="line-number"></span><span class="code-hl">$ du -h a.out </span>
-<span class="line-number"></span><span class="code-hl">288K	a.out</span>
-</code></pre>
+<pre><code class="language-shell">$ llvm-strip a.out
+$ du -h a.out 
+288K	a.out</code></pre>
 </div>
 <p>So it's a breeze to <code>scp</code> or <code>rsync</code> our small executable over to the Raspberry Pi Zero while hacking on it.</p>
 <p>Perhaps Odin will have built-in support for musl in the future like Zig does. In the meantime, this article shows it's absolutely possible to do that ourselves!</p>
@@ -254,15 +246,14 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ nm -u src.o</span>
-<span class="line-number"></span><span class="code-hl">                 U calloc</span>
-<span class="line-number"></span><span class="code-hl">                 U free</span>
-<span class="line-number"></span><span class="code-hl">                 U malloc</span>
-<span class="line-number"></span><span class="code-hl">                 U memcpy</span>
-<span class="line-number"></span><span class="code-hl">                 U memmove</span>
-<span class="line-number"></span><span class="code-hl">                 U memset</span>
-<span class="line-number"></span><span class="code-hl">                 U realloc</span>
-</code></pre>
+<pre><code class="language-shell">$ nm -u src.o
+                 U calloc
+                 U free
+                 U malloc
+                 U memcpy
+                 U memmove
+                 U memset
+                 U realloc</code></pre>
 </div>
 <p>Ok, so basically: heap allocation and some functions to copy/set memory.</p>
 <p>Heap allocation functions are not actually required if our program does not do heap allocations (Odin provides the option <code>-default-to-nil-allocator</code> for this case), or if we implement these ourselves, for example with a naive <code>mmap</code> implementation, or by setting in our program the default allocator to be an arena. Odin has first class support for custom allocators!</p>
@@ -276,14 +267,13 @@ Do not edit it by hand.
     <span>Odin</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-odin"><span class="line-number"></span><span class="code-hl">package main</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">import &quot;core:fmt&quot;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">main :: proc() {</span>
-<span class="line-number"></span><span class="code-hl">	fmt.println(&quot;Hello&quot;)</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-odin">package main
+
+import &quot;core:fmt&quot;
+
+main :: proc() {
+	fmt.println(&quot;Hello&quot;)
+}</code></pre>
 </div>
 <p>We can build it as outlined like this:</p>
 <div class="code-block">
@@ -291,10 +281,9 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ odin build hello.odin -file -target=linux_amd64 -default-to-nil-allocator -no-crt</span>
-<span class="line-number"></span><span class="code-hl">$ file hello</span>
-<span class="line-number"></span><span class="code-hl">hello: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=ef8dfc9dc297295808f80ec66e92763358a598d1, not stripped</span>
-</code></pre>
+<pre><code class="language-shell">$ odin build hello.odin -file -target=linux_amd64 -default-to-nil-allocator -no-crt
+$ file hello
+hello: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=ef8dfc9dc297295808f80ec66e92763358a598d1, not stripped</code></pre>
 </div>
 <p>And we can see the <code>malloc</code> symbol is not present since we opted out of it, and that Odin provided with these assembly files the correct implementation for <code>memset</code>:</p>
 <div class="code-block">
@@ -302,11 +291,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ nm hello | grep malloc</span>
-<span class="line-number"></span><span class="code-hl"># Nothing</span>
-<span class="line-number"></span><span class="code-hl">$ nm hello | grep memset</span>
-<span class="line-number"></span><span class="code-hl">00000000004042c0 T memset</span>
-</code></pre>
+<pre><code class="language-shell">$ nm hello | grep malloc
+# Nothing
+$ nm hello | grep memset
+00000000004042c0 T memset</code></pre>
 </div>
 <p>I'll soon write about what programs I made for the Raspberry Pi Zero, so check back soon!</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

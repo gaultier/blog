@@ -349,7 +349,9 @@ p:has(img):has(em) {
   text-align: center;
 }
 
-.line-number {
+.code-line::before {
+  counter-increment: line-count;
+  content: counter(line-count);
   width: 3rem;
   display: inline-block;
   text-align: right;
@@ -361,14 +363,9 @@ p:has(img):has(em) {
   color: var(--color-less-important);
 }
 
-.line-number::before {
-  counter-increment: line-count;
-  content: counter(line-count);
-}
-
 
 @media only screen and (max-width: 650px) {
-  .line-number { display: none; }
+  .code-line::before { display: none; }
   code { padding-left: 0.3rem !important; }
 }
 

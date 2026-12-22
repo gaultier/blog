@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -198,73 +198,72 @@ operations, which have special characteristics.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;assert.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;pthread.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;time.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define DATA_LEN (1 &lt;&lt; 20)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t *data;</span>
-<span class="line-number"></span><span class="code-hl">  size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">} ByteArray;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {</span>
-<span class="line-number"></span><span class="code-hl">  size_t current_cap = byte_array_get_cap(b);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (current_cap &gt;= cap) {</span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_push(ByteArray *b, uint8_t elem) {</span>
-<span class="line-number"></span><span class="code-hl">  const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">  byte_array_ensure_cap_at_least(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data[len] = elem;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_len(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray *b = any;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (size_t i = 0; i &lt; DATA_LEN; i++) {</span>
-<span class="line-number"></span><span class="code-hl">    byte_array_push(b, (uint8_t)i);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return NULL;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray byte_array = {0};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">    const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">    if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">      break;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#include &lt;assert.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+
+#define DATA_LEN (1 &lt;&lt; 20)
+
+typedef struct {
+  uint8_t *data;
+  size_t len, cap;
+} ByteArray;
+
+size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }
+
+size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }
+
+void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }
+
+void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }
+
+void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {
+  size_t current_cap = byte_array_get_cap(b);
+
+  if (current_cap &gt;= cap) {
+    return;
+  }
+
+  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);
+
+  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);
+}
+
+void byte_array_push(ByteArray *b, uint8_t elem) {
+  const size_t len = byte_array_get_len(b);
+  byte_array_ensure_cap_at_least(b, len + 1);
+  b-&gt;data[len] = elem;
+
+  byte_array_set_len(b, len + 1);
+}
+
+void *async_push(void *any) {
+  ByteArray *b = any;
+
+  for (size_t i = 0; i &lt; DATA_LEN; i++) {
+    byte_array_push(b, (uint8_t)i);
+  }
+
+  return NULL;
+}
+
+int main() {
+  ByteArray byte_array = {0};
+
+  pthread_t thread_push = {0};
+  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+
+  for (;;) {
+    const size_t len = byte_array_get_len(&amp;byte_array);
+    if (len == DATA_LEN) {
+      break;
+    }
+  }
+
+  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);
+}</code></pre>
 </div>
 <p>A few notes about this code:</p>
 <ul>
@@ -278,13 +277,12 @@ operations, which have special characteristics.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">  const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">  if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">    break;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">for (;;) {
+  const size_t len = byte_array_get_len(&amp;byte_array);
+  if (len == DATA_LEN) {
+    break;
+  }
+}</code></pre>
 </div>
 <p>became:</p>
 <div class="code-block">
@@ -292,9 +290,8 @@ operations, which have special characteristics.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">for(;;) {</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">for(;;) {
+}</code></pre>
 </div>
 </li>
 <li>The moment someone modifies the program, for example to print the last element of the array inside the loop on the main thread, we'll likely get a segfault, because <code>byte_array_push</code> modifies the fields of the <code>ByteArray</code> structure, which have to always be consistent with each other: <code>data</code>, <code>len</code>, and <code>cap</code>.  Since there is no synchronization primitive to ensure that, the other threads can see the structure in an inconsistent, half-updated state. That's the reason why we cannot simply make <code>len</code> an atomic. This issue of inconsistent state is even clearer if one thread does a lot of <code>byte_array_push()</code> and another <code>byte_array_pop()</code>: the program will very quickly explode because it tried to access a value out of bounds in the array, for example.</li>
@@ -310,9 +307,8 @@ operations, which have special characteristics.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ clang blog1.c -g -o blog1 -fsanitize=thread</span>
-<span class="line-number"></span><span class="code-hl">$ ./blog1</span>
-</code></pre>
+<pre><code class="language-shell">$ clang blog1.c -g -o blog1 -fsanitize=thread
+$ ./blog1</code></pre>
 </div>
 <p>And it appears to run just fine, no warning whatsoever (actually a warning complains that we never call <code>pthread_join</code> but that's ok).</p>
 <p>If you get lucky, you'll see one diagnostic:</p>
@@ -321,26 +317,25 @@ operations, which have special characteristics.</p>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">==================</span>
-<span class="line-number"></span><span class="code-hl">WARNING: ThreadSanitizer: data race (pid=2145)</span>
-<span class="line-number"></span><span class="code-hl">  Read of size 8 at 0x00016d946f08 by main thread:</span>
-<span class="line-number"></span><span class="code-hl">    #0 byte_array_get_len blog1.c:14 (blog1:arm64+0x100000610)</span>
-<span class="line-number"></span><span class="code-hl">    #1 main blog1.c:59 (blog1:arm64+0x1000009fc)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  Previous write of size 8 at 0x00016d946f08 by thread T1:</span>
-<span class="line-number"></span><span class="code-hl">    #0 byte_array_set_len blog1.c:18 (blog1:arm64+0x1000006dc)</span>
-<span class="line-number"></span><span class="code-hl">    #1 byte_array_push blog1.c:39 (blog1:arm64+0x100000904)</span>
-<span class="line-number"></span><span class="code-hl">    #2 async_push blog1.c:46 (blog1:arm64+0x100000970)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  Location is stack of main thread.</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  Thread T1 (tid=272869675, running) created by main thread at:</span>
-<span class="line-number"></span><span class="code-hl">    #0 pthread_create &lt;null&gt; (libclang_rt.tsan_osx_dynamic.dylib:arm64+0x31ac0)</span>
-<span class="line-number"></span><span class="code-hl">    #1 main blog1.c:56 (blog1:arm64+0x1000009f0)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">SUMMARY: ThreadSanitizer: data race blog1.c:14 in byte_array_get_len</span>
-<span class="line-number"></span><span class="code-hl">==================</span>
-</code></pre>
+<pre><code class="language-plaintext">==================
+WARNING: ThreadSanitizer: data race (pid=2145)
+  Read of size 8 at 0x00016d946f08 by main thread:
+    #0 byte_array_get_len blog1.c:14 (blog1:arm64+0x100000610)
+    #1 main blog1.c:59 (blog1:arm64+0x1000009fc)
+
+  Previous write of size 8 at 0x00016d946f08 by thread T1:
+    #0 byte_array_set_len blog1.c:18 (blog1:arm64+0x1000006dc)
+    #1 byte_array_push blog1.c:39 (blog1:arm64+0x100000904)
+    #2 async_push blog1.c:46 (blog1:arm64+0x100000970)
+
+  Location is stack of main thread.
+
+  Thread T1 (tid=272869675, running) created by main thread at:
+    #0 pthread_create &lt;null&gt; (libclang_rt.tsan_osx_dynamic.dylib:arm64+0x31ac0)
+    #1 main blog1.c:56 (blog1:arm64+0x1000009f0)
+
+SUMMARY: ThreadSanitizer: data race blog1.c:14 in byte_array_get_len
+==================</code></pre>
 </div>
 <p>But this was very rare in my testing.</p>
 <h2 id="the-dtrace-race-detector">
@@ -353,67 +348,66 @@ operations, which have special characteristics.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option dynvarsize=16m</span>
-<span class="line-number"></span><span class="code-hl">#pragma D option cleanrate=100hz</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef enum {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindRead = 1,</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindWrite = 2</span>
-<span class="line-number"></span><span class="code-hl">} AccessKind;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKind kind;</span>
-<span class="line-number"></span><span class="code-hl">  size_t tid;</span>
-<span class="line-number"></span><span class="code-hl">  int ts;</span>
-<span class="line-number"></span><span class="code-hl">} Access;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">Access accesses[uintptr_t /* data ptr */];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int func_access[string];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">BEGIN</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // Record which kind of access each function does.</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;byte_array_get_len&quot;] = AccessKindRead;</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;byte_array_set_len&quot;] = AccessKindWrite;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">// Watch `byte_array_get_len` and `byte_array_set_len`.</span>
-<span class="line-number"></span><span class="code-hl">pid$target::byte_array_?et_len:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // `arg0` is the pointer to the `ByteArray` structure,</span>
-<span class="line-number"></span><span class="code-hl">  // and `len` is at offset `8` in the `ByteArray` structure (on 64 bits systems).</span>
-<span class="line-number"></span><span class="code-hl">  // So this gets the value of `byte_array-&gt;len`.</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;mem_ptr = arg0 + 8;</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;theirs = accesses[self-&gt;mem_ptr];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Get the access kind based on the function: `byte_array_get_len` is a read and `byte_array_set_len` is a write.</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;my_access_kind = func_access[probefunc];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;now = timestamp;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'</span>
-<span class="line-number"></span><span class="code-hl">      this-&gt;theirs.tid != tid &amp;&amp; // 'and this is another thread as the current one...'</span>
-<span class="line-number"></span><span class="code-hl">      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /* 'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, tid, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, self-&gt;mem_ptr);</span>
-<span class="line-number"></span><span class="code-hl">    ustack();</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Update the map with the current access.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].kind = this-&gt;my_access_kind;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].tid = tid;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].ts = this-&gt;now;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::byte_array_?et_len:return</span>
-<span class="line-number"></span><span class="code-hl">/ self-&gt;mem_ptr != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // Clear the map since the access is done.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].kind = 0;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].tid = 0;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].ts = 0;</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;mem_ptr = 0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">#pragma D option dynvarsize=16m
+#pragma D option cleanrate=100hz
+
+typedef enum {
+  AccessKindRead = 1,
+  AccessKindWrite = 2
+} AccessKind;
+
+typedef struct {
+  AccessKind kind;
+  size_t tid;
+  int ts;
+} Access;
+
+Access accesses[uintptr_t /* data ptr */];
+
+int func_access[string];
+
+BEGIN
+{
+  // Record which kind of access each function does.
+  func_access[&quot;byte_array_get_len&quot;] = AccessKindRead;
+  func_access[&quot;byte_array_set_len&quot;] = AccessKindWrite;
+}
+
+// Watch `byte_array_get_len` and `byte_array_set_len`.
+pid$target::byte_array_?et_len:entry
+{
+  // `arg0` is the pointer to the `ByteArray` structure,
+  // and `len` is at offset `8` in the `ByteArray` structure (on 64 bits systems).
+  // So this gets the value of `byte_array-&gt;len`.
+  self-&gt;mem_ptr = arg0 + 8;
+  this-&gt;theirs = accesses[self-&gt;mem_ptr];
+
+  // Get the access kind based on the function: `byte_array_get_len` is a read and `byte_array_set_len` is a write.
+  this-&gt;my_access_kind = func_access[probefunc];
+  this-&gt;now = timestamp;
+
+  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'
+      this-&gt;theirs.tid != tid &amp;&amp; // 'and this is another thread as the current one...'
+      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /* 'and at least one access is a write...' */ {
+    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, tid, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, self-&gt;mem_ptr);
+    ustack();
+  }
+
+  // Update the map with the current access.
+  accesses[self-&gt;mem_ptr].kind = this-&gt;my_access_kind;
+  accesses[self-&gt;mem_ptr].tid = tid;
+  accesses[self-&gt;mem_ptr].ts = this-&gt;now;
+}
+
+pid$target::byte_array_?et_len:return
+/ self-&gt;mem_ptr != 0 /
+{
+  // Clear the map since the access is done.
+  accesses[self-&gt;mem_ptr].kind = 0;
+  accesses[self-&gt;mem_ptr].tid = 0;
+  accesses[self-&gt;mem_ptr].ts = 0;
+  self-&gt;mem_ptr = 0;
+}</code></pre>
 </div>
 <p>A few notes about this D script:</p>
 <ul>
@@ -428,25 +422,24 @@ operations, which have special characteristics.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ sudo dtrace -s ./blog.d -c ./blog1</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"> 11 242002         byte_array_get_len:entry possible data race: my_access_kind:1 my_tid=273369021 my_ts=1447848961324000 their_access_kind:2 their_tid=273369096 their_ts=-1694029743 mem_ptr=16bd5f118</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">              blog1`byte_array_get_len</span>
-<span class="line-number"></span><span class="code-hl">              blog1`main+0x44</span>
-<span class="line-number"></span><span class="code-hl">              dyld`start+0x1c10</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"> 12 242003         byte_array_set_len:entry possible data race: my_access_kind:2 my_tid=273369096 my_ts=1447848963598000 their_access_kind:1 their_tid=273369021 their_ts=-1691755409 mem_ptr=16bd5f118</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">              blog1`byte_array_set_len</span>
-<span class="line-number"></span><span class="code-hl">              blog1`byte_array_push+0x58</span>
-<span class="line-number"></span><span class="code-hl">              blog1`async_push+0x40</span>
-<span class="line-number"></span><span class="code-hl">              libsystem_pthread.dylib`_pthread_start+0x88</span>
-<span class="line-number"></span><span class="code-hl">              libsystem_pthread.dylib`thread_start+0x8</span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-</code></pre>
+<pre><code class="language-shell">$ sudo dtrace -s ./blog.d -c ./blog1
+
+[...]
+
+ 11 242002         byte_array_get_len:entry possible data race: my_access_kind:1 my_tid=273369021 my_ts=1447848961324000 their_access_kind:2 their_tid=273369096 their_ts=-1694029743 mem_ptr=16bd5f118
+
+              blog1`byte_array_get_len
+              blog1`main+0x44
+              dyld`start+0x1c10
+
+ 12 242003         byte_array_set_len:entry possible data race: my_access_kind:2 my_tid=273369096 my_ts=1447848963598000 their_access_kind:1 their_tid=273369021 their_ts=-1691755409 mem_ptr=16bd5f118
+
+              blog1`byte_array_set_len
+              blog1`byte_array_push+0x58
+              blog1`async_push+0x40
+              libsystem_pthread.dylib`_pthread_start+0x88
+              libsystem_pthread.dylib`thread_start+0x8
+[...]</code></pre>
 </div>
 <p>Indeed, the main thread has a data race when calling <code>byte_array_get_len</code> with the other thread which calls <code>byte_array_set_len</code>, as expected. We even see that it is a read-write data races, from the printed accesses.</p>
 <p>Now let's fix the program crudely with a mutex:</p>
@@ -455,49 +448,48 @@ operations, which have special characteristics.</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">--- blog1.c	2026-03-13 16:39:18</span>
-<span class="line-number"></span><span class="code-hl">+++ blog_mtx.c	2026-03-13 16:38:48</span>
-<span class="line-number"></span><span class="code-hl">@@ -9,6 +9,7 @@</span>
-<span class="line-number"></span><span class="code-hl"> typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">   uint8_t *data;</span>
-<span class="line-number"></span><span class="code-hl">   size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_mutex_t mtx;</span>
-<span class="line-number"></span><span class="code-hl"> } ByteArray;</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }</span>
-<span class="line-number"></span><span class="code-hl">@@ -32,11 +33,14 @@</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> void byte_array_push(ByteArray *b, uint8_t elem) {</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_mutex_lock(&amp;b-&gt;mtx);</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl">   const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">   byte_array_ensure_cap_at_least(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">   b-&gt;data[len] = elem;</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   byte_array_set_len(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_mutex_unlock(&amp;b-&gt;mtx);</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">@@ -50,13 +54,15 @@</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> int main() {</span>
-<span class="line-number"></span><span class="code-hl">-  ByteArray byte_array = {0};</span>
-<span class="line-number"></span><span class="code-hl">+  ByteArray byte_array = {.mtx = PTHREAD_MUTEX_INITIALIZER};</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">   pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">+    pthread_mutex_lock(&amp;byte_array.mtx);</span>
-<span class="line-number"></span><span class="code-hl">     const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">+    pthread_mutex_unlock(&amp;byte_array.mtx);</span>
-<span class="line-number"></span><span class="code-hl">     if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">       break;</span>
-<span class="line-number"></span><span class="code-hl">     }</span>
-</code></pre>
+<pre><code class="language-diff">--- blog1.c	2026-03-13 16:39:18
++++ blog_mtx.c	2026-03-13 16:38:48
+@@ -9,6 +9,7 @@
+ typedef struct {
+   uint8_t *data;
+   size_t len, cap;
++  pthread_mutex_t mtx;
+ } ByteArray;
+ 
+ size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }
+@@ -32,11 +33,14 @@
+ }
+ 
+ void byte_array_push(ByteArray *b, uint8_t elem) {
++  pthread_mutex_lock(&amp;b-&gt;mtx);
++
+   const size_t len = byte_array_get_len(b);
+   byte_array_ensure_cap_at_least(b, len + 1);
+   b-&gt;data[len] = elem;
+ 
+   byte_array_set_len(b, len + 1);
++  pthread_mutex_unlock(&amp;b-&gt;mtx);
+ }
+ 
+ void *async_push(void *any) {
+@@ -50,13 +54,15 @@
+ }
+ 
+ int main() {
+-  ByteArray byte_array = {0};
++  ByteArray byte_array = {.mtx = PTHREAD_MUTEX_INITIALIZER};
+ 
+   pthread_t thread_push = {0};
+   pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+ 
+   for (;;) {
++    pthread_mutex_lock(&amp;byte_array.mtx);
+     const size_t len = byte_array_get_len(&amp;byte_array);
++    pthread_mutex_unlock(&amp;byte_array.mtx);
+     if (len == DATA_LEN) {
+       break;
+     }</code></pre>
 </div>
 <p>And now our D script shows no warning of potential data races. Yay!</p>
 <p>There are many ways to fix this race, this one might not be the best since it will cause a lot of lock contention, so let's try another approach.</p>
@@ -512,50 +504,49 @@ operations, which have special characteristics.</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">--- blog1.c	2026-03-13 16:39:18</span>
-<span class="line-number"></span><span class="code-hl">+++ blog_rwlock.c	2026-03-13 16:38:58</span>
-<span class="line-number"></span><span class="code-hl">@@ -9,6 +9,7 @@</span>
-<span class="line-number"></span><span class="code-hl"> typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">   uint8_t *data;</span>
-<span class="line-number"></span><span class="code-hl">   size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_rwlock_t rw_lock;</span>
-<span class="line-number"></span><span class="code-hl"> } ByteArray;</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }</span>
-<span class="line-number"></span><span class="code-hl">@@ -32,11 +33,15 @@</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> void byte_array_push(ByteArray *b, uint8_t elem) {</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_rwlock_wrlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl">   const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">   byte_array_ensure_cap_at_least(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">   b-&gt;data[len] = elem;</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   byte_array_set_len(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_rwlock_unlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">@@ -50,13 +55,15 @@</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> int main() {</span>
-<span class="line-number"></span><span class="code-hl">-  ByteArray byte_array = {0};</span>
-<span class="line-number"></span><span class="code-hl">+  ByteArray byte_array = {.rw_lock = PTHREAD_RWLOCK_INITIALIZER};</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">   pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">+    pthread_rwlock_rdlock(&amp;byte_array.rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">     const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">+    pthread_rwlock_unlock(&amp;byte_array.rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">     if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">       break;</span>
-<span class="line-number"></span><span class="code-hl">     }</span>
-</code></pre>
+<pre><code class="language-diff">--- blog1.c	2026-03-13 16:39:18
++++ blog_rwlock.c	2026-03-13 16:38:58
+@@ -9,6 +9,7 @@
+ typedef struct {
+   uint8_t *data;
+   size_t len, cap;
++  pthread_rwlock_t rw_lock;
+ } ByteArray;
+ 
+ size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }
+@@ -32,11 +33,15 @@
+ }
+ 
+ void byte_array_push(ByteArray *b, uint8_t elem) {
++  pthread_rwlock_wrlock(&amp;b-&gt;rw_lock);
++
+   const size_t len = byte_array_get_len(b);
+   byte_array_ensure_cap_at_least(b, len + 1);
+   b-&gt;data[len] = elem;
+ 
+   byte_array_set_len(b, len + 1);
++
++  pthread_rwlock_unlock(&amp;b-&gt;rw_lock);
+ }
+ 
+ void *async_push(void *any) {
+@@ -50,13 +55,15 @@
+ }
+ 
+ int main() {
+-  ByteArray byte_array = {0};
++  ByteArray byte_array = {.rw_lock = PTHREAD_RWLOCK_INITIALIZER};
+ 
+   pthread_t thread_push = {0};
+   pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+ 
+   for (;;) {
++    pthread_rwlock_rdlock(&amp;byte_array.rw_lock);
+     const size_t len = byte_array_get_len(&amp;byte_array);
++    pthread_rwlock_unlock(&amp;byte_array.rw_lock);
+     if (len == DATA_LEN) {
+       break;
+     }</code></pre>
 </div>
 <p>The code is very similar in its structure to the mutex version, but this now allows for N concurrent readers or one concurrent writer. It means that we now can have multiple concurrent threads reading the same address in memory.</p>
 <p>To take full advantage of this, we spawn another thread that also reads the length in a loop:</p>
@@ -564,44 +555,43 @@ operations, which have special characteristics.</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">diff --git a/blog_rwlock b/blog_rwlock</span>
-<span class="line-number"></span><span class="code-hl">index 8e7a442..b5c8920 100755</span>
-<span class="line-number"></span><span class="code-hl">Binary files a/blog_rwlock and b/blog_rwlock differ</span>
-<span class="line-number"></span><span class="code-hl">diff --git a/blog_rwlock.c b/blog_rwlock.c</span>
-<span class="line-number"></span><span class="code-hl">index a402298..271acf5 100644</span>
-<span class="line-number"></span><span class="code-hl">--- a/blog_rwlock.c</span>
-<span class="line-number"></span><span class="code-hl">+++ b/blog_rwlock.c</span>
-<span class="line-number"></span><span class="code-hl">@@ -54,12 +54,29 @@ void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">   return NULL;</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">+void *async_read(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">+  ByteArray *b = any;</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl">+  for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">+    pthread_rwlock_rdlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">+    const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">+    pthread_rwlock_unlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">+    if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">+      break;</span>
-<span class="line-number"></span><span class="code-hl">+    }</span>
-<span class="line-number"></span><span class="code-hl">+  }</span>
-<span class="line-number"></span><span class="code-hl">+  return NULL;</span>
-<span class="line-number"></span><span class="code-hl">+}</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl"> int main() {</span>
-<span class="line-number"></span><span class="code-hl">   ByteArray byte_array = {.rw_lock = PTHREAD_RWLOCK_INITIALIZER};</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">   pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">   pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl">+  pthread_t thread_read = {0};</span>
-<span class="line-number"></span><span class="code-hl">+  pthread_create(&amp;thread_read, NULL, async_read, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">+</span>
-<span class="line-number"></span><span class="code-hl">   for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">     pthread_rwlock_rdlock(&amp;byte_array.rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">     const size_t len = byte_array_get_len(&amp;byte_array);</span>
-</code></pre>
+<pre><code class="language-diff">diff --git a/blog_rwlock b/blog_rwlock
+index 8e7a442..b5c8920 100755
+Binary files a/blog_rwlock and b/blog_rwlock differ
+diff --git a/blog_rwlock.c b/blog_rwlock.c
+index a402298..271acf5 100644
+--- a/blog_rwlock.c
++++ b/blog_rwlock.c
+@@ -54,12 +54,29 @@ void *async_push(void *any) {
+   return NULL;
+ }
+ 
++void *async_read(void *any) {
++  ByteArray *b = any;
++
++  for (;;) {
++    pthread_rwlock_rdlock(&amp;b-&gt;rw_lock);
++    const size_t len = byte_array_get_len(b);
++    pthread_rwlock_unlock(&amp;b-&gt;rw_lock);
++    if (len == DATA_LEN) {
++      break;
++    }
++  }
++  return NULL;
++}
++
+ int main() {
+   ByteArray byte_array = {.rw_lock = PTHREAD_RWLOCK_INITIALIZER};
+ 
+   pthread_t thread_push = {0};
+   pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+ 
++  pthread_t thread_read = {0};
++  pthread_create(&amp;thread_read, NULL, async_read, &amp;byte_array);
++
+   for (;;) {
+     pthread_rwlock_rdlock(&amp;byte_array.rw_lock);
+     const size_t len = byte_array_get_len(&amp;byte_array);</code></pre>
 </div>
 <p>Let's re-run our D script:</p>
 <div class="code-block">
@@ -609,8 +599,7 @@ operations, which have special characteristics.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ sudo dtrace -s ./blog.d -c ./blog_rwlock</span>
-</code></pre>
+<pre><code class="language-shell">$ sudo dtrace -s ./blog.d -c ./blog_rwlock</code></pre>
 </div>
 <p>And... no warnings, as expected. Terrific!</p>
 <p>This is the clause that does all the heavy lifting:</p>
@@ -619,13 +608,12 @@ operations, which have special characteristics.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">pid$target::byte_array_?et_len:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // ...</span>
-<span class="line-number"></span><span class="code-hl">  if (/* ... */ (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /* 'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">pid$target::byte_array_?et_len:entry
+{
+  // ...
+  if (/* ... */ (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /* 'and at least one access is a write...' */ {
+  }
+}</code></pre>
 </div>
 <p>And N concurrent readers are fine. In fact, if we comment out this condition, we see indeed that we have two concurrent readers and lots of false positives get printed:</p>
 <div class="code-block">
@@ -633,20 +621,19 @@ operations, which have special characteristics.</p>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"> 13   6893         byte_array_get_len:entry possible data race: my_access_kind:1 my_tid=274158070 my_ts=1449489633975000 their_access_kind:1 their_tid=274158134 their_ts=0 mem_ptr=16eed3030</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">              blog_rwlock`byte_array_get_len</span>
-<span class="line-number"></span><span class="code-hl">              blog_rwlock`main+0x9c</span>
-<span class="line-number"></span><span class="code-hl">              dyld`start+0x1c10</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl"> 11   6893         byte_array_get_len:entry possible data race: my_access_kind:1 my_tid=274158134 my_ts=1449489634196625 their_access_kind:1 their_tid=274158070 their_ts=-1698664731 mem_ptr=16eed3030</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">              blog_rwlock`byte_array_get_len</span>
-<span class="line-number"></span><span class="code-hl">              blog_rwlock`async_read+0x30</span>
-<span class="line-number"></span><span class="code-hl">              libsystem_pthread.dylib`_pthread_start+0x88</span>
-<span class="line-number"></span><span class="code-hl">              libsystem_pthread.dylib`thread_start+0x8</span>
-</code></pre>
+<pre><code class="language-plaintext">
+ 13   6893         byte_array_get_len:entry possible data race: my_access_kind:1 my_tid=274158070 my_ts=1449489633975000 their_access_kind:1 their_tid=274158134 their_ts=0 mem_ptr=16eed3030
+
+              blog_rwlock`byte_array_get_len
+              blog_rwlock`main+0x9c
+              dyld`start+0x1c10
+
+ 11   6893         byte_array_get_len:entry possible data race: my_access_kind:1 my_tid=274158134 my_ts=1449489634196625 their_access_kind:1 their_tid=274158070 their_ts=-1698664731 mem_ptr=16eed3030
+
+              blog_rwlock`byte_array_get_len
+              blog_rwlock`async_read+0x30
+              libsystem_pthread.dylib`_pthread_start+0x88
+              libsystem_pthread.dylib`thread_start+0x8</code></pre>
 </div>
 <h2 id="benchmarks">
   <a class="title" href="#benchmarks">Benchmarks</a>
@@ -726,102 +713,101 @@ operations, which have special characteristics.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option dynvarsize=16m</span>
-<span class="line-number"></span><span class="code-hl">#pragma D option cleanrate=100hz</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef enum {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindRead = 1,</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindWrite = 2</span>
-<span class="line-number"></span><span class="code-hl">} AccessKind;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKind kind;</span>
-<span class="line-number"></span><span class="code-hl">  size_t tid;</span>
-<span class="line-number"></span><span class="code-hl">  int ts;</span>
-<span class="line-number"></span><span class="code-hl">} Access;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  void *data;</span>
-<span class="line-number"></span><span class="code-hl">  size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">} GoSlice;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">Access accesses[uintptr_t /* data ptr */];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int func_access[string];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">uintptr_t gid_to_mem[int];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">BEGIN</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // Record which kind of access each function does.</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3&quot;] = AccessKindRead;</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1&quot;] = AccessKindWrite;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func1:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;my_access_kind = func_access[probefunc];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;now = timestamp;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 16, 8);</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;theirs = accesses[this-&gt;mem_ptr];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'</span>
-<span class="line-number"></span><span class="code-hl">      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'</span>
-<span class="line-number"></span><span class="code-hl">      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);</span>
-<span class="line-number"></span><span class="code-hl">    ustack();</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Update the map with the current access.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].ts = this-&gt;now;</span>
-<span class="line-number"></span><span class="code-hl">  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func3:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;my_access_kind = func_access[probefunc];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;now = timestamp;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 8, 8);</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;theirs = accesses[this-&gt;mem_ptr];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'</span>
-<span class="line-number"></span><span class="code-hl">      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'</span>
-<span class="line-number"></span><span class="code-hl">      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);</span>
-<span class="line-number"></span><span class="code-hl">    ustack();</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Update the map with the current access.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].ts = this-&gt;now;</span>
-<span class="line-number"></span><span class="code-hl">  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func1:return,</span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func3:return</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;mem_ptr = gid_to_mem[this-&gt;goroutine_id];</span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;mem_ptr != 0) {</span>
-<span class="line-number"></span><span class="code-hl">    // Clear the map since the access is done.</span>
-<span class="line-number"></span><span class="code-hl">    accesses[this-&gt;mem_ptr].kind = 0;</span>
-<span class="line-number"></span><span class="code-hl">    accesses[this-&gt;mem_ptr].tid = 0;</span>
-<span class="line-number"></span><span class="code-hl">    accesses[this-&gt;mem_ptr].ts = 0;</span>
-<span class="line-number"></span><span class="code-hl">    gid_to_mem[this-&gt;goroutine_id] = 0;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">#pragma D option dynvarsize=16m
+#pragma D option cleanrate=100hz
+
+typedef enum {
+  AccessKindRead = 1,
+  AccessKindWrite = 2
+} AccessKind;
+
+typedef struct {
+  AccessKind kind;
+  size_t tid;
+  int ts;
+} Access;
+
+typedef struct {
+  void *data;
+  size_t len, cap;
+} GoSlice;
+
+Access accesses[uintptr_t /* data ptr */];
+
+int func_access[string];
+
+uintptr_t gid_to_mem[int];
+
+BEGIN
+{
+  // Record which kind of access each function does.
+  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3&quot;] = AccessKindRead;
+  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1&quot;] = AccessKindWrite;
+}
+
+pid$target::*TestQueueHTTPEmail.func1:entry
+{
+  this-&gt;my_access_kind = func_access[probefunc];
+  this-&gt;now = timestamp;
+
+  this-&gt;goroutine_id = uregs[R_X28];
+  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 16, 8);
+  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));
+  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;
+  this-&gt;theirs = accesses[this-&gt;mem_ptr];
+
+  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'
+      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'
+      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {
+    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);
+    ustack();
+  }
+
+  // Update the map with the current access.
+  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;
+  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;
+  accesses[this-&gt;mem_ptr].ts = this-&gt;now;
+  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;
+}
+
+pid$target::*TestQueueHTTPEmail.func3:entry
+{
+  this-&gt;my_access_kind = func_access[probefunc];
+  this-&gt;now = timestamp;
+
+  this-&gt;goroutine_id = uregs[R_X28];
+  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 8, 8);
+  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));
+  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;
+  this-&gt;theirs = accesses[this-&gt;mem_ptr];
+
+  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'
+      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'
+      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {
+    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);
+    ustack();
+  }
+
+  // Update the map with the current access.
+  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;
+  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;
+  accesses[this-&gt;mem_ptr].ts = this-&gt;now;
+  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;
+}
+
+pid$target::*TestQueueHTTPEmail.func1:return,
+pid$target::*TestQueueHTTPEmail.func3:return
+{
+  this-&gt;goroutine_id = uregs[R_X28];
+  this-&gt;mem_ptr = gid_to_mem[this-&gt;goroutine_id];
+  if (this-&gt;mem_ptr != 0) {
+    // Clear the map since the access is done.
+    accesses[this-&gt;mem_ptr].kind = 0;
+    accesses[this-&gt;mem_ptr].tid = 0;
+    accesses[this-&gt;mem_ptr].ts = 0;
+    gid_to_mem[this-&gt;goroutine_id] = 0;
+  }
+}</code></pre>
 </div>
 <p>A few notes about Go's generated assembly, on ARM64, per the <a href="https://github.com/golang/go/blob/master/src/cmd/compile/abi-internal.md">Go ABI</a>:</p>
 <ul>
@@ -836,24 +822,23 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl"> 12  13933 github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1:entry possible data race: my_access_kind:2 my_tid=114567426771776 my_ts=84677501145916 their_access_kind:1 their_tid=64 their_ts=0 mem_ptr=cc832d38</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">              courier.test`github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`net/http.HandlerFunc.ServeHTTP+0x38</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`net/http.serverHandler.ServeHTTP+0xb0</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`net/http.(*conn).serve+0x51c</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`net/http.(*Server).Serve.gowrap3+0x24</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`runtime.goexit.abi0+0x4</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  9  13934 github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3:entry possible data race: my_access_kind:1 my_tid=114567393856320 my_ts=84677501654791 their_access_kind:2 their_tid=114567426771776 their_ts=-2073554395 mem_ptr=cc832d38</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">              courier.test`github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`github.com/ory/x/resilience.Retry+0x28c</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`github.com/ory/kratos/courier_test.TestQueueHTTPEmail+0x3750</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`testing.tRunner+0xc4</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`testing.(*T).Run.gowrap1+0x20</span>
-<span class="line-number"></span><span class="code-hl">              courier.test`runtime.goexit.abi0+0x4</span>
-</code></pre>
+<pre><code class="language-plaintext"> 12  13933 github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1:entry possible data race: my_access_kind:2 my_tid=114567426771776 my_ts=84677501145916 their_access_kind:1 their_tid=64 their_ts=0 mem_ptr=cc832d38
+
+              courier.test`github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1
+              courier.test`net/http.HandlerFunc.ServeHTTP+0x38
+              courier.test`net/http.serverHandler.ServeHTTP+0xb0
+              courier.test`net/http.(*conn).serve+0x51c
+              courier.test`net/http.(*Server).Serve.gowrap3+0x24
+              courier.test`runtime.goexit.abi0+0x4
+
+  9  13934 github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3:entry possible data race: my_access_kind:1 my_tid=114567393856320 my_ts=84677501654791 their_access_kind:2 their_tid=114567426771776 their_ts=-2073554395 mem_ptr=cc832d38
+
+              courier.test`github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3
+              courier.test`github.com/ory/x/resilience.Retry+0x28c
+              courier.test`github.com/ory/kratos/courier_test.TestQueueHTTPEmail+0x3750
+              courier.test`testing.tRunner+0xc4
+              courier.test`testing.(*T).Run.gowrap1+0x20
+              courier.test`runtime.goexit.abi0+0x4</code></pre>
 </div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
@@ -877,64 +862,63 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option dynvarsize=16m</span>
-<span class="line-number"></span><span class="code-hl">#pragma D option cleanrate=100hz</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef enum {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindRead = 1,</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindWrite = 2</span>
-<span class="line-number"></span><span class="code-hl">} AccessKind;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKind kind;</span>
-<span class="line-number"></span><span class="code-hl">  size_t tid;</span>
-<span class="line-number"></span><span class="code-hl">  int ts;</span>
-<span class="line-number"></span><span class="code-hl">} Access;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">Access accesses[uintptr_t /* data ptr */];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int func_access[string];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">BEGIN</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // Record which kind of access each function does.</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;byte_array_get_len&quot;] = AccessKindRead;</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;byte_array_set_len&quot;] = AccessKindWrite;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::byte_array_?et_len:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // `arg0` is the pointer to the `ByteArray` structure,</span>
-<span class="line-number"></span><span class="code-hl">  // and `len` is at offset `8` in the `ByteArray` structure.</span>
-<span class="line-number"></span><span class="code-hl">  // So this gets the value of `byte_array-&gt;len`.</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;mem_ptr = arg0 + 8;</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;theirs = accesses[self-&gt;mem_ptr];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;my_access_kind = func_access[probefunc];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;now = timestamp;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'</span>
-<span class="line-number"></span><span class="code-hl">      this-&gt;theirs.tid != tid &amp;&amp; // 'and this is another thread as the current one...'</span>
-<span class="line-number"></span><span class="code-hl">      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, tid, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, self-&gt;mem_ptr);</span>
-<span class="line-number"></span><span class="code-hl">    ustack();</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Update the map with the current access.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].kind = this-&gt;my_access_kind;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].tid = tid;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].ts = this-&gt;now;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::byte_array_?et_len:return</span>
-<span class="line-number"></span><span class="code-hl">/ self-&gt;mem_ptr != 0 /</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // Clear the map since the access is done.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].kind = 0;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].tid = 0;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[self-&gt;mem_ptr].ts = 0;</span>
-<span class="line-number"></span><span class="code-hl">  self-&gt;mem_ptr = 0;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">#pragma D option dynvarsize=16m
+#pragma D option cleanrate=100hz
+
+typedef enum {
+  AccessKindRead = 1,
+  AccessKindWrite = 2
+} AccessKind;
+
+typedef struct {
+  AccessKind kind;
+  size_t tid;
+  int ts;
+} Access;
+
+Access accesses[uintptr_t /* data ptr */];
+
+int func_access[string];
+
+BEGIN
+{
+  // Record which kind of access each function does.
+  func_access[&quot;byte_array_get_len&quot;] = AccessKindRead;
+  func_access[&quot;byte_array_set_len&quot;] = AccessKindWrite;
+}
+
+pid$target::byte_array_?et_len:entry
+{
+  // `arg0` is the pointer to the `ByteArray` structure,
+  // and `len` is at offset `8` in the `ByteArray` structure.
+  // So this gets the value of `byte_array-&gt;len`.
+  self-&gt;mem_ptr = arg0 + 8;
+  this-&gt;theirs = accesses[self-&gt;mem_ptr];
+  this-&gt;my_access_kind = func_access[probefunc];
+  this-&gt;now = timestamp;
+
+  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'
+      this-&gt;theirs.tid != tid &amp;&amp; // 'and this is another thread as the current one...'
+      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {
+    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, tid, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, self-&gt;mem_ptr);
+    ustack();
+  }
+
+  // Update the map with the current access.
+  accesses[self-&gt;mem_ptr].kind = this-&gt;my_access_kind;
+  accesses[self-&gt;mem_ptr].tid = tid;
+  accesses[self-&gt;mem_ptr].ts = this-&gt;now;
+}
+
+pid$target::byte_array_?et_len:return
+/ self-&gt;mem_ptr != 0 /
+{
+  // Clear the map since the access is done.
+  accesses[self-&gt;mem_ptr].kind = 0;
+  accesses[self-&gt;mem_ptr].tid = 0;
+  accesses[self-&gt;mem_ptr].ts = 0;
+  self-&gt;mem_ptr = 0;
+}</code></pre>
 </div>
 </details>
 <details>
@@ -944,102 +928,101 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="line-number"></span><span class="code-hl">#pragma D option dynvarsize=16m</span>
-<span class="line-number"></span><span class="code-hl">#pragma D option cleanrate=100hz</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef enum {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindRead = 1,</span>
-<span class="line-number"></span><span class="code-hl">  AccessKindWrite = 2</span>
-<span class="line-number"></span><span class="code-hl">} AccessKind;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  AccessKind kind;</span>
-<span class="line-number"></span><span class="code-hl">  size_t tid;</span>
-<span class="line-number"></span><span class="code-hl">  int ts;</span>
-<span class="line-number"></span><span class="code-hl">} Access;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  void *data;</span>
-<span class="line-number"></span><span class="code-hl">  size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">} GoSlice;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">Access accesses[uintptr_t /* data ptr */];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int func_access[string];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">uintptr_t gid_to_mem[int];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">BEGIN</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  // Record which kind of access each function does.</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3&quot;] = AccessKindRead;</span>
-<span class="line-number"></span><span class="code-hl">  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1&quot;] = AccessKindWrite;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func1:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;my_access_kind = func_access[probefunc];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;now = timestamp;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 16, 8);</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;theirs = accesses[this-&gt;mem_ptr];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'</span>
-<span class="line-number"></span><span class="code-hl">      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'</span>
-<span class="line-number"></span><span class="code-hl">      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);</span>
-<span class="line-number"></span><span class="code-hl">    ustack();</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Update the map with the current access.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].ts = this-&gt;now;</span>
-<span class="line-number"></span><span class="code-hl">  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func3:entry</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;my_access_kind = func_access[probefunc];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;now = timestamp;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 8, 8);</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;theirs = accesses[this-&gt;mem_ptr];</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'</span>
-<span class="line-number"></span><span class="code-hl">      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'</span>
-<span class="line-number"></span><span class="code-hl">      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);</span>
-<span class="line-number"></span><span class="code-hl">    ustack();</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Update the map with the current access.</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;</span>
-<span class="line-number"></span><span class="code-hl">  accesses[this-&gt;mem_ptr].ts = this-&gt;now;</span>
-<span class="line-number"></span><span class="code-hl">  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func1:return,</span>
-<span class="line-number"></span><span class="code-hl">pid$target::*TestQueueHTTPEmail.func3:return</span>
-<span class="line-number"></span><span class="code-hl">{</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="line-number"></span><span class="code-hl">  this-&gt;mem_ptr = gid_to_mem[this-&gt;goroutine_id];</span>
-<span class="line-number"></span><span class="code-hl">  if (this-&gt;mem_ptr != 0) {</span>
-<span class="line-number"></span><span class="code-hl">    // Clear the map since the access is done.</span>
-<span class="line-number"></span><span class="code-hl">    accesses[this-&gt;mem_ptr].kind = 0;</span>
-<span class="line-number"></span><span class="code-hl">    accesses[this-&gt;mem_ptr].tid = 0;</span>
-<span class="line-number"></span><span class="code-hl">    accesses[this-&gt;mem_ptr].ts = 0;</span>
-<span class="line-number"></span><span class="code-hl">    gid_to_mem[this-&gt;goroutine_id] = 0;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-dtrace">#pragma D option dynvarsize=16m
+#pragma D option cleanrate=100hz
+
+typedef enum {
+  AccessKindRead = 1,
+  AccessKindWrite = 2
+} AccessKind;
+
+typedef struct {
+  AccessKind kind;
+  size_t tid;
+  int ts;
+} Access;
+
+typedef struct {
+  void *data;
+  size_t len, cap;
+} GoSlice;
+
+Access accesses[uintptr_t /* data ptr */];
+
+int func_access[string];
+
+uintptr_t gid_to_mem[int];
+
+BEGIN
+{
+  // Record which kind of access each function does.
+  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func3&quot;] = AccessKindRead;
+  func_access[&quot;github.com/ory/kratos/courier_test.TestQueueHTTPEmail.func1&quot;] = AccessKindWrite;
+}
+
+pid$target::*TestQueueHTTPEmail.func1:entry
+{
+  this-&gt;my_access_kind = func_access[probefunc];
+  this-&gt;now = timestamp;
+
+  this-&gt;goroutine_id = uregs[R_X28];
+  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 16, 8);
+  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));
+  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;
+  this-&gt;theirs = accesses[this-&gt;mem_ptr];
+
+  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'
+      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'
+      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {
+    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);
+    ustack();
+  }
+
+  // Update the map with the current access.
+  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;
+  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;
+  accesses[this-&gt;mem_ptr].ts = this-&gt;now;
+  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;
+}
+
+pid$target::*TestQueueHTTPEmail.func3:entry
+{
+  this-&gt;my_access_kind = func_access[probefunc];
+  this-&gt;now = timestamp;
+
+  this-&gt;goroutine_id = uregs[R_X28];
+  this-&gt;ptr_to_slice_header = *(uintptr_t*)copyin(uregs[R_X26] + 8, 8);
+  this-&gt;go_slice = (GoSlice*)copyin(this-&gt;ptr_to_slice_header, sizeof(GoSlice));
+  this-&gt;mem_ptr = (int)this-&gt;ptr_to_slice_header;
+  this-&gt;theirs = accesses[this-&gt;mem_ptr];
+
+  if (this-&gt;theirs.tid != 0 &amp;&amp; // 'if a thread is concurrently accessing the same memory...'
+      this-&gt;theirs.tid != this-&gt;goroutine_id &amp;&amp; // 'and this is another thread as the current one...'
+      (this-&gt;my_access_kind == AccessKindWrite || this-&gt;theirs.kind == AccessKindWrite)) /*  'and at least one access is a write...' */ {
+    printf(&quot;possible data race: my_access_kind:%d my_tid=%d my_ts=%d their_access_kind:%d their_tid=%d their_ts=%d mem_ptr=%p\n&quot;, this-&gt;my_access_kind, this-&gt;goroutine_id, this-&gt;now, this-&gt;theirs.kind, this-&gt;theirs.tid, this-&gt;theirs.ts, this-&gt;mem_ptr);
+    ustack();
+  }
+
+  // Update the map with the current access.
+  accesses[this-&gt;mem_ptr].kind = this-&gt;my_access_kind;
+  accesses[this-&gt;mem_ptr].tid = this-&gt;goroutine_id;
+  accesses[this-&gt;mem_ptr].ts = this-&gt;now;
+  gid_to_mem[this-&gt;goroutine_id] = this-&gt;mem_ptr;
+}
+
+pid$target::*TestQueueHTTPEmail.func1:return,
+pid$target::*TestQueueHTTPEmail.func3:return
+{
+  this-&gt;goroutine_id = uregs[R_X28];
+  this-&gt;mem_ptr = gid_to_mem[this-&gt;goroutine_id];
+  if (this-&gt;mem_ptr != 0) {
+    // Clear the map since the access is done.
+    accesses[this-&gt;mem_ptr].kind = 0;
+    accesses[this-&gt;mem_ptr].tid = 0;
+    accesses[this-&gt;mem_ptr].ts = 0;
+    gid_to_mem[this-&gt;goroutine_id] = 0;
+  }
+}</code></pre>
 </div>
 </details>
 <details>
@@ -1049,73 +1032,72 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;assert.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;pthread.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;time.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define DATA_LEN (1 &lt;&lt; 20)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t *data;</span>
-<span class="line-number"></span><span class="code-hl">  size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">} ByteArray;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {</span>
-<span class="line-number"></span><span class="code-hl">  size_t current_cap = byte_array_get_cap(b);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (current_cap &gt;= cap) {</span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_push(ByteArray *b, uint8_t elem) {</span>
-<span class="line-number"></span><span class="code-hl">  const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">  byte_array_ensure_cap_at_least(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data[len] = elem;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_len(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray *b = any;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (size_t i = 0; i &lt; DATA_LEN; i++) {</span>
-<span class="line-number"></span><span class="code-hl">    byte_array_push(b, (uint8_t)i);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return NULL;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray byte_array = {0};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">    const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">    if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">      break;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#include &lt;assert.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+
+#define DATA_LEN (1 &lt;&lt; 20)
+
+typedef struct {
+  uint8_t *data;
+  size_t len, cap;
+} ByteArray;
+
+size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }
+
+size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }
+
+void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }
+
+void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }
+
+void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {
+  size_t current_cap = byte_array_get_cap(b);
+
+  if (current_cap &gt;= cap) {
+    return;
+  }
+
+  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);
+
+  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);
+}
+
+void byte_array_push(ByteArray *b, uint8_t elem) {
+  const size_t len = byte_array_get_len(b);
+  byte_array_ensure_cap_at_least(b, len + 1);
+  b-&gt;data[len] = elem;
+
+  byte_array_set_len(b, len + 1);
+}
+
+void *async_push(void *any) {
+  ByteArray *b = any;
+
+  for (size_t i = 0; i &lt; DATA_LEN; i++) {
+    byte_array_push(b, (uint8_t)i);
+  }
+
+  return NULL;
+}
+
+int main() {
+  ByteArray byte_array = {0};
+
+  pthread_t thread_push = {0};
+  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+
+  for (;;) {
+    const size_t len = byte_array_get_len(&amp;byte_array);
+    if (len == DATA_LEN) {
+      break;
+    }
+  }
+
+  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);
+}</code></pre>
 </div>
 </details>
 <details>
@@ -1125,79 +1107,78 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;assert.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;pthread.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;time.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define DATA_LEN (1 &lt;&lt; 20)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t *data;</span>
-<span class="line-number"></span><span class="code-hl">  size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">  pthread_mutex_t mtx;</span>
-<span class="line-number"></span><span class="code-hl">} ByteArray;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {</span>
-<span class="line-number"></span><span class="code-hl">  size_t current_cap = byte_array_get_cap(b);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (current_cap &gt;= cap) {</span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_push(ByteArray *b, uint8_t elem) {</span>
-<span class="line-number"></span><span class="code-hl">  pthread_mutex_lock(&amp;b-&gt;mtx);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">  byte_array_ensure_cap_at_least(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data[len] = elem;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_len(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">  pthread_mutex_unlock(&amp;b-&gt;mtx);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray *b = any;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (size_t i = 0; i &lt; DATA_LEN; i++) {</span>
-<span class="line-number"></span><span class="code-hl">    byte_array_push(b, (uint8_t)i);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return NULL;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray byte_array = {.mtx = PTHREAD_MUTEX_INITIALIZER};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">    pthread_mutex_lock(&amp;byte_array.mtx);</span>
-<span class="line-number"></span><span class="code-hl">    const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">    pthread_mutex_unlock(&amp;byte_array.mtx);</span>
-<span class="line-number"></span><span class="code-hl">    if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">      break;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#include &lt;assert.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+
+#define DATA_LEN (1 &lt;&lt; 20)
+
+typedef struct {
+  uint8_t *data;
+  size_t len, cap;
+  pthread_mutex_t mtx;
+} ByteArray;
+
+size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }
+
+size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }
+
+void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }
+
+void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }
+
+void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {
+  size_t current_cap = byte_array_get_cap(b);
+
+  if (current_cap &gt;= cap) {
+    return;
+  }
+
+  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);
+
+  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);
+}
+
+void byte_array_push(ByteArray *b, uint8_t elem) {
+  pthread_mutex_lock(&amp;b-&gt;mtx);
+
+  const size_t len = byte_array_get_len(b);
+  byte_array_ensure_cap_at_least(b, len + 1);
+  b-&gt;data[len] = elem;
+
+  byte_array_set_len(b, len + 1);
+  pthread_mutex_unlock(&amp;b-&gt;mtx);
+}
+
+void *async_push(void *any) {
+  ByteArray *b = any;
+
+  for (size_t i = 0; i &lt; DATA_LEN; i++) {
+    byte_array_push(b, (uint8_t)i);
+  }
+
+  return NULL;
+}
+
+int main() {
+  ByteArray byte_array = {.mtx = PTHREAD_MUTEX_INITIALIZER};
+
+  pthread_t thread_push = {0};
+  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+
+  for (;;) {
+    pthread_mutex_lock(&amp;byte_array.mtx);
+    const size_t len = byte_array_get_len(&amp;byte_array);
+    pthread_mutex_unlock(&amp;byte_array.mtx);
+    if (len == DATA_LEN) {
+      break;
+    }
+  }
+
+  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);
+}</code></pre>
 </div>
 </details>
 <details>
@@ -1207,97 +1188,96 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &lt;assert.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;pthread.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;time.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define DATA_LEN (1 &lt;&lt; 20)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct {</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t *data;</span>
-<span class="line-number"></span><span class="code-hl">  size_t len, cap;</span>
-<span class="line-number"></span><span class="code-hl">  pthread_rwlock_t rw_lock;</span>
-<span class="line-number"></span><span class="code-hl">} ByteArray;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {</span>
-<span class="line-number"></span><span class="code-hl">  size_t current_cap = byte_array_get_cap(b);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (current_cap &gt;= cap) {</span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void byte_array_push(ByteArray *b, uint8_t elem) {</span>
-<span class="line-number"></span><span class="code-hl">  pthread_rwlock_wrlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">  byte_array_ensure_cap_at_least(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl">  b-&gt;data[len] = elem;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  byte_array_set_len(b, len + 1);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  pthread_rwlock_unlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void *async_push(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray *b = any;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (size_t i = 0; i &lt; DATA_LEN; i++) {</span>
-<span class="line-number"></span><span class="code-hl">    byte_array_push(b, (uint8_t)i);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return NULL;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void *async_read(void *any) {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray *b = any;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">    pthread_rwlock_rdlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">    const size_t len = byte_array_get_len(b);</span>
-<span class="line-number"></span><span class="code-hl">    pthread_rwlock_unlock(&amp;b-&gt;rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">    if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">      break;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">  return NULL;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  ByteArray byte_array = {.rw_lock = PTHREAD_RWLOCK_INITIALIZER};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  pthread_t thread_push = {0};</span>
-<span class="line-number"></span><span class="code-hl">  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  pthread_t thread_read = {0};</span>
-<span class="line-number"></span><span class="code-hl">  pthread_create(&amp;thread_read, NULL, async_read, &amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  for (;;) {</span>
-<span class="line-number"></span><span class="code-hl">    pthread_rwlock_rdlock(&amp;byte_array.rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">    const size_t len = byte_array_get_len(&amp;byte_array);</span>
-<span class="line-number"></span><span class="code-hl">    pthread_rwlock_unlock(&amp;byte_array.rw_lock);</span>
-<span class="line-number"></span><span class="code-hl">    if (len == DATA_LEN) {</span>
-<span class="line-number"></span><span class="code-hl">      break;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#include &lt;assert.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+
+#define DATA_LEN (1 &lt;&lt; 20)
+
+typedef struct {
+  uint8_t *data;
+  size_t len, cap;
+  pthread_rwlock_t rw_lock;
+} ByteArray;
+
+size_t byte_array_get_len(ByteArray *b) { return b-&gt;len; }
+
+size_t byte_array_get_cap(ByteArray *b) { return b-&gt;cap; }
+
+void byte_array_set_len(ByteArray *b, size_t len) { b-&gt;len = len; }
+
+void byte_array_set_cap(ByteArray *b, size_t cap) { b-&gt;cap = cap; }
+
+void byte_array_ensure_cap_at_least(ByteArray *b, size_t cap) {
+  size_t current_cap = byte_array_get_cap(b);
+
+  if (current_cap &gt;= cap) {
+    return;
+  }
+
+  byte_array_set_cap(b, current_cap &lt; 8 ? 8 : current_cap * 2);
+
+  b-&gt;data = realloc(b-&gt;data, b-&gt;cap);
+}
+
+void byte_array_push(ByteArray *b, uint8_t elem) {
+  pthread_rwlock_wrlock(&amp;b-&gt;rw_lock);
+
+  const size_t len = byte_array_get_len(b);
+  byte_array_ensure_cap_at_least(b, len + 1);
+  b-&gt;data[len] = elem;
+
+  byte_array_set_len(b, len + 1);
+
+  pthread_rwlock_unlock(&amp;b-&gt;rw_lock);
+}
+
+void *async_push(void *any) {
+  ByteArray *b = any;
+
+  for (size_t i = 0; i &lt; DATA_LEN; i++) {
+    byte_array_push(b, (uint8_t)i);
+  }
+
+  return NULL;
+}
+
+void *async_read(void *any) {
+  ByteArray *b = any;
+
+  for (;;) {
+    pthread_rwlock_rdlock(&amp;b-&gt;rw_lock);
+    const size_t len = byte_array_get_len(b);
+    pthread_rwlock_unlock(&amp;b-&gt;rw_lock);
+    if (len == DATA_LEN) {
+      break;
+    }
+  }
+  return NULL;
+}
+
+int main() {
+  ByteArray byte_array = {.rw_lock = PTHREAD_RWLOCK_INITIALIZER};
+
+  pthread_t thread_push = {0};
+  pthread_create(&amp;thread_push, NULL, async_push, &amp;byte_array);
+
+  pthread_t thread_read = {0};
+  pthread_create(&amp;thread_read, NULL, async_read, &amp;byte_array);
+
+  for (;;) {
+    pthread_rwlock_rdlock(&amp;byte_array.rw_lock);
+    const size_t len = byte_array_get_len(&amp;byte_array);
+    pthread_rwlock_unlock(&amp;byte_array.rw_lock);
+    if (len == DATA_LEN) {
+      break;
+    }
+  }
+
+  assert(byte_array_get_len(&amp;byte_array) == DATA_LEN);
+}</code></pre>
 </div>
 </details>
 <section class="footnotes" data-footnotes>

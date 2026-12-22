@@ -836,12 +836,9 @@ static void test_code_block_renders_lines(void) {
   const Bytes html = test_render_md_ok("```c\na < b\r\n\nc\n\n```\n");
   assert(test_contains(html, "<span>C</span>"));
   assert(test_contains(html, "<code class=\"language-c\">"));
-  // One span per line, the `\r` dropped, and the last blank line too.
-  assert(test_contains(html, "<span class=\"code-hl\">a &lt; b</span>\n"
-                             "<span class=\"line-number\"></span><span "
-                             "class=\"code-hl\"></span>\n"
-                             "<span class=\"line-number\"></span><span "
-                             "class=\"code-hl\">c</span>\n</code></pre>\n</div>\n"));
+  // The `\r` dropped, and the last blank line too.
+  assert(test_contains(html, "<code class=\"language-c\">a &lt; b\n\nc</code>"
+                             "</pre>\n</div>\n"));
 }
 
 static void test_anchors_are_deduplicated_on_the_slug(void) {

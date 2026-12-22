@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -105,15 +105,14 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">#!/bin/sh</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">swift () {</span>
-<span class="line-number"></span><span class="code-hl">  echo &quot;Building Swift...&quot;</span>
-<span class="line-number"></span><span class="code-hl">  (cd &quot;./swift&quot; &amp;&amp; swift build)</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">swift</span>
-</code></pre>
+<pre><code class="language-shell">#!/bin/sh
+
+swift () {
+  echo &quot;Building Swift...&quot;
+  (cd &quot;./swift&quot; &amp;&amp; swift build)
+}
+
+swift</code></pre>
 </div>
 <p>Now dear reader, take a guess at what is wrong here. Any ideas? Just a hint: the (marvelous) <a href="https://www.shellcheck.net">shellcheck</a> linter does not bat an eye here. Everything is fine...</p>
 <hr />
@@ -125,18 +124,17 @@ Then we use generators to produce client code in various languages.</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">--- test.sh	2026-03-04 17:50:38</span>
-<span class="line-number"></span><span class="code-hl">+++ test_fixed.sh	2026-03-04 17:50:34</span>
-<span class="line-number"></span><span class="code-hl">@@ -4,7 +4,7 @@</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> swift () {</span>
-<span class="line-number"></span><span class="code-hl">   echo &quot;Running Swift...&quot;</span>
-<span class="line-number"></span><span class="code-hl">-  (cd &quot;my-swift-project&quot; &amp;&amp; swift build)</span>
-<span class="line-number"></span><span class="code-hl">+  (cd &quot;my-swift-project&quot; &amp;&amp; exec swift build)</span>
-<span class="line-number"></span><span class="code-hl"> }</span>
-<span class="line-number"></span><span class="code-hl"> </span>
-<span class="line-number"></span><span class="code-hl"> swift</span>
-</code></pre>
+<pre><code class="language-diff">--- test.sh	2026-03-04 17:50:38
++++ test_fixed.sh	2026-03-04 17:50:34
+@@ -4,7 +4,7 @@
+ 
+ swift () {
+   echo &quot;Running Swift...&quot;
+-  (cd &quot;my-swift-project&quot; &amp;&amp; swift build)
++  (cd &quot;my-swift-project&quot; &amp;&amp; exec swift build)
+ }
+ 
+ swift</code></pre>
 </div>
 <p>Now, any language worth its salt will warn you that this is infinite recursion:</p>
 <div class="code-block">
@@ -144,14 +142,13 @@ Then we use generators to produce client code in various languages.</p>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="line-number"></span><span class="code-hl">fn main() {</span>
-<span class="line-number"></span><span class="code-hl">    println!(&quot;hello&quot;);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    main();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    [...]</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-rust">fn main() {
+    println!(&quot;hello&quot;);
+
+    main();
+
+    [...]
+}</code></pre>
 </div>
 <p>The compiler warns us:</p>
 <div class="code-block">
@@ -159,19 +156,18 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ cargo c</span>
-<span class="line-number"></span><span class="code-hl">warning: function cannot return without recursing</span>
-<span class="line-number"></span><span class="code-hl">    --&gt; src/main.rs:1279:1</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-<span class="line-number"></span><span class="code-hl">1279 | fn main() {</span>
-<span class="line-number"></span><span class="code-hl">     | ^^^^^^^^^ cannot return without recursing</span>
-<span class="line-number"></span><span class="code-hl">...</span>
-<span class="line-number"></span><span class="code-hl">1282 |     main();</span>
-<span class="line-number"></span><span class="code-hl">     |     ------ recursive call site</span>
-<span class="line-number"></span><span class="code-hl">     |</span>
-<span class="line-number"></span><span class="code-hl">     = help: a `loop` may express intention better if this is on purpose</span>
-<span class="line-number"></span><span class="code-hl">     = note: `#[warn(unconditional_recursion)]` on by default</span>
-</code></pre>
+<pre><code class="language-shell">$ cargo c
+warning: function cannot return without recursing
+    --&gt; src/main.rs:1279:1
+     |
+1279 | fn main() {
+     | ^^^^^^^^^ cannot return without recursing
+...
+1282 |     main();
+     |     ------ recursive call site
+     |
+     = help: a `loop` may express intention better if this is on purpose
+     = note: `#[warn(unconditional_recursion)]` on by default</code></pre>
 </div>
 <p>Ahem... While writing this article and testing with a few languages, I noticed Go does <strong>not</strong> warn us in this case... However third-party linters like <code>staticheck</code> do:</p>
 <div class="code-block">
@@ -179,10 +175,9 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ go build /tmp/main.go</span>
-<span class="line-number"></span><span class="code-hl">$ staticcheck /tmp/main.go</span>
-<span class="line-number"></span><span class="code-hl">/tmp/main.go:7:2: infinite recursive call (SA5007)</span>
-</code></pre>
+<pre><code class="language-shell">$ go build /tmp/main.go
+$ staticcheck /tmp/main.go
+/tmp/main.go:7:2: infinite recursive call (SA5007)</code></pre>
 </div>
 <p>So that will be my advice: the shell is fine for one-liners. Anything else, just use your favorite general purpose programming language (and accompanying linters), it'll be simpler, better, faster, stronger.</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

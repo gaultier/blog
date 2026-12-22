@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -102,10 +102,9 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">func (mux *ServeMux) HandleFunc(pattern string, handler func(ResponseWriter, *Request))</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">func HandleFunc(pattern string, handler func(ResponseWriter, *Request)) </span>
-</code></pre>
+<pre><code class="language-go">func (mux *ServeMux) HandleFunc(pattern string, handler func(ResponseWriter, *Request))
+
+func HandleFunc(pattern string, handler func(ResponseWriter, *Request)) </code></pre>
 </div>
 <p>We are interested only in the first argument (<code>pattern</code>), which gets passed as a pointer in <code>arg1</code> and length in <code>arg2</code>.
 And so the DTrace invocation is:</p>
@@ -114,8 +113,7 @@ And so the DTrace invocation is:</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ sudo dtrace -n 'pid$target::net?http*HandleFunc:entry {printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));}' -c &quot;./kratos serve -c $HOME/.kratos.yml --dev&quot; -x strsize=16K -b 4G -q</span>
-</code></pre>
+<pre><code class="language-shell">$ sudo dtrace -n 'pid$target::net?http*HandleFunc:entry {printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));}' -c &quot;./kratos serve -c $HOME/.kratos.yml --dev&quot; -x strsize=16K -b 4G -q</code></pre>
 </div>
 <p>And we see no less than 248 HTTP routes are registered, and we also see the HTTP method for each route (that's how the Go API works, the method is passed in the same string as the route):</p>
 <div class="code-block">
@@ -123,24 +121,23 @@ And so the DTrace invocation is:</p>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">GET /self-service/login/browser</span>
-<span class="line-number"></span><span class="code-hl">GET /self-service/login/browser/{$}</span>
-<span class="line-number"></span><span class="code-hl">GET /self-service/login/api</span>
-<span class="line-number"></span><span class="code-hl">GET /self-service/login/api/{$}</span>
-<span class="line-number"></span><span class="code-hl">GET /self-service/login/flows</span>
-<span class="line-number"></span><span class="code-hl">GET /self-service/login/flows/{$}</span>
-<span class="line-number"></span><span class="code-hl">POST /self-service/login</span>
-<span class="line-number"></span><span class="code-hl">POST /self-service/login/{$}</span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-<span class="line-number"></span><span class="code-hl">GET /admin/identities/{id}/sessions/{$}</span>
-<span class="line-number"></span><span class="code-hl">DELETE /admin/identities/{id}/sessions</span>
-<span class="line-number"></span><span class="code-hl">DELETE /admin/identities/{id}/sessions/{$}</span>
-<span class="line-number"></span><span class="code-hl">PATCH /admin/sessions/{id}/extend</span>
-<span class="line-number"></span><span class="code-hl">PATCH /admin/sessions/{id}/extend/{$}</span>
-<span class="line-number"></span><span class="code-hl">DELETE /admin/sessions</span>
-<span class="line-number"></span><span class="code-hl">DELETE /admin/sessions/{$}</span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-</code></pre>
+<pre><code class="language-plaintext">GET /self-service/login/browser
+GET /self-service/login/browser/{$}
+GET /self-service/login/api
+GET /self-service/login/api/{$}
+GET /self-service/login/flows
+GET /self-service/login/flows/{$}
+POST /self-service/login
+POST /self-service/login/{$}
+[...]
+GET /admin/identities/{id}/sessions/{$}
+DELETE /admin/identities/{id}/sessions
+DELETE /admin/identities/{id}/sessions/{$}
+PATCH /admin/sessions/{id}/extend
+PATCH /admin/sessions/{id}/extend/{$}
+DELETE /admin/sessions
+DELETE /admin/sessions/{$}
+[...]</code></pre>
 </div>
 <p><em>The <code>{$}</code> string is not erroneous data, it's part of the syntax this Go API uses, see the <a href="https://pkg.go.dev/net/http#ServeMux">docs</a>.</em></p>
 <p>This is very useful to know what features are enabled at runtime.</p>

@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -157,18 +157,17 @@ A serial execution is one in which each SQL-transaction executes to completion b
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="line-number"></span><span class="code-hl">BEGIN;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">-- 'Touch' the row.</span>
-<span class="line-number"></span><span class="code-hl">SELECT tickets_sold FROM concerts WHERE id = ?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">-- Lots of expensive SQL for billing, credit card stuff ...</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">-- This will potentially contend a lot.</span>
-<span class="line-number"></span><span class="code-hl">UPDATE concerts SET tickets_sold = tickets_sold + 1 WHERE id = ?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">COMMIT; -- The ticket is bought!</span>
-</code></pre>
+<pre><code class="language-sql">BEGIN;
+
+-- 'Touch' the row.
+SELECT tickets_sold FROM concerts WHERE id = ?;
+
+-- Lots of expensive SQL for billing, credit card stuff ...
+
+-- This will potentially contend a lot.
+UPDATE concerts SET tickets_sold = tickets_sold + 1 WHERE id = ?;
+
+COMMIT; -- The ticket is bought!</code></pre>
 </div>
 <p>Only one transaction commits and all others retry from the start. That's great for correctness: when all transactions (finally) finish, the count will have the right value, no double increments or lost increments can happen.</p>
 <p>However, it is potentially very expensive to retry from the start of the transaction (even though CockroachDB can automatically retry the transaction server-side in some cases, transparently to the application).</p>
@@ -182,22 +181,21 @@ A serial execution is one in which each SQL-transaction executes to completion b
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="line-number"></span><span class="code-hl">  BEGIN;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">- -- 'Touch' the row.</span>
-<span class="line-number"></span><span class="code-hl">- SELECT tickets_sold FROM concerts WHERE id = ?;</span>
-<span class="line-number"></span><span class="code-hl">+ -- 'Touch' the row and take a best-effort lock on it.</span>
-<span class="line-number"></span><span class="code-hl">+ -- Concurrent transactions now wait here.</span>
-<span class="line-number"></span><span class="code-hl">+ SELECT tickets_sold FROM concerts WHERE id = ? FOR UPDATE;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  -- Lots of expensive SQL for billing, credit card stuff ...</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">- -- This will potentially contend a lot.</span>
-<span class="line-number"></span><span class="code-hl">+ -- Now this is much less contended.</span>
-<span class="line-number"></span><span class="code-hl">  UPDATE concerts SET tickets_sold = tickets_sold + 1 WHERE id = ?;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  COMMIT; -- The ticket is bought!</span>
-</code></pre>
+<pre><code class="language-diff">  BEGIN;
+
+- -- 'Touch' the row.
+- SELECT tickets_sold FROM concerts WHERE id = ?;
++ -- 'Touch' the row and take a best-effort lock on it.
++ -- Concurrent transactions now wait here.
++ SELECT tickets_sold FROM concerts WHERE id = ? FOR UPDATE;
+
+  -- Lots of expensive SQL for billing, credit card stuff ...
+
+- -- This will potentially contend a lot.
++ -- Now this is much less contended.
+  UPDATE concerts SET tickets_sold = tickets_sold + 1 WHERE id = ?;
+
+  COMMIT; -- The ticket is bought!</code></pre>
 </div>
 <h2 id="what-makes-it-best-effort-exactly">
   <a class="title" href="#what-makes-it-best-effort-exactly">What makes it best-effort, exactly?</a>

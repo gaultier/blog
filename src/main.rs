@@ -1766,12 +1766,13 @@ fn md_html_render<'a>(
                     lang,
                 )?;
 
-                for line in value.lines() {
-                    content.extend_from_slice(
-                        br#"<span class="line-number"></span><span class="code-hl">"#,
-                    );
+                // Lines are wrapped by main.js after highlighting, for their
+                // numbers.
+                for (i, line) in value.lines().enumerate() {
+                    if i > 0 {
+                        content.push(b'\n');
+                    }
                     text_sanitize_for_html_into(content, line, false);
-                    content.extend_from_slice(b"</span>\n");
                 }
                 writeln!(content, "</code></pre>\n</div>")?;
             }

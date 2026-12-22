@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -134,8 +134,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ sudo bpftrace -e 'uprobe:./itest.test:cache_insert {@bytes=lhist(arg2, 0 , 16384, 128)}' -c './itest.test -test.count=1'</span>
-</code></pre>
+<pre><code class="language-shell">$ sudo bpftrace -e 'uprobe:./itest.test:cache_insert {@bytes=lhist(arg2, 0 , 16384, 128)}' -c './itest.test -test.count=1'</code></pre>
 </div>
 <p><code>lhist</code> creates a linear histogram with the minimum value here being <code>0</code>, the maximum value <code>16384</code> and the bucket size <code>128</code>. I used the <code>hist</code> function initially which uses a power-of-two bucket size but my values were all in one big bucket so that was a bit imprecise. Still a good first approximation. But we can get a better estimate by using a small bucket size with <code>lhist</code>.</p>
 <p><code>bpftrace</code> prints the histogram by default at the end:</p>
@@ -144,9 +143,8 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"><span class="line-number"></span><span class="code-hl">@bytes: </span>
-<span class="line-number"></span><span class="code-hl">[512, 640)            96 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|</span>
-</code></pre>
+<pre><code class="language-plaintext">@bytes: 
+[512, 640)            96 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|</code></pre>
 </div>
 <p>So all slices of bytes have their length between <code>512</code> and <code>640</code> in this case, all in one bucket.</p>
 <hr />
@@ -156,8 +154,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="line-number"></span><span class="code-hl">func (c Cache) Insert(ctx context.Context, key [32]byte, value []byte, expiryDate time.Time) error { [...] }</span>
-</code></pre>
+<pre><code class="language-go">func (c Cache) Insert(ctx context.Context, key [32]byte, value []byte, expiryDate time.Time) error { [...] }</code></pre>
 </div>
 <p>We are interested in <code>len(value)</code> which happens to be accessible in <code>arg5</code>:</p>
 <div class="code-block">
@@ -165,8 +162,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ sudo bpftrace -e 'uprobe:./itest.test:/path/to/my/pkg/Cache.Insert {@bytes=lhist(arg5, 0 , 16384, 128)}' -c './itest.test -test.count=1'</span>
-</code></pre>
+<pre><code class="language-shell">$ sudo bpftrace -e 'uprobe:./itest.test:/path/to/my/pkg/Cache.Insert {@bytes=lhist(arg5, 0 , 16384, 128)}' -c './itest.test -test.count=1'</code></pre>
 </div>
 <p>and we get the same output.</p>
 <hr />
@@ -182,13 +178,12 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">struct ByteSliceView {</span>
-<span class="line-number"></span><span class="code-hl">    uint8_t* data;</span>
-<span class="line-number"></span><span class="code-hl">    size_t len;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">void cache_insert(const uint8_t *key, struct ByteSliceView value, [...]);</span>
-</code></pre>
+<pre><code class="language-c">struct ByteSliceView {
+    uint8_t* data;
+    size_t len;
+}
+
+void cache_insert(const uint8_t *key, struct ByteSliceView value, [...]);</code></pre>
 </div>
 <p>The value of interest is <code>value.len</code>. So initially I tried to access it in <code>bpftrace</code> using <code>arg1.len</code>, however it did not work. Here is an excerpt from the documentation:</p>
 <blockquote>

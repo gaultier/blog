@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-Wrlq2/CA6/xUGQaQfluknyletKb3UFGazo0dFbndYHc=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-YEO2RjeNkTUhE/ZdKQu9fKjJK9EDGIuCkyYOewhgtSo=">
 <script type="importmap">
 {
   "integrity": {
@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-8mlmD5AQ+d+WzgL/PYg7PfSiIapV8TJyRkcJic4fMq0=" async></script>
+<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -199,30 +199,29 @@ The same goes for extension protocols: they simply are one XML file that is turn
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">static const uint32_t wayland_display_object_id = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_registry_event_global = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_shm_pool_event_format = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_buffer_event_release = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_wm_base_event_ping = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_toplevel_event_configure = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_toplevel_event_close = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_surface_event_configure = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_display_get_registry_opcode = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_registry_bind_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_compositor_create_surface_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_wm_base_pong_opcode = 3;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_surface_ack_configure_opcode = 4;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_shm_create_pool_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_wm_base_get_xdg_surface_opcode = 2;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_shm_pool_create_buffer_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_surface_attach_opcode = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_surface_get_toplevel_opcode = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_surface_commit_opcode = 6;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_display_error_event = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t wayland_format_xrgb8888 = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t wayland_header_size = 8;</span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t color_channels = 4;</span>
-</code></pre>
+<pre><code class="language-c">static const uint32_t wayland_display_object_id = 1;
+static const uint16_t wayland_wl_registry_event_global = 0;
+static const uint16_t wayland_shm_pool_event_format = 0;
+static const uint16_t wayland_wl_buffer_event_release = 0;
+static const uint16_t wayland_xdg_wm_base_event_ping = 0;
+static const uint16_t wayland_xdg_toplevel_event_configure = 0;
+static const uint16_t wayland_xdg_toplevel_event_close = 1;
+static const uint16_t wayland_xdg_surface_event_configure = 0;
+static const uint16_t wayland_wl_display_get_registry_opcode = 1;
+static const uint16_t wayland_wl_registry_bind_opcode = 0;
+static const uint16_t wayland_wl_compositor_create_surface_opcode = 0;
+static const uint16_t wayland_xdg_wm_base_pong_opcode = 3;
+static const uint16_t wayland_xdg_surface_ack_configure_opcode = 4;
+static const uint16_t wayland_wl_shm_create_pool_opcode = 0;
+static const uint16_t wayland_xdg_wm_base_get_xdg_surface_opcode = 2;
+static const uint16_t wayland_wl_shm_pool_create_buffer_opcode = 0;
+static const uint16_t wayland_wl_surface_attach_opcode = 1;
+static const uint16_t wayland_xdg_surface_get_toplevel_opcode = 1;
+static const uint16_t wayland_wl_surface_commit_opcode = 6;
+static const uint16_t wayland_wl_display_error_event = 0;
+static const uint32_t wayland_format_xrgb8888 = 1;
+static const uint32_t wayland_header_size = 8;
+static const uint32_t color_channels = 4;</code></pre>
 </div>
 <p>So, not that much!</p>
 <h2 id="opening-a-socket">
@@ -242,51 +241,50 @@ The same goes for extension protocols: they simply are one XML file that is turn
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#define cstring_len(s) (sizeof(s) - 1)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define roundup_4(n) (((n) + 3) &amp; -4)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static int wayland_display_connect() {</span>
-<span class="line-number"></span><span class="code-hl">  char *xdg_runtime_dir = getenv(&quot;XDG_RUNTIME_DIR&quot;);</span>
-<span class="line-number"></span><span class="code-hl">  if (xdg_runtime_dir == NULL)</span>
-<span class="line-number"></span><span class="code-hl">    return EINVAL;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t xdg_runtime_dir_len = strlen(xdg_runtime_dir);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  struct sockaddr_un addr = {.sun_family = AF_UNIX};</span>
-<span class="line-number"></span><span class="code-hl">  assert(xdg_runtime_dir_len &lt;= cstring_len(addr.sun_path));</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t socket_path_len = 0;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  memcpy(addr.sun_path, xdg_runtime_dir, xdg_runtime_dir_len);</span>
-<span class="line-number"></span><span class="code-hl">  socket_path_len += xdg_runtime_dir_len;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  addr.sun_path[socket_path_len++] = '/';</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  char *wayland_display = getenv(&quot;WAYLAND_DISPLAY&quot;);</span>
-<span class="line-number"></span><span class="code-hl">  if (wayland_display == NULL) {</span>
-<span class="line-number"></span><span class="code-hl">    char wayland_display_default[] = &quot;wayland-0&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    uint64_t wayland_display_default_len = cstring_len(wayland_display_default);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    memcpy(addr.sun_path + socket_path_len, wayland_display_default,</span>
-<span class="line-number"></span><span class="code-hl">           wayland_display_default_len);</span>
-<span class="line-number"></span><span class="code-hl">    socket_path_len += wayland_display_default_len;</span>
-<span class="line-number"></span><span class="code-hl">  } else {</span>
-<span class="line-number"></span><span class="code-hl">    uint64_t wayland_display_len = strlen(wayland_display);</span>
-<span class="line-number"></span><span class="code-hl">    memcpy(addr.sun_path + socket_path_len, wayland_display,</span>
-<span class="line-number"></span><span class="code-hl">           wayland_display_len);</span>
-<span class="line-number"></span><span class="code-hl">    socket_path_len += wayland_display_len;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  int fd = socket(AF_UNIX, SOCK_STREAM, 0);</span>
-<span class="line-number"></span><span class="code-hl">  if (fd == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (connect(fd, (struct sockaddr *)&amp;addr, sizeof(addr)) == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return fd;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#define cstring_len(s) (sizeof(s) - 1)
+
+#define roundup_4(n) (((n) + 3) &amp; -4)
+
+static int wayland_display_connect() {
+  char *xdg_runtime_dir = getenv(&quot;XDG_RUNTIME_DIR&quot;);
+  if (xdg_runtime_dir == NULL)
+    return EINVAL;
+
+  uint64_t xdg_runtime_dir_len = strlen(xdg_runtime_dir);
+
+  struct sockaddr_un addr = {.sun_family = AF_UNIX};
+  assert(xdg_runtime_dir_len &lt;= cstring_len(addr.sun_path));
+  uint64_t socket_path_len = 0;
+
+  memcpy(addr.sun_path, xdg_runtime_dir, xdg_runtime_dir_len);
+  socket_path_len += xdg_runtime_dir_len;
+
+  addr.sun_path[socket_path_len++] = '/';
+
+  char *wayland_display = getenv(&quot;WAYLAND_DISPLAY&quot;);
+  if (wayland_display == NULL) {
+    char wayland_display_default[] = &quot;wayland-0&quot;;
+    uint64_t wayland_display_default_len = cstring_len(wayland_display_default);
+
+    memcpy(addr.sun_path + socket_path_len, wayland_display_default,
+           wayland_display_default_len);
+    socket_path_len += wayland_display_default_len;
+  } else {
+    uint64_t wayland_display_len = strlen(wayland_display);
+    memcpy(addr.sun_path + socket_path_len, wayland_display,
+           wayland_display_len);
+    socket_path_len += wayland_display_len;
+  }
+
+  int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+  if (fd == -1)
+    exit(errno);
+
+  if (connect(fd, (struct sockaddr *)&amp;addr, sizeof(addr)) == -1)
+    exit(errno);
+
+  return fd;
+}</code></pre>
 </div>
 <p>In Wayland, there is no connection setup to do, such as sending some special messages, so there is nothing more to do.</p>
 <h2 id="creating-a-registry">
@@ -316,64 +314,63 @@ The sole argument takes 4 bytes and is this incremental number we keep track of 
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">static void buf_write_u32(char *buf, uint64_t *buf_size, uint64_t buf_cap,</span>
-<span class="line-number"></span><span class="code-hl">                          uint32_t x) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size + sizeof(x) &lt;= buf_cap);</span>
-<span class="line-number"></span><span class="code-hl">  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *(uint32_t *)(buf + *buf_size) = x;</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size += sizeof(x);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_write_u16(char *buf, uint64_t *buf_size, uint64_t buf_cap,</span>
-<span class="line-number"></span><span class="code-hl">                          uint16_t x) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size + sizeof(x) &lt;= buf_cap);</span>
-<span class="line-number"></span><span class="code-hl">  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *(uint16_t *)(buf + *buf_size) = x;</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size += sizeof(x);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_write_string(char *buf, uint64_t *buf_size, uint64_t buf_cap,</span>
-<span class="line-number"></span><span class="code-hl">                             char *src, uint32_t src_len) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size + src_len &lt;= buf_cap);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(buf, buf_size, buf_cap, src_len);</span>
-<span class="line-number"></span><span class="code-hl">  memcpy(buf + *buf_size, src, roundup_4(src_len));</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size += roundup_4(src_len);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t buf_read_u32(char **buf, uint64_t *buf_size) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size &gt;= sizeof(uint32_t));</span>
-<span class="line-number"></span><span class="code-hl">  assert((size_t)*buf % sizeof(uint32_t) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t res = *(uint32_t *)(*buf);</span>
-<span class="line-number"></span><span class="code-hl">  *buf += sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size -= sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return res;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint16_t buf_read_u16(char **buf, uint64_t *buf_size) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size &gt;= sizeof(uint16_t));</span>
-<span class="line-number"></span><span class="code-hl">  assert((size_t)*buf % sizeof(uint16_t) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t res = *(uint16_t *)(*buf);</span>
-<span class="line-number"></span><span class="code-hl">  *buf += sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size -= sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return res;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_read_n(char **buf, uint64_t *buf_size, char *dst, uint64_t n) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size &gt;= n);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  memcpy(dst, *buf, n);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *buf += n;</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size -= n;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">static void buf_write_u32(char *buf, uint64_t *buf_size, uint64_t buf_cap,
+                          uint32_t x) {
+  assert(*buf_size + sizeof(x) &lt;= buf_cap);
+  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);
+
+  *(uint32_t *)(buf + *buf_size) = x;
+  *buf_size += sizeof(x);
+}
+
+static void buf_write_u16(char *buf, uint64_t *buf_size, uint64_t buf_cap,
+                          uint16_t x) {
+  assert(*buf_size + sizeof(x) &lt;= buf_cap);
+  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);
+
+  *(uint16_t *)(buf + *buf_size) = x;
+  *buf_size += sizeof(x);
+}
+
+static void buf_write_string(char *buf, uint64_t *buf_size, uint64_t buf_cap,
+                             char *src, uint32_t src_len) {
+  assert(*buf_size + src_len &lt;= buf_cap);
+
+  buf_write_u32(buf, buf_size, buf_cap, src_len);
+  memcpy(buf + *buf_size, src, roundup_4(src_len));
+  *buf_size += roundup_4(src_len);
+}
+
+static uint32_t buf_read_u32(char **buf, uint64_t *buf_size) {
+  assert(*buf_size &gt;= sizeof(uint32_t));
+  assert((size_t)*buf % sizeof(uint32_t) == 0);
+
+  uint32_t res = *(uint32_t *)(*buf);
+  *buf += sizeof(res);
+  *buf_size -= sizeof(res);
+
+  return res;
+}
+
+static uint16_t buf_read_u16(char **buf, uint64_t *buf_size) {
+  assert(*buf_size &gt;= sizeof(uint16_t));
+  assert((size_t)*buf % sizeof(uint16_t) == 0);
+
+  uint16_t res = *(uint16_t *)(*buf);
+  *buf += sizeof(res);
+  *buf_size -= sizeof(res);
+
+  return res;
+}
+
+static void buf_read_n(char **buf, uint64_t *buf_size, char *dst, uint64_t n) {
+  assert(*buf_size &gt;= n);
+
+  memcpy(dst, *buf, n);
+
+  *buf += n;
+  *buf_size -= n;
+}</code></pre>
 </div>
 <p>And we finally can send our first message:</p>
 <div class="code-block">
@@ -381,31 +378,30 @@ The sole argument takes 4 bytes and is this incremental number we keep track of 
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">static uint32_t wayland_wl_display_get_registry(int fd) {</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_display_object_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_wl_display_get_registry_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, MSG_DONTWAIT))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_display@%u.get_registry: wl_registry=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">         wayland_display_object_id, wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">static uint32_t wayland_wl_display_get_registry(int fd) {
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_display_object_id);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_wl_display_get_registry_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(wayland_current_id);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, MSG_DONTWAIT))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_display@%u.get_registry: wl_registry=%u\n&quot;,
+         wayland_display_object_id, wayland_current_id);
+
+  return wayland_current_id;
+}</code></pre>
 </div>
 <p>And by calling it, we have created our very first Wayland resource!</p>
 <p><em>From this point on, the utility functions to send Wayland messages (<code>wayland_*</code>) will not be included in the code snippets for brevity (but you will find all of the code at the end!), just because they all are similar to the one above.</em></p>
@@ -422,34 +418,33 @@ The sole argument takes 4 bytes and is this incremental number we keep track of 
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">typedef enum state_state_t state_state_t;</span>
-<span class="line-number"></span><span class="code-hl">enum state_state_t {</span>
-<span class="line-number"></span><span class="code-hl">  STATE_NONE,</span>
-<span class="line-number"></span><span class="code-hl">  STATE_SURFACE_ACKED_CONFIGURE,</span>
-<span class="line-number"></span><span class="code-hl">  STATE_SURFACE_ATTACHED,</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct state_t state_t;</span>
-<span class="line-number"></span><span class="code-hl">struct state_t {</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_registry;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_shm;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_shm_pool;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_buffer;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t xdg_wm_base;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t xdg_surface;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_compositor;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_surface;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t xdg_toplevel;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t stride;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t w;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t h;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t shm_pool_size;</span>
-<span class="line-number"></span><span class="code-hl">  int shm_fd;</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t *shm_pool_data;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  state_state_t state;</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-</code></pre>
+<pre><code class="language-c">typedef enum state_state_t state_state_t;
+enum state_state_t {
+  STATE_NONE,
+  STATE_SURFACE_ACKED_CONFIGURE,
+  STATE_SURFACE_ATTACHED,
+};
+
+typedef struct state_t state_t;
+struct state_t {
+  uint32_t wl_registry;
+  uint32_t wl_shm;
+  uint32_t wl_shm_pool;
+  uint32_t wl_buffer;
+  uint32_t xdg_wm_base;
+  uint32_t xdg_surface;
+  uint32_t wl_compositor;
+  uint32_t wl_surface;
+  uint32_t xdg_toplevel;
+  uint32_t stride;
+  uint32_t w;
+  uint32_t h;
+  uint32_t shm_pool_size;
+  int shm_fd;
+  uint8_t *shm_pool_data;
+
+  state_state_t state;
+};</code></pre>
 </div>
 <p>We use it so in <code>main()</code>:</p>
 <div class="code-block">
@@ -457,16 +452,15 @@ The sole argument takes 4 bytes and is this incremental number we keep track of 
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">  state_t state = {</span>
-<span class="line-number"></span><span class="code-hl">      .wl_registry = wayland_wl_display_get_registry(fd),</span>
-<span class="line-number"></span><span class="code-hl">      .w = 117,</span>
-<span class="line-number"></span><span class="code-hl">      .h = 150,</span>
-<span class="line-number"></span><span class="code-hl">      .stride = 117 * color_channels,</span>
-<span class="line-number"></span><span class="code-hl">  };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Single buffering.</span>
-<span class="line-number"></span><span class="code-hl">  state.shm_pool_size = state.h * state.stride;</span>
-</code></pre>
+<pre><code class="language-c">  state_t state = {
+      .wl_registry = wayland_wl_display_get_registry(fd),
+      .w = 117,
+      .h = 150,
+      .stride = 117 * color_channels,
+  };
+
+  // Single buffering.
+  state.shm_pool_size = state.h * state.stride;</code></pre>
 </div>
 <p>The window is a rectangle, of width <code>w</code> and height <code>h</code>. We will use the color format <code>xrgb8888</code> which is 4 color channels, each taking one bytes, so 4 bytes per pixel. This is one of the two formats that is guaranteed to be supported by the compositor per the specification. The stride counts how many bytes a horizontal row takes: <code>w * 4</code>.</p>
 <p>And so, our buffer size for the frame is : <code>w * h * 4</code>. We use single buffering again for simplicity and also because we want to display a static image.</p>
@@ -478,28 +472,27 @@ All the Wayland calls would remain the same.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">static void create_shared_memory_file(uint64_t size, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  char name[255] = &quot;/&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  for (uint64_t i = 1; i &lt; cstring_len(name); i++) {</span>
-<span class="line-number"></span><span class="code-hl">    name[i] = ((double)rand()) / (double)RAND_MAX * 26 + 'a';</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  int fd = shm_open(name, O_RDWR | O_EXCL | O_CREAT, 0600);</span>
-<span class="line-number"></span><span class="code-hl">  if (fd == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(shm_unlink(name) != -1);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (ftruncate(fd, size) == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  state-&gt;shm_pool_data =</span>
-<span class="line-number"></span><span class="code-hl">      mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);</span>
-<span class="line-number"></span><span class="code-hl">  assert((void*)-1 != state-&gt;shm_pool_data);</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;shm_pool_data != NULL);</span>
-<span class="line-number"></span><span class="code-hl">  state-&gt;shm_fd = fd;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">static void create_shared_memory_file(uint64_t size, state_t *state) {
+  char name[255] = &quot;/&quot;;
+  for (uint64_t i = 1; i &lt; cstring_len(name); i++) {
+    name[i] = ((double)rand()) / (double)RAND_MAX * 26 + 'a';
+  }
+
+  int fd = shm_open(name, O_RDWR | O_EXCL | O_CREAT, 0600);
+  if (fd == -1)
+    exit(errno);
+
+  assert(shm_unlink(name) != -1);
+
+  if (ftruncate(fd, size) == -1)
+    exit(errno);
+
+  state-&gt;shm_pool_data =
+      mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  assert((void*)-1 != state-&gt;shm_pool_data);
+  assert(state-&gt;shm_pool_data != NULL);
+  state-&gt;shm_fd = fd;
+}</code></pre>
 </div>
 <p>We use <code>shm_open(3)</code> to create a POSIX shared memory object, so that we later can send the corresponding file descriptor to the compositor so that the latter also has access to it. The flags mean:</p>
 <ul>
@@ -523,20 +516,19 @@ All the Wayland calls would remain the same.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">  while (1) {</span>
-<span class="line-number"></span><span class="code-hl">    char read_buf[4096] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    int64_t read_bytes = recv(fd, read_buf, sizeof(read_buf), 0);</span>
-<span class="line-number"></span><span class="code-hl">    if (read_bytes == -1)</span>
-<span class="line-number"></span><span class="code-hl">      exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char *msg = read_buf;</span>
-<span class="line-number"></span><span class="code-hl">    uint64_t msg_len = (uint64_t)read_bytes;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    while (msg_len &gt; 0)</span>
-<span class="line-number"></span><span class="code-hl">      wayland_handle_message(fd, &amp;state, &amp;msg, &amp;msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-</code></pre>
+<pre><code class="language-c">  while (1) {
+    char read_buf[4096] = &quot;&quot;;
+    int64_t read_bytes = recv(fd, read_buf, sizeof(read_buf), 0);
+    if (read_bytes == -1)
+      exit(errno);
+
+    char *msg = read_buf;
+    uint64_t msg_len = (uint64_t)read_bytes;
+
+    while (msg_len &gt; 0)
+      wayland_handle_message(fd, &amp;state, &amp;msg, &amp;msg_len);
+    }
+  }</code></pre>
 </div>
 <p>The read buffer very likely now contains a sequence of various messages, which we parse and handle with
 <code>wayland_handle_message</code> eagerly until the end of the buffer.
@@ -547,29 +539,28 @@ This might break if a message is spanning two different read buffers - a ring bu
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">static void wayland_handle_message(int fd, state_t *state, char **msg,</span>
-<span class="line-number"></span><span class="code-hl">                                   uint64_t *msg_len) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*msg_len &gt;= 8);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t object_id = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">  assert(object_id &lt;= wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t opcode = buf_read_u16(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t announced_size = buf_read_u16(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(announced_size) &lt;= announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t header_size =</span>
-<span class="line-number"></span><span class="code-hl">      sizeof(object_id) + sizeof(opcode) + sizeof(announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  assert(announced_size &lt;= header_size + *msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (object_id == state-&gt;wl_registry &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">      opcode == wayland_wl_registry_event_global) {</span>
-<span class="line-number"></span><span class="code-hl">      // TODO</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">  // Following: Lots of `if (opcode == ...) {... } else if (opcode = ...) { ... } [...]`</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">static void wayland_handle_message(int fd, state_t *state, char **msg,
+                                   uint64_t *msg_len) {
+  assert(*msg_len &gt;= 8);
+
+  uint32_t object_id = buf_read_u32(msg, msg_len);
+  assert(object_id &lt;= wayland_current_id);
+
+  uint16_t opcode = buf_read_u16(msg, msg_len);
+
+  uint16_t announced_size = buf_read_u16(msg, msg_len);
+  assert(roundup_4(announced_size) &lt;= announced_size);
+
+  uint32_t header_size =
+      sizeof(object_id) + sizeof(opcode) + sizeof(announced_size);
+  assert(announced_size &lt;= header_size + *msg_len);
+
+  if (object_id == state-&gt;wl_registry &amp;&amp;
+      opcode == wayland_wl_registry_event_global) {
+      // TODO
+  }
+  // Following: Lots of `if (opcode == ...) {... } else if (opcode = ...) { ... } [...]`
+}</code></pre>
 </div>
 <h3 id="reacting-to-events-binding-interfaces">
   <a class="title" href="#reacting-to-events-binding-interfaces">Reacting to events: binding interfaces</a>
@@ -584,61 +575,60 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">  if (object_id == state-&gt;wl_registry &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">      opcode == wayland_wl_registry_event_global) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t name = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    uint32_t interface_len = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t padded_interface_len = roundup_4(interface_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char interface[512] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    assert(padded_interface_len &lt;= cstring_len(interface));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    buf_read_n(msg, msg_len, interface, padded_interface_len);</span>
-<span class="line-number"></span><span class="code-hl">    // The length includes the NULL terminator.</span>
-<span class="line-number"></span><span class="code-hl">    assert(interface[interface_len - 1] == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    uint32_t version = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- wl_registry@%u.global: name=%u interface=%.*s version=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">           state-&gt;wl_registry, name, interface_len, interface, version);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    assert(announced_size == sizeof(object_id) + sizeof(announced_size) +</span>
-<span class="line-number"></span><span class="code-hl">                                 sizeof(opcode) + sizeof(name) +</span>
-<span class="line-number"></span><span class="code-hl">                                 sizeof(interface_len) + padded_interface_len +</span>
-<span class="line-number"></span><span class="code-hl">                                 sizeof(version));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char wl_shm_interface[] = &quot;wl_shm&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    if (strcmp(wl_shm_interface, interface) == 0) {</span>
-<span class="line-number"></span><span class="code-hl">      state-&gt;wl_shm = wayland_wl_registry_bind(</span>
-<span class="line-number"></span><span class="code-hl">          fd, state-&gt;wl_registry, name, interface, interface_len, version);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char xdg_wm_base_interface[] = &quot;xdg_wm_base&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    if (strcmp(xdg_wm_base_interface, interface) == 0) {</span>
-<span class="line-number"></span><span class="code-hl">      state-&gt;xdg_wm_base = wayland_wl_registry_bind(</span>
-<span class="line-number"></span><span class="code-hl">          fd, state-&gt;wl_registry, name, interface, interface_len, version);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char wl_compositor_interface[] = &quot;wl_compositor&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    if (strcmp(wl_compositor_interface, interface) == 0) {</span>
-<span class="line-number"></span><span class="code-hl">      state-&gt;wl_compositor = wayland_wl_registry_bind(</span>
-<span class="line-number"></span><span class="code-hl">          fd, state-&gt;wl_registry, name, interface, interface_len, version);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == wayland_display_object_id &amp;&amp; opcode == wayland_wl_display_error_event) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t target_object_id = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t code = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    char error[512] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t error_len = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    buf_read_n(msg, msg_len, error, roundup_4(error_len));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    fprintf(stderr, &quot;fatal error: target_object_id=%u code=%u error=%s\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">            target_object_id, code, error);</span>
-<span class="line-number"></span><span class="code-hl">    exit(EINVAL);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-</code></pre>
+<pre><code class="language-c">  if (object_id == state-&gt;wl_registry &amp;&amp;
+      opcode == wayland_wl_registry_event_global) {
+    uint32_t name = buf_read_u32(msg, msg_len);
+
+    uint32_t interface_len = buf_read_u32(msg, msg_len);
+    uint32_t padded_interface_len = roundup_4(interface_len);
+
+    char interface[512] = &quot;&quot;;
+    assert(padded_interface_len &lt;= cstring_len(interface));
+
+    buf_read_n(msg, msg_len, interface, padded_interface_len);
+    // The length includes the NULL terminator.
+    assert(interface[interface_len - 1] == 0);
+
+    uint32_t version = buf_read_u32(msg, msg_len);
+
+    printf(&quot;&lt;- wl_registry@%u.global: name=%u interface=%.*s version=%u\n&quot;,
+           state-&gt;wl_registry, name, interface_len, interface, version);
+
+    assert(announced_size == sizeof(object_id) + sizeof(announced_size) +
+                                 sizeof(opcode) + sizeof(name) +
+                                 sizeof(interface_len) + padded_interface_len +
+                                 sizeof(version));
+
+    char wl_shm_interface[] = &quot;wl_shm&quot;;
+    if (strcmp(wl_shm_interface, interface) == 0) {
+      state-&gt;wl_shm = wayland_wl_registry_bind(
+          fd, state-&gt;wl_registry, name, interface, interface_len, version);
+    }
+
+    char xdg_wm_base_interface[] = &quot;xdg_wm_base&quot;;
+    if (strcmp(xdg_wm_base_interface, interface) == 0) {
+      state-&gt;xdg_wm_base = wayland_wl_registry_bind(
+          fd, state-&gt;wl_registry, name, interface, interface_len, version);
+    }
+
+    char wl_compositor_interface[] = &quot;wl_compositor&quot;;
+    if (strcmp(wl_compositor_interface, interface) == 0) {
+      state-&gt;wl_compositor = wayland_wl_registry_bind(
+          fd, state-&gt;wl_registry, name, interface, interface_len, version);
+    }
+
+    return;
+  } else if (object_id == wayland_display_object_id &amp;&amp; opcode == wayland_wl_display_error_event) {
+    uint32_t target_object_id = buf_read_u32(msg, msg_len);
+    uint32_t code = buf_read_u32(msg, msg_len);
+    char error[512] = &quot;&quot;;
+    uint32_t error_len = buf_read_u32(msg, msg_len);
+    buf_read_n(msg, msg_len, error, roundup_4(error_len));
+
+    fprintf(stderr, &quot;fatal error: target_object_id=%u code=%u error=%s\n&quot;,
+            target_object_id, code, error);
+    exit(EINVAL);
+  }</code></pre>
 </div>
 <p>Remember: Since the Wayland protocol is a kind of RPC, we need to create the objects first before calling remote methods on them.</p>
 <p>In terms of robustness, we do not have guarantees that every feature (i.e.: interface) we need in our application will be supported by the compositor. It could be a good idea to bail if the interfaces we require are not present.</p>
@@ -659,21 +649,20 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">    while (msg_len &gt; 0)</span>
-<span class="line-number"></span><span class="code-hl">      wayland_handle_message(fd, &amp;state, &amp;msg, &amp;msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    if (state.wl_compositor != 0 &amp;&amp; state.wl_shm != 0 &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">        state.xdg_wm_base != 0 &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">        state.wl_surface == 0) { // Bind phase complete, need to create surface.</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.state == STATE_NONE);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      state.wl_surface = wayland_wl_compositor_create_surface(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      state.xdg_surface = wayland_xdg_wm_base_get_xdg_surface(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      state.xdg_toplevel = wayland_xdg_surface_get_toplevel(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      wayland_wl_surface_commit(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-</code></pre>
+<pre><code class="language-c">    while (msg_len &gt; 0)
+      wayland_handle_message(fd, &amp;state, &amp;msg, &amp;msg_len);
+
+    if (state.wl_compositor != 0 &amp;&amp; state.wl_shm != 0 &amp;&amp;
+        state.xdg_wm_base != 0 &amp;&amp;
+        state.wl_surface == 0) { // Bind phase complete, need to create surface.
+      assert(state.state == STATE_NONE);
+
+      state.wl_surface = wayland_wl_compositor_create_surface(fd, &amp;state);
+      state.xdg_surface = wayland_xdg_wm_base_get_xdg_surface(fd, &amp;state);
+      state.xdg_toplevel = wayland_xdg_surface_get_toplevel(fd, &amp;state);
+      wayland_wl_surface_commit(fd, &amp;state);
+    }
+  }</code></pre>
 </div>
 <h3 id="reacting-to-events-ping-pong">
   <a class="title" href="#reacting-to-events-ping-pong">Reacting to events: ping/pong</a>
@@ -686,15 +675,14 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">if (object_id == state-&gt;xdg_wm_base &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_xdg_wm_base_event_ping) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t ping = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_wm_base@%u.ping: ping=%u\n&quot;, state-&gt;xdg_wm_base, ping);</span>
-<span class="line-number"></span><span class="code-hl">    wayland_xdg_wm_base_pong(fd, state, ping);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-</code></pre>
+<pre><code class="language-c">if (object_id == state-&gt;xdg_wm_base &amp;&amp;
+             opcode == wayland_xdg_wm_base_event_ping) {
+    uint32_t ping = buf_read_u32(msg, msg_len);
+    printf(&quot;&lt;- xdg_wm_base@%u.ping: ping=%u\n&quot;, state-&gt;xdg_wm_base, ping);
+    wayland_xdg_wm_base_pong(fd, state, ping);
+
+    return;
+  }</code></pre>
 </div>
 <h3 id="reacting-to-events-configure-ack-configure">
   <a class="title" href="#reacting-to-events-configure-ack-configure">Reacting to events: configure/ACK configure</a>
@@ -707,17 +695,16 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">if (object_id == state-&gt;xdg_surface &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_xdg_surface_event_configure) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t configure = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_surface@%u.configure: configure=%u\n&quot;, state-&gt;xdg_surface,</span>
-<span class="line-number"></span><span class="code-hl">           configure);</span>
-<span class="line-number"></span><span class="code-hl">    wayland_xdg_surface_ack_configure(fd, state, configure);</span>
-<span class="line-number"></span><span class="code-hl">    state-&gt;state = STATE_SURFACE_ACKED_CONFIGURE;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } </span>
-</code></pre>
+<pre><code class="language-c">if (object_id == state-&gt;xdg_surface &amp;&amp;
+             opcode == wayland_xdg_surface_event_configure) {
+    uint32_t configure = buf_read_u32(msg, msg_len);
+    printf(&quot;&lt;- xdg_surface@%u.configure: configure=%u\n&quot;, state-&gt;xdg_surface,
+           configure);
+    wayland_xdg_surface_ack_configure(fd, state, configure);
+    state-&gt;state = STATE_SURFACE_ACKED_CONFIGURE;
+
+    return;
+  } </code></pre>
 </div>
 <h3 id="rendering-a-frame-the-red-rectangle">
   <a class="title" href="#rendering-a-frame-the-red-rectangle">Rendering a frame: the red rectangle</a>
@@ -739,33 +726,32 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">    if (state.state == STATE_SURFACE_ACKED_CONFIGURE) {</span>
-<span class="line-number"></span><span class="code-hl">      // Render a frame.</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.wl_surface != 0);</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.xdg_surface != 0);</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.xdg_toplevel != 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      if (state.wl_shm_pool == 0)</span>
-<span class="line-number"></span><span class="code-hl">        state.wl_shm_pool = wayland_wl_shm_create_pool(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      if (state.wl_buffer == 0)</span>
-<span class="line-number"></span><span class="code-hl">        state.wl_buffer = wayland_wl_shm_pool_create_buffer(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      assert(state.shm_pool_data != 0);</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.shm_pool_size != 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      uint32_t *pixels = (uint32_t *)state.shm_pool_data;</span>
-<span class="line-number"></span><span class="code-hl">      for (uint32_t i = 0; i &lt; state.w * state.h; i++) {</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t r = 0xff;</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t g = 0;</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t b = 0;</span>
-<span class="line-number"></span><span class="code-hl">        pixels[i] = (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;</span>
-<span class="line-number"></span><span class="code-hl">      }</span>
-<span class="line-number"></span><span class="code-hl">      wayland_wl_surface_attach(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      wayland_wl_surface_commit(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      state.state = STATE_SURFACE_ATTACHED;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-</code></pre>
+<pre><code class="language-c">    if (state.state == STATE_SURFACE_ACKED_CONFIGURE) {
+      // Render a frame.
+      assert(state.wl_surface != 0);
+      assert(state.xdg_surface != 0);
+      assert(state.xdg_toplevel != 0);
+
+      if (state.wl_shm_pool == 0)
+        state.wl_shm_pool = wayland_wl_shm_create_pool(fd, &amp;state);
+      if (state.wl_buffer == 0)
+        state.wl_buffer = wayland_wl_shm_pool_create_buffer(fd, &amp;state);
+
+      assert(state.shm_pool_data != 0);
+      assert(state.shm_pool_size != 0);
+
+      uint32_t *pixels = (uint32_t *)state.shm_pool_data;
+      for (uint32_t i = 0; i &lt; state.w * state.h; i++) {
+        uint8_t r = 0xff;
+        uint8_t g = 0;
+        uint8_t b = 0;
+        pixels[i] = (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;
+      }
+      wayland_wl_surface_attach(fd, &amp;state);
+      wayland_wl_surface_commit(fd, &amp;state);
+
+      state.state = STATE_SURFACE_ATTACHED;
+    }</code></pre>
 </div>
 <p>Result:</p>
 <p><img src="wayland-screenshot-red.png" alt="Result, red" /></p>
@@ -780,14 +766,13 @@ The compositor responds with a series of events, listing the available global ob
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="line-number"></span><span class="code-hl">$ file wayland.png</span>
-<span class="line-number"></span><span class="code-hl">wayland.png: PNG image data, 117 x 150, 8-bit/color RGBA, non-interlaced</span>
-<span class="line-number"></span><span class="code-hl">$ convert wayland.png wayland.ppm</span>
-<span class="line-number"></span><span class="code-hl">$ file wayland.ppm</span>
-<span class="line-number"></span><span class="code-hl">wayland.ppm: Netpbm image data, size = 117 x 150, rawbits, pixmap</span>
-<span class="line-number"></span><span class="code-hl">$ xxd -s +15 -i wayland.ppm  &gt; wayland-logo.h</span>
-<span class="line-number"></span><span class="code-hl">$ sed -i 's/wayland_ppm/wayland_logo/g' wayland-logo.h</span>
-</code></pre>
+<pre><code class="language-shell">$ file wayland.png
+wayland.png: PNG image data, 117 x 150, 8-bit/color RGBA, non-interlaced
+$ convert wayland.png wayland.ppm
+$ file wayland.ppm
+wayland.ppm: Netpbm image data, size = 117 x 150, rawbits, pixmap
+$ xxd -s +15 -i wayland.ppm  &gt; wayland-logo.h
+$ sed -i 's/wayland_ppm/wayland_logo/g' wayland-logo.h</code></pre>
 </div>
 <p><em>The resulting C array created by <code>xxd</code> will be named after the input file i.e. <code>wayland_ppm</code>. We rename it with the last command to something more human-readable.</em></p>
 <p>The image is now in the <code>RGB</code> format (3 bytes per pixel), which we have to convert to the <code>XRGB</code> format (4 bytes per pixel). Our frame rendering loop becomes:</p>
@@ -796,17 +781,16 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#include &quot;wayland-logo.h&quot;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">[...]</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      for (uint32_t i = 0; i &lt; state.w * state.h; i++) {</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t r = wayland_logo[i * 3 + 0];</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t g = wayland_logo[i * 3 + 1];</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t b = wayland_logo[i * 3 + 2];</span>
-<span class="line-number"></span><span class="code-hl">        pixels[i] = (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;</span>
-<span class="line-number"></span><span class="code-hl">      }</span>
-</code></pre>
+<pre><code class="language-c">#include &quot;wayland-logo.h&quot;
+
+[...]
+
+      for (uint32_t i = 0; i &lt; state.w * state.h; i++) {
+        uint8_t r = wayland_logo[i * 3 + 0];
+        uint8_t g = wayland_logo[i * 3 + 1];
+        uint8_t b = wayland_logo[i * 3 + 2];
+        pixels[i] = (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;
+      }</code></pre>
 </div>
 <p>And finally we see the result.</p>
 <p>Tiled: <img src="wayland-screenshot-tiled1.png" alt="Result, tiled" /></p>
@@ -834,723 +818,722 @@ The compositor responds with a series of events, listing the available global ob
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="line-number"></span><span class="code-hl">#define _POSIX_C_SOURCE 200112L</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;assert.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;errno.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;fcntl.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;inttypes.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stddef.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdint.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdio.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;stdlib.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;string.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;sys/mman.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;sys/socket.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;sys/time.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;sys/un.h&gt;</span>
-<span class="line-number"></span><span class="code-hl">#include &lt;unistd.h&gt;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#include &quot;wayland-logo.h&quot;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define cstring_len(s) (sizeof(s) - 1)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">#define roundup_4(n) (((n) + 3) &amp; -4)</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_current_id = 1;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t wayland_display_object_id = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_registry_event_global = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_shm_pool_event_format = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_buffer_event_release = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_wm_base_event_ping = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_toplevel_event_configure = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_toplevel_event_close = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_surface_event_configure = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_display_get_registry_opcode = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_registry_bind_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_compositor_create_surface_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_wm_base_pong_opcode = 3;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_surface_ack_configure_opcode = 4;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_shm_create_pool_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_wm_base_get_xdg_surface_opcode = 2;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_shm_pool_create_buffer_opcode = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_surface_attach_opcode = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_xdg_surface_get_toplevel_opcode = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_surface_commit_opcode = 6;</span>
-<span class="line-number"></span><span class="code-hl">static const uint16_t wayland_wl_display_error_event = 0;</span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t wayland_format_xrgb8888 = 1;</span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t wayland_header_size = 8;</span>
-<span class="line-number"></span><span class="code-hl">static const uint32_t color_channels = 4;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef enum state_state_t state_state_t;</span>
-<span class="line-number"></span><span class="code-hl">enum state_state_t {</span>
-<span class="line-number"></span><span class="code-hl">  STATE_NONE,</span>
-<span class="line-number"></span><span class="code-hl">  STATE_SURFACE_ACKED_CONFIGURE,</span>
-<span class="line-number"></span><span class="code-hl">  STATE_SURFACE_ATTACHED,</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">typedef struct state_t state_t;</span>
-<span class="line-number"></span><span class="code-hl">struct state_t {</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_registry;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_shm;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_shm_pool;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_buffer;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t xdg_wm_base;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t xdg_surface;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_compositor;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t wl_surface;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t xdg_toplevel;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t stride;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t w;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t h;</span>
-<span class="line-number"></span><span class="code-hl">  uint32_t shm_pool_size;</span>
-<span class="line-number"></span><span class="code-hl">  int shm_fd;</span>
-<span class="line-number"></span><span class="code-hl">  uint8_t *shm_pool_data;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  state_state_t state;</span>
-<span class="line-number"></span><span class="code-hl">};</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static int wayland_display_connect() {</span>
-<span class="line-number"></span><span class="code-hl">  char *xdg_runtime_dir = getenv(&quot;XDG_RUNTIME_DIR&quot;);</span>
-<span class="line-number"></span><span class="code-hl">  if (xdg_runtime_dir == NULL)</span>
-<span class="line-number"></span><span class="code-hl">    return EINVAL;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t xdg_runtime_dir_len = strlen(xdg_runtime_dir);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  struct sockaddr_un addr = {.sun_family = AF_UNIX};</span>
-<span class="line-number"></span><span class="code-hl">  assert(xdg_runtime_dir_len &lt;= cstring_len(addr.sun_path));</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t socket_path_len = 0;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  memcpy(addr.sun_path, xdg_runtime_dir, xdg_runtime_dir_len);</span>
-<span class="line-number"></span><span class="code-hl">  socket_path_len += xdg_runtime_dir_len;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  addr.sun_path[socket_path_len++] = '/';</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  char *wayland_display = getenv(&quot;WAYLAND_DISPLAY&quot;);</span>
-<span class="line-number"></span><span class="code-hl">  if (wayland_display == NULL) {</span>
-<span class="line-number"></span><span class="code-hl">    char wayland_display_default[] = &quot;wayland-0&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    uint64_t wayland_display_default_len = cstring_len(wayland_display_default);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    memcpy(addr.sun_path + socket_path_len, wayland_display_default,</span>
-<span class="line-number"></span><span class="code-hl">           wayland_display_default_len);</span>
-<span class="line-number"></span><span class="code-hl">    socket_path_len += wayland_display_default_len;</span>
-<span class="line-number"></span><span class="code-hl">  } else {</span>
-<span class="line-number"></span><span class="code-hl">    uint64_t wayland_display_len = strlen(wayland_display);</span>
-<span class="line-number"></span><span class="code-hl">    memcpy(addr.sun_path + socket_path_len, wayland_display,</span>
-<span class="line-number"></span><span class="code-hl">           wayland_display_len);</span>
-<span class="line-number"></span><span class="code-hl">    socket_path_len += wayland_display_len;</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  int fd = socket(AF_UNIX, SOCK_STREAM, 0);</span>
-<span class="line-number"></span><span class="code-hl">  if (fd == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (connect(fd, (struct sockaddr *)&amp;addr, sizeof(addr)) == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return fd;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_write_u32(char *buf, uint64_t *buf_size, uint64_t buf_cap,</span>
-<span class="line-number"></span><span class="code-hl">                          uint32_t x) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size + sizeof(x) &lt;= buf_cap);</span>
-<span class="line-number"></span><span class="code-hl">  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *(uint32_t *)(buf + *buf_size) = x;</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size += sizeof(x);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_write_u16(char *buf, uint64_t *buf_size, uint64_t buf_cap,</span>
-<span class="line-number"></span><span class="code-hl">                          uint16_t x) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size + sizeof(x) &lt;= buf_cap);</span>
-<span class="line-number"></span><span class="code-hl">  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *(uint16_t *)(buf + *buf_size) = x;</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size += sizeof(x);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_write_string(char *buf, uint64_t *buf_size, uint64_t buf_cap,</span>
-<span class="line-number"></span><span class="code-hl">                             char *src, uint32_t src_len) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size + src_len &lt;= buf_cap);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(buf, buf_size, buf_cap, src_len);</span>
-<span class="line-number"></span><span class="code-hl">  memcpy(buf + *buf_size, src, roundup_4(src_len));</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size += roundup_4(src_len);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t buf_read_u32(char **buf, uint64_t *buf_size) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size &gt;= sizeof(uint32_t));</span>
-<span class="line-number"></span><span class="code-hl">  assert((size_t)*buf % sizeof(uint32_t) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t res = *(uint32_t *)(*buf);</span>
-<span class="line-number"></span><span class="code-hl">  *buf += sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size -= sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return res;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint16_t buf_read_u16(char **buf, uint64_t *buf_size) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size &gt;= sizeof(uint16_t));</span>
-<span class="line-number"></span><span class="code-hl">  assert((size_t)*buf % sizeof(uint16_t) == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t res = *(uint16_t *)(*buf);</span>
-<span class="line-number"></span><span class="code-hl">  *buf += sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size -= sizeof(res);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return res;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void buf_read_n(char **buf, uint64_t *buf_size, char *dst, uint64_t n) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*buf_size &gt;= n);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  memcpy(dst, *buf, n);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *buf += n;</span>
-<span class="line-number"></span><span class="code-hl">  *buf_size -= n;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_wl_display_get_registry(int fd) {</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_display_object_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_wl_display_get_registry_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_display@%u.get_registry: wl_registry=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">         wayland_display_object_id, wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_wl_registry_bind(int fd, uint32_t registry,</span>
-<span class="line-number"></span><span class="code-hl">                                         uint32_t name, char *interface,</span>
-<span class="line-number"></span><span class="code-hl">                                         uint32_t interface_len,</span>
-<span class="line-number"></span><span class="code-hl">                                         uint32_t version) {</span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[512] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), registry);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_registry_bind_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(name) + sizeof(interface_len) +</span>
-<span class="line-number"></span><span class="code-hl">      roundup_4(interface_len) + sizeof(version) + sizeof(wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), name);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_string(msg, &amp;msg_size, sizeof(msg), interface, interface_len);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), version);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(msg_size == roundup_4(msg_size));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_registry@%u.bind: name=%u interface=%.*s version=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">         registry, name, interface_len, interface, version);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_wl_compositor_create_surface(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_compositor &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_compositor);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_wl_compositor_create_surface_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_compositor@%u.create_surface: wl_surface=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">         state-&gt;wl_compositor, wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void create_shared_memory_file(uint64_t size, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  char name[255] = &quot;/&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  for (uint64_t i = 1; i &lt; cstring_len(name); i++) {</span>
-<span class="line-number"></span><span class="code-hl">    name[i] = ((double)rand()) / (double)RAND_MAX * 26 + 'a';</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  int fd = shm_open(name, O_RDWR | O_EXCL | O_CREAT, 0600);</span>
-<span class="line-number"></span><span class="code-hl">  if (fd == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(shm_unlink(name) != -1);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (ftruncate(fd, size) == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  state-&gt;shm_pool_data =</span>
-<span class="line-number"></span><span class="code-hl">      mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);</span>
-<span class="line-number"></span><span class="code-hl">  assert((void*)-1 != state-&gt;shm_pool_data);</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;shm_pool_data != NULL);</span>
-<span class="line-number"></span><span class="code-hl">  state-&gt;shm_fd = fd;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void wayland_xdg_wm_base_pong(int fd, state_t *state, uint32_t ping) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;xdg_wm_base &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_surface &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_wm_base);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_xdg_wm_base_pong_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size = wayland_header_size + sizeof(ping);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), ping);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; xdg_wm_base@%u.pong: ping=%u\n&quot;, state-&gt;xdg_wm_base, ping);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void wayland_xdg_surface_ack_configure(int fd, state_t *state,</span>
-<span class="line-number"></span><span class="code-hl">                                              uint32_t configure) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;xdg_surface &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_surface);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_xdg_surface_ack_configure_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size = wayland_header_size + sizeof(configure);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), configure);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; xdg_surface@%u.ack_configure: configure=%u\n&quot;, state-&gt;xdg_surface,</span>
-<span class="line-number"></span><span class="code-hl">         configure);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_wl_shm_create_pool(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;shm_pool_size &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_shm);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_shm_create_pool_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size = wayland_header_size +</span>
-<span class="line-number"></span><span class="code-hl">                                sizeof(wayland_current_id) +</span>
-<span class="line-number"></span><span class="code-hl">                                sizeof(state-&gt;shm_pool_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;shm_pool_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_size) == msg_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Send the file descriptor as ancillary data.</span>
-<span class="line-number"></span><span class="code-hl">  // UNIX/Macros monstrosities ahead.</span>
-<span class="line-number"></span><span class="code-hl">  char buf[CMSG_SPACE(sizeof(state-&gt;shm_fd))] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  struct iovec io = {.iov_base = msg, .iov_len = msg_size};</span>
-<span class="line-number"></span><span class="code-hl">  struct msghdr socket_msg = {</span>
-<span class="line-number"></span><span class="code-hl">      .msg_iov = &amp;io,</span>
-<span class="line-number"></span><span class="code-hl">      .msg_iovlen = 1,</span>
-<span class="line-number"></span><span class="code-hl">      .msg_control = buf,</span>
-<span class="line-number"></span><span class="code-hl">      .msg_controllen = sizeof(buf),</span>
-<span class="line-number"></span><span class="code-hl">  };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  struct cmsghdr *cmsg = CMSG_FIRSTHDR(&amp;socket_msg);</span>
-<span class="line-number"></span><span class="code-hl">  cmsg-&gt;cmsg_level = SOL_SOCKET;</span>
-<span class="line-number"></span><span class="code-hl">  cmsg-&gt;cmsg_type = SCM_RIGHTS;</span>
-<span class="line-number"></span><span class="code-hl">  cmsg-&gt;cmsg_len = CMSG_LEN(sizeof(state-&gt;shm_fd));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  *((int *)CMSG_DATA(cmsg)) = state-&gt;shm_fd;</span>
-<span class="line-number"></span><span class="code-hl">  socket_msg.msg_controllen = CMSG_SPACE(sizeof(state-&gt;shm_fd));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (sendmsg(fd, &amp;socket_msg, 0) == -1)</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_shm@%u.create_pool: wl_shm_pool=%u\n&quot;, state-&gt;wl_shm,</span>
-<span class="line-number"></span><span class="code-hl">         wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_xdg_wm_base_get_xdg_surface(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;xdg_wm_base &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_surface &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_wm_base);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_xdg_wm_base_get_xdg_surface_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size = wayland_header_size +</span>
-<span class="line-number"></span><span class="code-hl">                                sizeof(wayland_current_id) +</span>
-<span class="line-number"></span><span class="code-hl">                                sizeof(state-&gt;wl_surface);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_surface);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; xdg_wm_base@%u.get_xdg_surface: xdg_surface=%u wl_surface=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">         state-&gt;xdg_wm_base, wayland_current_id, state-&gt;wl_surface);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_wl_shm_pool_create_buffer(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_shm_pool &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_shm_pool);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_wl_shm_pool_create_buffer_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(wayland_current_id) + sizeof(uint32_t) * 5;</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t offset = 0;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), offset);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;w);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;h);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;stride);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t format = wayland_format_xrgb8888;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), format);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_shm_pool@%u.create_buffer: wl_buffer=%u\n&quot;, state-&gt;wl_shm_pool,</span>
-<span class="line-number"></span><span class="code-hl">         wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void wayland_wl_surface_attach(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_surface &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_buffer &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_surface);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_surface_attach_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(state-&gt;wl_buffer) + sizeof(uint32_t) * 2;</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_buffer);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t x = 0, y = 0;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), x);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), y);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_surface@%u.attach: wl_buffer=%u\n&quot;, state-&gt;wl_surface,</span>
-<span class="line-number"></span><span class="code-hl">         state-&gt;wl_buffer);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static uint32_t wayland_xdg_surface_get_toplevel(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;xdg_surface &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_surface);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg),</span>
-<span class="line-number"></span><span class="code-hl">                wayland_xdg_surface_get_toplevel_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size =</span>
-<span class="line-number"></span><span class="code-hl">      wayland_header_size + sizeof(wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  wayland_current_id++;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; xdg_surface@%u.get_toplevel: xdg_toplevel=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">         state-&gt;xdg_surface, wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  return wayland_current_id;</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void wayland_wl_surface_commit(int fd, state_t *state) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(state-&gt;wl_surface &gt; 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint64_t msg_size = 0;</span>
-<span class="line-number"></span><span class="code-hl">  char msg[128] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_surface);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_surface_commit_opcode);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t msg_announced_size = wayland_header_size;</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(msg_announced_size) == msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))</span>
-<span class="line-number"></span><span class="code-hl">    exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  printf(&quot;-&gt; wl_surface@%u.commit: \n&quot;, state-&gt;wl_surface);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">static void wayland_handle_message(int fd, state_t *state, char **msg,</span>
-<span class="line-number"></span><span class="code-hl">                                   uint64_t *msg_len) {</span>
-<span class="line-number"></span><span class="code-hl">  assert(*msg_len &gt;= 8);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t object_id = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">  assert(object_id &lt;= wayland_current_id);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t opcode = buf_read_u16(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint16_t announced_size = buf_read_u16(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">  assert(roundup_4(announced_size) &lt;= announced_size);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  uint32_t header_size =</span>
-<span class="line-number"></span><span class="code-hl">      sizeof(object_id) + sizeof(opcode) + sizeof(announced_size);</span>
-<span class="line-number"></span><span class="code-hl">  assert(announced_size &lt;= header_size + *msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  if (object_id == state-&gt;wl_registry &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">      opcode == wayland_wl_registry_event_global) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t name = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    uint32_t interface_len = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t padded_interface_len = roundup_4(interface_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char interface[512] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    assert(padded_interface_len &lt;= cstring_len(interface));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    buf_read_n(msg, msg_len, interface, padded_interface_len);</span>
-<span class="line-number"></span><span class="code-hl">    // The length includes the NULL terminator.</span>
-<span class="line-number"></span><span class="code-hl">    assert(interface[interface_len - 1] == 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    uint32_t version = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- wl_registry@%u.global: name=%u interface=%.*s version=%u\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">           state-&gt;wl_registry, name, interface_len, interface, version);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    assert(announced_size == sizeof(object_id) + sizeof(announced_size) +</span>
-<span class="line-number"></span><span class="code-hl">                                 sizeof(opcode) + sizeof(name) +</span>
-<span class="line-number"></span><span class="code-hl">                                 sizeof(interface_len) + padded_interface_len +</span>
-<span class="line-number"></span><span class="code-hl">                                 sizeof(version));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char wl_shm_interface[] = &quot;wl_shm&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    if (strcmp(wl_shm_interface, interface) == 0) {</span>
-<span class="line-number"></span><span class="code-hl">      state-&gt;wl_shm = wayland_wl_registry_bind(</span>
-<span class="line-number"></span><span class="code-hl">          fd, state-&gt;wl_registry, name, interface, interface_len, version);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char xdg_wm_base_interface[] = &quot;xdg_wm_base&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    if (strcmp(xdg_wm_base_interface, interface) == 0) {</span>
-<span class="line-number"></span><span class="code-hl">      state-&gt;xdg_wm_base = wayland_wl_registry_bind(</span>
-<span class="line-number"></span><span class="code-hl">          fd, state-&gt;wl_registry, name, interface, interface_len, version);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char wl_compositor_interface[] = &quot;wl_compositor&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    if (strcmp(wl_compositor_interface, interface) == 0) {</span>
-<span class="line-number"></span><span class="code-hl">      state-&gt;wl_compositor = wayland_wl_registry_bind(</span>
-<span class="line-number"></span><span class="code-hl">          fd, state-&gt;wl_registry, name, interface, interface_len, version);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == wayland_display_object_id &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_wl_display_error_event) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t target_object_id = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t code = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    char error[512] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t error_len = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    buf_read_n(msg, msg_len, error, roundup_4(error_len));</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    fprintf(stderr, &quot;fatal error: target_object_id=%u code=%u error=%s\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">            target_object_id, code, error);</span>
-<span class="line-number"></span><span class="code-hl">    exit(EINVAL);</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == state-&gt;wl_shm &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_shm_pool_event_format) {</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    uint32_t format = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- wl_shm: format=%#x\n&quot;, format);</span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == state-&gt;wl_buffer &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_wl_buffer_event_release) {</span>
-<span class="line-number"></span><span class="code-hl">    // No-op, for now.</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_wl_buffer@%u.release\n&quot;, state-&gt;wl_buffer);</span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == state-&gt;xdg_wm_base &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_xdg_wm_base_event_ping) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t ping = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_wm_base@%u.ping: ping=%u\n&quot;, state-&gt;xdg_wm_base, ping);</span>
-<span class="line-number"></span><span class="code-hl">    wayland_xdg_wm_base_pong(fd, state, ping);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == state-&gt;xdg_toplevel &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_xdg_toplevel_event_configure) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t w = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t h = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t len = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    char buf[256] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    assert(len &lt;= sizeof(buf));</span>
-<span class="line-number"></span><span class="code-hl">    buf_read_n(msg, msg_len, buf, len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_toplevel@%u.configure: w=%u h=%u states[%u]\n&quot;,</span>
-<span class="line-number"></span><span class="code-hl">           state-&gt;xdg_toplevel, w, h, len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == state-&gt;xdg_surface &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_xdg_surface_event_configure) {</span>
-<span class="line-number"></span><span class="code-hl">    uint32_t configure = buf_read_u32(msg, msg_len);</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_surface@%u.configure: configure=%u\n&quot;, state-&gt;xdg_surface,</span>
-<span class="line-number"></span><span class="code-hl">           configure);</span>
-<span class="line-number"></span><span class="code-hl">    wayland_xdg_surface_ack_configure(fd, state, configure);</span>
-<span class="line-number"></span><span class="code-hl">    state-&gt;state = STATE_SURFACE_ACKED_CONFIGURE;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    return;</span>
-<span class="line-number"></span><span class="code-hl">  } else if (object_id == state-&gt;xdg_toplevel &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">             opcode == wayland_xdg_toplevel_event_close) {</span>
-<span class="line-number"></span><span class="code-hl">    printf(&quot;&lt;- xdg_toplevel@%u.close\n&quot;, state-&gt;xdg_toplevel);</span>
-<span class="line-number"></span><span class="code-hl">    exit(0);</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  fprintf(stderr, &quot;object_id=%u opcode=%u msg_len=%lu\n&quot;, object_id, opcode,</span>
-<span class="line-number"></span><span class="code-hl">          *msg_len);</span>
-<span class="line-number"></span><span class="code-hl">  assert(0 &amp;&amp; &quot;todo&quot;);</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">int main() {</span>
-<span class="line-number"></span><span class="code-hl">  struct timeval tv = {0};</span>
-<span class="line-number"></span><span class="code-hl">  assert(gettimeofday(&amp;tv, NULL) != -1);</span>
-<span class="line-number"></span><span class="code-hl">  srand(tv.tv_sec * 1000 * 1000 + tv.tv_usec);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  int fd = wayland_display_connect();</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  state_t state = {</span>
-<span class="line-number"></span><span class="code-hl">      .wl_registry = wayland_wl_display_get_registry(fd),</span>
-<span class="line-number"></span><span class="code-hl">      .w = 117,</span>
-<span class="line-number"></span><span class="code-hl">      .h = 150,</span>
-<span class="line-number"></span><span class="code-hl">      .stride = 117 * color_channels,</span>
-<span class="line-number"></span><span class="code-hl">  };</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  // Single buffering.</span>
-<span class="line-number"></span><span class="code-hl">  state.shm_pool_size = state.h * state.stride;</span>
-<span class="line-number"></span><span class="code-hl">  create_shared_memory_file(state.shm_pool_size, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">  while (1) {</span>
-<span class="line-number"></span><span class="code-hl">    char read_buf[4096] = &quot;&quot;;</span>
-<span class="line-number"></span><span class="code-hl">    int64_t read_bytes = recv(fd, read_buf, sizeof(read_buf), 0);</span>
-<span class="line-number"></span><span class="code-hl">    if (read_bytes == -1)</span>
-<span class="line-number"></span><span class="code-hl">      exit(errno);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    char *msg = read_buf;</span>
-<span class="line-number"></span><span class="code-hl">    uint64_t msg_len = (uint64_t)read_bytes;</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    while (msg_len &gt; 0)</span>
-<span class="line-number"></span><span class="code-hl">      wayland_handle_message(fd, &amp;state, &amp;msg, &amp;msg_len);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    if (state.wl_compositor != 0 &amp;&amp; state.wl_shm != 0 &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">        state.xdg_wm_base != 0 &amp;&amp;</span>
-<span class="line-number"></span><span class="code-hl">        state.wl_surface == 0) { // Bind phase complete, need to create surface.</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.state == STATE_NONE);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      state.wl_surface = wayland_wl_compositor_create_surface(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      state.xdg_surface = wayland_xdg_wm_base_get_xdg_surface(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      state.xdg_toplevel = wayland_xdg_surface_get_toplevel(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      wayland_wl_surface_commit(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">    if (state.state == STATE_SURFACE_ACKED_CONFIGURE) {</span>
-<span class="line-number"></span><span class="code-hl">      // Render a frame.</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.wl_surface != 0);</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.xdg_surface != 0);</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.xdg_toplevel != 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      if (state.wl_shm_pool == 0)</span>
-<span class="line-number"></span><span class="code-hl">        state.wl_shm_pool = wayland_wl_shm_create_pool(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      if (state.wl_buffer == 0)</span>
-<span class="line-number"></span><span class="code-hl">        state.wl_buffer = wayland_wl_shm_pool_create_buffer(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      assert(state.shm_pool_data != 0);</span>
-<span class="line-number"></span><span class="code-hl">      assert(state.shm_pool_size != 0);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      uint32_t *pixels = (uint32_t *)state.shm_pool_data;</span>
-<span class="line-number"></span><span class="code-hl">      for (uint32_t i = 0; i &lt; state.w * state.h; i++) {</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t r = wayland_logo[i * 3 + 0];</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t g = wayland_logo[i * 3 + 1];</span>
-<span class="line-number"></span><span class="code-hl">        uint8_t b = wayland_logo[i * 3 + 2];</span>
-<span class="line-number"></span><span class="code-hl">        pixels[i] = (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;</span>
-<span class="line-number"></span><span class="code-hl">      }</span>
-<span class="line-number"></span><span class="code-hl">      wayland_wl_surface_attach(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl">      wayland_wl_surface_commit(fd, &amp;state);</span>
-<span class="line-number"></span><span class="code-hl"></span>
-<span class="line-number"></span><span class="code-hl">      state.state = STATE_SURFACE_ATTACHED;</span>
-<span class="line-number"></span><span class="code-hl">    }</span>
-<span class="line-number"></span><span class="code-hl">  }</span>
-<span class="line-number"></span><span class="code-hl">}</span>
-</code></pre>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200112L
+#include &lt;assert.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;inttypes.h&gt;
+#include &lt;stddef.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;sys/time.h&gt;
+#include &lt;sys/un.h&gt;
+#include &lt;unistd.h&gt;
+
+#include &quot;wayland-logo.h&quot;
+
+#define cstring_len(s) (sizeof(s) - 1)
+
+#define roundup_4(n) (((n) + 3) &amp; -4)
+
+static uint32_t wayland_current_id = 1;
+
+static const uint32_t wayland_display_object_id = 1;
+static const uint16_t wayland_wl_registry_event_global = 0;
+static const uint16_t wayland_shm_pool_event_format = 0;
+static const uint16_t wayland_wl_buffer_event_release = 0;
+static const uint16_t wayland_xdg_wm_base_event_ping = 0;
+static const uint16_t wayland_xdg_toplevel_event_configure = 0;
+static const uint16_t wayland_xdg_toplevel_event_close = 1;
+static const uint16_t wayland_xdg_surface_event_configure = 0;
+static const uint16_t wayland_wl_display_get_registry_opcode = 1;
+static const uint16_t wayland_wl_registry_bind_opcode = 0;
+static const uint16_t wayland_wl_compositor_create_surface_opcode = 0;
+static const uint16_t wayland_xdg_wm_base_pong_opcode = 3;
+static const uint16_t wayland_xdg_surface_ack_configure_opcode = 4;
+static const uint16_t wayland_wl_shm_create_pool_opcode = 0;
+static const uint16_t wayland_xdg_wm_base_get_xdg_surface_opcode = 2;
+static const uint16_t wayland_wl_shm_pool_create_buffer_opcode = 0;
+static const uint16_t wayland_wl_surface_attach_opcode = 1;
+static const uint16_t wayland_xdg_surface_get_toplevel_opcode = 1;
+static const uint16_t wayland_wl_surface_commit_opcode = 6;
+static const uint16_t wayland_wl_display_error_event = 0;
+static const uint32_t wayland_format_xrgb8888 = 1;
+static const uint32_t wayland_header_size = 8;
+static const uint32_t color_channels = 4;
+
+typedef enum state_state_t state_state_t;
+enum state_state_t {
+  STATE_NONE,
+  STATE_SURFACE_ACKED_CONFIGURE,
+  STATE_SURFACE_ATTACHED,
+};
+
+typedef struct state_t state_t;
+struct state_t {
+  uint32_t wl_registry;
+  uint32_t wl_shm;
+  uint32_t wl_shm_pool;
+  uint32_t wl_buffer;
+  uint32_t xdg_wm_base;
+  uint32_t xdg_surface;
+  uint32_t wl_compositor;
+  uint32_t wl_surface;
+  uint32_t xdg_toplevel;
+  uint32_t stride;
+  uint32_t w;
+  uint32_t h;
+  uint32_t shm_pool_size;
+  int shm_fd;
+  uint8_t *shm_pool_data;
+
+  state_state_t state;
+};
+
+static int wayland_display_connect() {
+  char *xdg_runtime_dir = getenv(&quot;XDG_RUNTIME_DIR&quot;);
+  if (xdg_runtime_dir == NULL)
+    return EINVAL;
+
+  uint64_t xdg_runtime_dir_len = strlen(xdg_runtime_dir);
+
+  struct sockaddr_un addr = {.sun_family = AF_UNIX};
+  assert(xdg_runtime_dir_len &lt;= cstring_len(addr.sun_path));
+  uint64_t socket_path_len = 0;
+
+  memcpy(addr.sun_path, xdg_runtime_dir, xdg_runtime_dir_len);
+  socket_path_len += xdg_runtime_dir_len;
+
+  addr.sun_path[socket_path_len++] = '/';
+
+  char *wayland_display = getenv(&quot;WAYLAND_DISPLAY&quot;);
+  if (wayland_display == NULL) {
+    char wayland_display_default[] = &quot;wayland-0&quot;;
+    uint64_t wayland_display_default_len = cstring_len(wayland_display_default);
+
+    memcpy(addr.sun_path + socket_path_len, wayland_display_default,
+           wayland_display_default_len);
+    socket_path_len += wayland_display_default_len;
+  } else {
+    uint64_t wayland_display_len = strlen(wayland_display);
+    memcpy(addr.sun_path + socket_path_len, wayland_display,
+           wayland_display_len);
+    socket_path_len += wayland_display_len;
+  }
+
+  int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+  if (fd == -1)
+    exit(errno);
+
+  if (connect(fd, (struct sockaddr *)&amp;addr, sizeof(addr)) == -1)
+    exit(errno);
+
+  return fd;
+}
+
+static void buf_write_u32(char *buf, uint64_t *buf_size, uint64_t buf_cap,
+                          uint32_t x) {
+  assert(*buf_size + sizeof(x) &lt;= buf_cap);
+  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);
+
+  *(uint32_t *)(buf + *buf_size) = x;
+  *buf_size += sizeof(x);
+}
+
+static void buf_write_u16(char *buf, uint64_t *buf_size, uint64_t buf_cap,
+                          uint16_t x) {
+  assert(*buf_size + sizeof(x) &lt;= buf_cap);
+  assert(((size_t)buf + *buf_size) % sizeof(x) == 0);
+
+  *(uint16_t *)(buf + *buf_size) = x;
+  *buf_size += sizeof(x);
+}
+
+static void buf_write_string(char *buf, uint64_t *buf_size, uint64_t buf_cap,
+                             char *src, uint32_t src_len) {
+  assert(*buf_size + src_len &lt;= buf_cap);
+
+  buf_write_u32(buf, buf_size, buf_cap, src_len);
+  memcpy(buf + *buf_size, src, roundup_4(src_len));
+  *buf_size += roundup_4(src_len);
+}
+
+static uint32_t buf_read_u32(char **buf, uint64_t *buf_size) {
+  assert(*buf_size &gt;= sizeof(uint32_t));
+  assert((size_t)*buf % sizeof(uint32_t) == 0);
+
+  uint32_t res = *(uint32_t *)(*buf);
+  *buf += sizeof(res);
+  *buf_size -= sizeof(res);
+
+  return res;
+}
+
+static uint16_t buf_read_u16(char **buf, uint64_t *buf_size) {
+  assert(*buf_size &gt;= sizeof(uint16_t));
+  assert((size_t)*buf % sizeof(uint16_t) == 0);
+
+  uint16_t res = *(uint16_t *)(*buf);
+  *buf += sizeof(res);
+  *buf_size -= sizeof(res);
+
+  return res;
+}
+
+static void buf_read_n(char **buf, uint64_t *buf_size, char *dst, uint64_t n) {
+  assert(*buf_size &gt;= n);
+
+  memcpy(dst, *buf, n);
+
+  *buf += n;
+  *buf_size -= n;
+}
+
+static uint32_t wayland_wl_display_get_registry(int fd) {
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_display_object_id);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_wl_display_get_registry_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(wayland_current_id);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_display@%u.get_registry: wl_registry=%u\n&quot;,
+         wayland_display_object_id, wayland_current_id);
+
+  return wayland_current_id;
+}
+
+static uint32_t wayland_wl_registry_bind(int fd, uint32_t registry,
+                                         uint32_t name, char *interface,
+                                         uint32_t interface_len,
+                                         uint32_t version) {
+  uint64_t msg_size = 0;
+  char msg[512] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), registry);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_registry_bind_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(name) + sizeof(interface_len) +
+      roundup_4(interface_len) + sizeof(version) + sizeof(wayland_current_id);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), name);
+  buf_write_string(msg, &amp;msg_size, sizeof(msg), interface, interface_len);
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), version);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  assert(msg_size == roundup_4(msg_size));
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_registry@%u.bind: name=%u interface=%.*s version=%u\n&quot;,
+         registry, name, interface_len, interface, version);
+
+  return wayland_current_id;
+}
+
+static uint32_t wayland_wl_compositor_create_surface(int fd, state_t *state) {
+  assert(state-&gt;wl_compositor &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_compositor);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_wl_compositor_create_surface_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(wayland_current_id);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_compositor@%u.create_surface: wl_surface=%u\n&quot;,
+         state-&gt;wl_compositor, wayland_current_id);
+
+  return wayland_current_id;
+}
+
+static void create_shared_memory_file(uint64_t size, state_t *state) {
+  char name[255] = &quot;/&quot;;
+  for (uint64_t i = 1; i &lt; cstring_len(name); i++) {
+    name[i] = ((double)rand()) / (double)RAND_MAX * 26 + 'a';
+  }
+
+  int fd = shm_open(name, O_RDWR | O_EXCL | O_CREAT, 0600);
+  if (fd == -1)
+    exit(errno);
+
+  assert(shm_unlink(name) != -1);
+
+  if (ftruncate(fd, size) == -1)
+    exit(errno);
+
+  state-&gt;shm_pool_data =
+      mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  assert((void*)-1 != state-&gt;shm_pool_data);
+  assert(state-&gt;shm_pool_data != NULL);
+  state-&gt;shm_fd = fd;
+}
+
+static void wayland_xdg_wm_base_pong(int fd, state_t *state, uint32_t ping) {
+  assert(state-&gt;xdg_wm_base &gt; 0);
+  assert(state-&gt;wl_surface &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_wm_base);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_xdg_wm_base_pong_opcode);
+
+  uint16_t msg_announced_size = wayland_header_size + sizeof(ping);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), ping);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; xdg_wm_base@%u.pong: ping=%u\n&quot;, state-&gt;xdg_wm_base, ping);
+}
+
+static void wayland_xdg_surface_ack_configure(int fd, state_t *state,
+                                              uint32_t configure) {
+  assert(state-&gt;xdg_surface &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_surface);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_xdg_surface_ack_configure_opcode);
+
+  uint16_t msg_announced_size = wayland_header_size + sizeof(configure);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), configure);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; xdg_surface@%u.ack_configure: configure=%u\n&quot;, state-&gt;xdg_surface,
+         configure);
+}
+
+static uint32_t wayland_wl_shm_create_pool(int fd, state_t *state) {
+  assert(state-&gt;shm_pool_size &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_shm);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_shm_create_pool_opcode);
+
+  uint16_t msg_announced_size = wayland_header_size +
+                                sizeof(wayland_current_id) +
+                                sizeof(state-&gt;shm_pool_size);
+
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;shm_pool_size);
+
+  assert(roundup_4(msg_size) == msg_size);
+
+  // Send the file descriptor as ancillary data.
+  // UNIX/Macros monstrosities ahead.
+  char buf[CMSG_SPACE(sizeof(state-&gt;shm_fd))] = &quot;&quot;;
+
+  struct iovec io = {.iov_base = msg, .iov_len = msg_size};
+  struct msghdr socket_msg = {
+      .msg_iov = &amp;io,
+      .msg_iovlen = 1,
+      .msg_control = buf,
+      .msg_controllen = sizeof(buf),
+  };
+
+  struct cmsghdr *cmsg = CMSG_FIRSTHDR(&amp;socket_msg);
+  cmsg-&gt;cmsg_level = SOL_SOCKET;
+  cmsg-&gt;cmsg_type = SCM_RIGHTS;
+  cmsg-&gt;cmsg_len = CMSG_LEN(sizeof(state-&gt;shm_fd));
+
+  *((int *)CMSG_DATA(cmsg)) = state-&gt;shm_fd;
+  socket_msg.msg_controllen = CMSG_SPACE(sizeof(state-&gt;shm_fd));
+
+  if (sendmsg(fd, &amp;socket_msg, 0) == -1)
+    exit(errno);
+
+  printf(&quot;-&gt; wl_shm@%u.create_pool: wl_shm_pool=%u\n&quot;, state-&gt;wl_shm,
+         wayland_current_id);
+
+  return wayland_current_id;
+}
+
+static uint32_t wayland_xdg_wm_base_get_xdg_surface(int fd, state_t *state) {
+  assert(state-&gt;xdg_wm_base &gt; 0);
+  assert(state-&gt;wl_surface &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_wm_base);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_xdg_wm_base_get_xdg_surface_opcode);
+
+  uint16_t msg_announced_size = wayland_header_size +
+                                sizeof(wayland_current_id) +
+                                sizeof(state-&gt;wl_surface);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_surface);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; xdg_wm_base@%u.get_xdg_surface: xdg_surface=%u wl_surface=%u\n&quot;,
+         state-&gt;xdg_wm_base, wayland_current_id, state-&gt;wl_surface);
+
+  return wayland_current_id;
+}
+
+static uint32_t wayland_wl_shm_pool_create_buffer(int fd, state_t *state) {
+  assert(state-&gt;wl_shm_pool &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_shm_pool);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_wl_shm_pool_create_buffer_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(wayland_current_id) + sizeof(uint32_t) * 5;
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  uint32_t offset = 0;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), offset);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;w);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;h);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;stride);
+
+  uint32_t format = wayland_format_xrgb8888;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), format);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_shm_pool@%u.create_buffer: wl_buffer=%u\n&quot;, state-&gt;wl_shm_pool,
+         wayland_current_id);
+
+  return wayland_current_id;
+}
+
+static void wayland_wl_surface_attach(int fd, state_t *state) {
+  assert(state-&gt;wl_surface &gt; 0);
+  assert(state-&gt;wl_buffer &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_surface);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_surface_attach_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(state-&gt;wl_buffer) + sizeof(uint32_t) * 2;
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_buffer);
+
+  uint32_t x = 0, y = 0;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), x);
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), y);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_surface@%u.attach: wl_buffer=%u\n&quot;, state-&gt;wl_surface,
+         state-&gt;wl_buffer);
+}
+
+static uint32_t wayland_xdg_surface_get_toplevel(int fd, state_t *state) {
+  assert(state-&gt;xdg_surface &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;xdg_surface);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg),
+                wayland_xdg_surface_get_toplevel_opcode);
+
+  uint16_t msg_announced_size =
+      wayland_header_size + sizeof(wayland_current_id);
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  wayland_current_id++;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), wayland_current_id);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; xdg_surface@%u.get_toplevel: xdg_toplevel=%u\n&quot;,
+         state-&gt;xdg_surface, wayland_current_id);
+
+  return wayland_current_id;
+}
+
+static void wayland_wl_surface_commit(int fd, state_t *state) {
+  assert(state-&gt;wl_surface &gt; 0);
+
+  uint64_t msg_size = 0;
+  char msg[128] = &quot;&quot;;
+  buf_write_u32(msg, &amp;msg_size, sizeof(msg), state-&gt;wl_surface);
+
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), wayland_wl_surface_commit_opcode);
+
+  uint16_t msg_announced_size = wayland_header_size;
+  assert(roundup_4(msg_announced_size) == msg_announced_size);
+  buf_write_u16(msg, &amp;msg_size, sizeof(msg), msg_announced_size);
+
+  if ((int64_t)msg_size != send(fd, msg, msg_size, 0))
+    exit(errno);
+
+  printf(&quot;-&gt; wl_surface@%u.commit: \n&quot;, state-&gt;wl_surface);
+}
+
+static void wayland_handle_message(int fd, state_t *state, char **msg,
+                                   uint64_t *msg_len) {
+  assert(*msg_len &gt;= 8);
+
+  uint32_t object_id = buf_read_u32(msg, msg_len);
+  assert(object_id &lt;= wayland_current_id);
+
+  uint16_t opcode = buf_read_u16(msg, msg_len);
+
+  uint16_t announced_size = buf_read_u16(msg, msg_len);
+  assert(roundup_4(announced_size) &lt;= announced_size);
+
+  uint32_t header_size =
+      sizeof(object_id) + sizeof(opcode) + sizeof(announced_size);
+  assert(announced_size &lt;= header_size + *msg_len);
+
+  if (object_id == state-&gt;wl_registry &amp;&amp;
+      opcode == wayland_wl_registry_event_global) {
+    uint32_t name = buf_read_u32(msg, msg_len);
+
+    uint32_t interface_len = buf_read_u32(msg, msg_len);
+    uint32_t padded_interface_len = roundup_4(interface_len);
+
+    char interface[512] = &quot;&quot;;
+    assert(padded_interface_len &lt;= cstring_len(interface));
+
+    buf_read_n(msg, msg_len, interface, padded_interface_len);
+    // The length includes the NULL terminator.
+    assert(interface[interface_len - 1] == 0);
+
+    uint32_t version = buf_read_u32(msg, msg_len);
+
+    printf(&quot;&lt;- wl_registry@%u.global: name=%u interface=%.*s version=%u\n&quot;,
+           state-&gt;wl_registry, name, interface_len, interface, version);
+
+    assert(announced_size == sizeof(object_id) + sizeof(announced_size) +
+                                 sizeof(opcode) + sizeof(name) +
+                                 sizeof(interface_len) + padded_interface_len +
+                                 sizeof(version));
+
+    char wl_shm_interface[] = &quot;wl_shm&quot;;
+    if (strcmp(wl_shm_interface, interface) == 0) {
+      state-&gt;wl_shm = wayland_wl_registry_bind(
+          fd, state-&gt;wl_registry, name, interface, interface_len, version);
+    }
+
+    char xdg_wm_base_interface[] = &quot;xdg_wm_base&quot;;
+    if (strcmp(xdg_wm_base_interface, interface) == 0) {
+      state-&gt;xdg_wm_base = wayland_wl_registry_bind(
+          fd, state-&gt;wl_registry, name, interface, interface_len, version);
+    }
+
+    char wl_compositor_interface[] = &quot;wl_compositor&quot;;
+    if (strcmp(wl_compositor_interface, interface) == 0) {
+      state-&gt;wl_compositor = wayland_wl_registry_bind(
+          fd, state-&gt;wl_registry, name, interface, interface_len, version);
+    }
+
+    return;
+  } else if (object_id == wayland_display_object_id &amp;&amp;
+             opcode == wayland_wl_display_error_event) {
+    uint32_t target_object_id = buf_read_u32(msg, msg_len);
+    uint32_t code = buf_read_u32(msg, msg_len);
+    char error[512] = &quot;&quot;;
+    uint32_t error_len = buf_read_u32(msg, msg_len);
+    buf_read_n(msg, msg_len, error, roundup_4(error_len));
+
+    fprintf(stderr, &quot;fatal error: target_object_id=%u code=%u error=%s\n&quot;,
+            target_object_id, code, error);
+    exit(EINVAL);
+  } else if (object_id == state-&gt;wl_shm &amp;&amp;
+             opcode == wayland_shm_pool_event_format) {
+
+    uint32_t format = buf_read_u32(msg, msg_len);
+    printf(&quot;&lt;- wl_shm: format=%#x\n&quot;, format);
+    return;
+  } else if (object_id == state-&gt;wl_buffer &amp;&amp;
+             opcode == wayland_wl_buffer_event_release) {
+    // No-op, for now.
+
+    printf(&quot;&lt;- xdg_wl_buffer@%u.release\n&quot;, state-&gt;wl_buffer);
+    return;
+  } else if (object_id == state-&gt;xdg_wm_base &amp;&amp;
+             opcode == wayland_xdg_wm_base_event_ping) {
+    uint32_t ping = buf_read_u32(msg, msg_len);
+    printf(&quot;&lt;- xdg_wm_base@%u.ping: ping=%u\n&quot;, state-&gt;xdg_wm_base, ping);
+    wayland_xdg_wm_base_pong(fd, state, ping);
+
+    return;
+  } else if (object_id == state-&gt;xdg_toplevel &amp;&amp;
+             opcode == wayland_xdg_toplevel_event_configure) {
+    uint32_t w = buf_read_u32(msg, msg_len);
+    uint32_t h = buf_read_u32(msg, msg_len);
+    uint32_t len = buf_read_u32(msg, msg_len);
+    char buf[256] = &quot;&quot;;
+    assert(len &lt;= sizeof(buf));
+    buf_read_n(msg, msg_len, buf, len);
+
+    printf(&quot;&lt;- xdg_toplevel@%u.configure: w=%u h=%u states[%u]\n&quot;,
+           state-&gt;xdg_toplevel, w, h, len);
+
+    return;
+  } else if (object_id == state-&gt;xdg_surface &amp;&amp;
+             opcode == wayland_xdg_surface_event_configure) {
+    uint32_t configure = buf_read_u32(msg, msg_len);
+    printf(&quot;&lt;- xdg_surface@%u.configure: configure=%u\n&quot;, state-&gt;xdg_surface,
+           configure);
+    wayland_xdg_surface_ack_configure(fd, state, configure);
+    state-&gt;state = STATE_SURFACE_ACKED_CONFIGURE;
+
+    return;
+  } else if (object_id == state-&gt;xdg_toplevel &amp;&amp;
+             opcode == wayland_xdg_toplevel_event_close) {
+    printf(&quot;&lt;- xdg_toplevel@%u.close\n&quot;, state-&gt;xdg_toplevel);
+    exit(0);
+  }
+
+  fprintf(stderr, &quot;object_id=%u opcode=%u msg_len=%lu\n&quot;, object_id, opcode,
+          *msg_len);
+  assert(0 &amp;&amp; &quot;todo&quot;);
+}
+
+int main() {
+  struct timeval tv = {0};
+  assert(gettimeofday(&amp;tv, NULL) != -1);
+  srand(tv.tv_sec * 1000 * 1000 + tv.tv_usec);
+
+  int fd = wayland_display_connect();
+
+  state_t state = {
+      .wl_registry = wayland_wl_display_get_registry(fd),
+      .w = 117,
+      .h = 150,
+      .stride = 117 * color_channels,
+  };
+
+  // Single buffering.
+  state.shm_pool_size = state.h * state.stride;
+  create_shared_memory_file(state.shm_pool_size, &amp;state);
+
+  while (1) {
+    char read_buf[4096] = &quot;&quot;;
+    int64_t read_bytes = recv(fd, read_buf, sizeof(read_buf), 0);
+    if (read_bytes == -1)
+      exit(errno);
+
+    char *msg = read_buf;
+    uint64_t msg_len = (uint64_t)read_bytes;
+
+    while (msg_len &gt; 0)
+      wayland_handle_message(fd, &amp;state, &amp;msg, &amp;msg_len);
+
+    if (state.wl_compositor != 0 &amp;&amp; state.wl_shm != 0 &amp;&amp;
+        state.xdg_wm_base != 0 &amp;&amp;
+        state.wl_surface == 0) { // Bind phase complete, need to create surface.
+      assert(state.state == STATE_NONE);
+
+      state.wl_surface = wayland_wl_compositor_create_surface(fd, &amp;state);
+      state.xdg_surface = wayland_xdg_wm_base_get_xdg_surface(fd, &amp;state);
+      state.xdg_toplevel = wayland_xdg_surface_get_toplevel(fd, &amp;state);
+      wayland_wl_surface_commit(fd, &amp;state);
+    }
+
+    if (state.state == STATE_SURFACE_ACKED_CONFIGURE) {
+      // Render a frame.
+      assert(state.wl_surface != 0);
+      assert(state.xdg_surface != 0);
+      assert(state.xdg_toplevel != 0);
+
+      if (state.wl_shm_pool == 0)
+        state.wl_shm_pool = wayland_wl_shm_create_pool(fd, &amp;state);
+      if (state.wl_buffer == 0)
+        state.wl_buffer = wayland_wl_shm_pool_create_buffer(fd, &amp;state);
+
+      assert(state.shm_pool_data != 0);
+      assert(state.shm_pool_size != 0);
+
+      uint32_t *pixels = (uint32_t *)state.shm_pool_data;
+      for (uint32_t i = 0; i &lt; state.w * state.h; i++) {
+        uint8_t r = wayland_logo[i * 3 + 0];
+        uint8_t g = wayland_logo[i * 3 + 1];
+        uint8_t b = wayland_logo[i * 3 + 2];
+        pixels[i] = (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;
+      }
+      wayland_wl_surface_attach(fd, &amp;state);
+      wayland_wl_surface_commit(fd, &amp;state);
+
+      state.state = STATE_SURFACE_ATTACHED;
+    }
+  }
+}</code></pre>
 </div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
