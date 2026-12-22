@@ -1590,14 +1590,24 @@ fn md_text_append(root: NodeRef, out: &mut String) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn md_html_append(md_content: &str, html_content: &mut Vec<u8>) -> anyhow::Result<()> {
+// Render a body: an article's, linted and with a table of contents, or
+// index.md's.
+fn md_body_append(
+    md_content: &str,
+    md_path: &Path,
+    article: bool,
+    html_content: &mut Vec<u8>,
+) -> anyhow::Result<()> {
     let len_before = html_content.len();
 
     md_parse(md_content, |root| {
         let mut md_titles = Vec::with_capacity(12);
-        md_scan(root, Path::new("index.md"), false, &mut md_titles)?;
+        md_scan(root, md_path, article, &mut md_titles)?;
+        if article {
+            md_render_toc(html_content, &md_titles)?;
+        }
 
-        let mut footnote_defs = Vec::new();
+        let mut footnote_defs = Vec::with_capacity(8);
         md_html_render(html_content, &mut footnote_defs, root, false, &md_titles)?;
         md_render_footnote_definitions(html_content, &footnote_defs)
     })?;
@@ -2138,17 +2148,8 @@ fn md_render_article(
     writeln!(sb, r#"</div>"#)?;
     writeln!(sb, r#"</div>"#)?;
 
-    md_parse(md_content_article, |root| {
-        let mut md_titles = Vec::with_capacity(12);
-        md_scan(root, &md_path, true, &mut md_titles)?;
-
-        md_render_toc(&mut sb, &md_titles)?;
-
-        let mut footnote_defs = Vec::with_capacity(8);
-        md_html_render(&mut sb, &mut footnote_defs, root, false, &md_titles)?;
-        md_render_footnote_definitions(&mut sb, &footnote_defs)
-    })
-    .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
+    md_body_append(md_content_article, &md_path, true, &mut sb)
+        .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
 
     writeln!(sb, "{}", BACK_LINK)?;
     sb.extend(html_footer);
@@ -2542,7 +2543,7 @@ fn generate_home_page(
     sb.extend(b"  </ul>\n</div>\n");
 
     let markdown_content = file_read_to_string("index.md").context("failed to read index.md")?;
-    md_html_append(&markdown_content, &mut sb)?;
+    md_body_append(&markdown_content, Path::new("index.md"), false, &mut sb)?;
 
     sb.extend(html_footer);
     assert!(sb.len() > html_header.len() + html_footer.len());
@@ -3189,7 +3190,7 @@ mod tests {
 
     fn render_md(md: &str) -> anyhow::Result<String> {
         let mut out = Vec::new();
-        md_html_append(md, &mut out)?;
+        md_body_append(md, Path::new("test.md"), false, &mut out)?;
         Ok(String::from_utf8(out).unwrap())
     }
 
