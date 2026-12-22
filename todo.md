@@ -1,5 +1,7 @@
 ## Ideas for articles
 
+- [ ] bavarian: notes
+- [ ] sql at scale is not fun
 - [ ] Less is more: `dig` under DTrace
 - [ ] Go data race avoidance guidelines
 - [ ] Parse protobuf by hand
