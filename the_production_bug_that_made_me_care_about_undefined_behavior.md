@@ -334,8 +334,8 @@ Post-Scriptum: This is not a hit piece on C++: C++ paid my bills for 10 years. I
 A commenter posted this Forrest Gump gif that I had completely forgotten about, so thank you :) 
 
 <video loop="true" muted="true" preload="none" controls>
-<source src="/blog/forrest_gump_c++.webm" type="video/webm" />
-<source src="/blog/forrest_gump_c++.mp4" type="video/mp4" />
+<source src="/blog/forrest_gump_c++.webm" type='video/webm; codecs="av01.0.00M.08"' />
+<source src="/blog/forrest_gump_c++.mp4" type='video/mp4; codecs="avc1.640015"' />
 </video>
 
 
