@@ -91,18 +91,15 @@ const _: () = assert!(LIVE_RELOAD_KEEPALIVE.as_secs() > 0);
 struct Title {
     text: String,
     depth: u8,
-    // A heading is a block of its own, so its line identifies it.
-    start_md_line: usize,
     slug: String,
 }
 
 // Where a node starts in the markdown source, 1-based, as libcmark-gfm reports
-// it. Only used to identify headings and to point at errors.
+// it. Only ever printed, in error messages.
 #[derive(Clone, Copy, Debug)]
+#[allow(dead_code)]
 struct Position {
     line: usize,
-    // Only ever printed, in error messages.
-    #[allow(dead_code)]
     column: usize,
 }
 
@@ -516,9 +513,7 @@ fn md_scan(
             | Node::Image { .. }
             | Node::Link { .. } => walk.skip_inside(node),
             Node::Heading { depth } => {
-                let parent = node.parent().expect("a heading has a parent");
-                // Headings are titles at the top, or in paragraphs.
-                if matches!(parent.get()?, Node::Root | Node::Paragraph) {
+                if md_heading_is_title(node)? {
                     md_title_add(node, depth, &mut title_to_counter, titles)?;
                 }
             }
@@ -1189,6 +1184,14 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
 }
 
 // TODO: Return Rc<String> or Cow<str>?
+// A heading at the top, or in a paragraph, is a title: in the table of contents
+// and anchored. One elsewhere, as in a quote, is an error when rendered.
+fn md_heading_is_title(heading: NodeRef) -> anyhow::Result<bool> {
+    assert!(matches!(heading.get()?, Node::Heading { .. }));
+    let parent = heading.parent().expect("a heading has a parent");
+    Ok(matches!(parent.get()?, Node::Root | Node::Paragraph))
+}
+
 // Add the title of `heading`, with a unique slug.
 fn md_title_add(
     node: NodeRef,
@@ -1233,7 +1236,6 @@ fn md_title_add(
     titles.push(Title {
         text: content,
         depth,
-        start_md_line: node.position().line,
         slug,
     });
     Ok(())
@@ -1658,6 +1660,8 @@ fn md_html_render<'a>(
     titles: &[Title],
 ) -> anyhow::Result<()> {
     let len_before = content.len();
+    // Titles are met in the order they were collected.
+    let mut titles_next = 0usize;
 
     let mut walk = MdWalk::new(root);
     while let Some((node, enter)) = walk.next() {
@@ -1782,11 +1786,15 @@ fn md_html_render<'a>(
                 writeln!(content, "</code></pre>")?;
             }
             Node::Heading { depth } => {
-                let position = node.position();
-                let title = titles
-                    .iter()
-                    .find(|t| t.start_md_line == position.line)
-                    .ok_or_else(|| anyhow!("failed to find title: position={:?}", position))?;
+                // None collected for a heading in a quote, or in a title.
+                if !md_heading_is_title(node)? || (enter && titles_next >= titles.len()) {
+                    bail!("failed to find title: position={:?}", node.position());
+                }
+                // Headings do not nest: the exit is of the title the enter took.
+                if enter {
+                    titles_next += 1;
+                }
+                let title = &titles[titles_next - 1];
 
                 assert!(depth >= 1);
                 assert!(depth <= 6);
@@ -1862,6 +1870,8 @@ fn md_html_render<'a>(
     // definition is collected for later instead -- but it never rewinds what
     // its siblings wrote.
     assert!(content.len() >= len_before);
+    // Each title was met.
+    assert_eq!(titles_next, titles.len());
 
     Ok(())
 }
@@ -3209,11 +3219,10 @@ mod tests {
         titles
     }
 
-    fn test_title(text: &str, depth: u8, start_md_line: usize) -> Title {
+    fn test_title(text: &str, depth: u8) -> Title {
         Title {
             text: text.to_owned(),
             depth,
-            start_md_line,
             slug: html_slug(text),
         }
     }
@@ -3432,7 +3441,7 @@ mod tests {
 
     #[test]
     fn toc_escapes_heading_text() {
-        let html = render_toc(&[test_title("Light & Dark mode", 2, 0)]);
+        let html = render_toc(&[test_title("Light & Dark mode", 2)]);
         assert!(html.contains("Light &amp; Dark mode"), "{}", html);
         assert!(!html.contains("Light & Dark mode"), "{}", html);
     }
@@ -3453,6 +3462,13 @@ mod tests {
         );
         // Nor does an unescaped `&`.
         assert_eq!("Tom &amp; Jerry", title_of("Tom & Jerry"));
+    }
+
+    #[test]
+    fn a_heading_that_is_no_title_is_an_error() {
+        // In the title itself, or in a quote: no title was collected for it.
+        assert!(md_title_render("# A").is_err());
+        assert!(render_md("> ## Quoted").is_err());
     }
 
     #[test]
@@ -3618,28 +3634,28 @@ mod tests {
         // `##` first and `#` after: this underflowed `current - base`.
 
         assert_tags_balanced(&render_toc(&[
-            test_title("Deep first", 2, 0),
-            test_title("Shallow after", 1, 10),
+            test_title("Deep first", 2),
+            test_title("Shallow after", 1),
         ]));
 
         // A skipped level must not open a `<ul>` outside of any `<li>`.
-        let html = render_toc(&[test_title("Two", 2, 0), test_title("Four", 4, 10)]);
+        let html = render_toc(&[test_title("Two", 2), test_title("Four", 4)]);
         assert_tags_balanced(&html);
         assert!(!html.contains("<ul>\n<ul>"), "{}", html);
 
         // Descending several levels at once, then back up.
         assert_tags_balanced(&render_toc(&[
-            test_title("A", 2, 0),
-            test_title("B", 5, 1),
-            test_title("C", 2, 2),
+            test_title("A", 2),
+            test_title("B", 5),
+            test_title("C", 2),
         ]));
 
         // And the ordinary shape still nests.
         let html = render_toc(&[
-            test_title("A", 2, 0),
-            test_title("B", 3, 1),
-            test_title("C", 3, 2),
-            test_title("D", 2, 3),
+            test_title("A", 2),
+            test_title("B", 3),
+            test_title("C", 3),
+            test_title("D", 2),
         ]);
         assert_tags_balanced(&html);
         assert!(html.contains("<ul>"), "{}", html);
