@@ -50,12 +50,12 @@ static const char *const INCORRECT_SPELLINGS[] = {
 
 #define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))
 
-// Bounds on the recursion over a markdown tree, and on what one document holds.
-#define MD_DEPTH_MAX 256
+// Bounds on what one markdown document holds.
 #define MD_TITLES_MAX 1024
 #define MD_FOOTNOTES_MAX 1024
-// Never reached: the scratch arena cannot hold that many nodes.
-#define MD_CHILDREN_MAX (1u << 24)
+// Never reached: the scratch arena cannot hold that many nodes, each entered
+// and exited once.
+#define MD_EVENTS_MAX (1u << 25)
 // Bounds on the inputs.
 #define GIT_OUTPUT_MAX (256 * MiB)
 #define ARTICLES_MAX 4096
@@ -1130,6 +1130,55 @@ md_unsupported(cmark_node *node) {
                     (i32)type, md_line(node), md_column(node));
 }
 
+// A walk over a markdown tree without recursion, with libcmark-gfm's
+// iterator: each node is entered, then exited after what it holds. Leaves
+// (text, code, HTML, breaks, rules) are only entered.
+typedef struct {
+  cmark_iter *iter;
+  bool done;
+} MdWalk;
+
+// The walk of `root` and what it holds. Allocated in the document's arena.
+__attribute__((warn_unused_result)) static MdWalk
+md_walk_make(cmark_node *root) {
+  assert(root);
+  assert(md_arena && "the document is alive");
+
+  cmark_iter *const iter = cmark_iter_new(root);
+  assert(iter && "oom");
+  return (MdWalk){.iter = iter};
+}
+
+// The next node, and whether it is entered or exited. False when done.
+__attribute__((warn_unused_result)) static bool
+md_walk_next(MdWalk *walk, cmark_node **node, bool *enter) {
+  assert(walk);
+  assert(node);
+  assert(enter);
+  assert(!walk->done);
+
+  const cmark_event_type event = cmark_iter_next(walk->iter);
+  if (CMARK_EVENT_DONE == event) {
+    walk->done = true;
+    return false;
+  }
+  assert(CMARK_EVENT_ENTER == event || CMARK_EVENT_EXIT == event);
+  *node = cmark_iter_get_node(walk->iter);
+  *enter = CMARK_EVENT_ENTER == event;
+  assert(*node);
+  return true;
+}
+
+// Skip what `node`, just entered, holds, and its exit.
+static void md_walk_skip(MdWalk *walk, cmark_node *node) {
+  assert(walk);
+  assert(node);
+  assert(cmark_iter_get_node(walk->iter) == node);
+  assert(CMARK_EVENT_ENTER == cmark_iter_get_event_type(walk->iter));
+
+  cmark_iter_reset(walk->iter, node, CMARK_EVENT_EXIT);
+}
+
 // `label` lowercased, with its whitespace collapsed to single spaces.
 __attribute__((warn_unused_result)) static Error
 md_footnote_identifier(Bytes label, Arena *arena, Bytes *dst) {
@@ -1204,204 +1253,176 @@ footnote_defs_make(Arena *arena) {
   return (FootnoteDefs){.data = data};
 }
 
-// Flatten to plain text, for `<title>` or a feed entry title.
+// Flatten `root` and what it holds to plain text, for `<title>` or a feed entry
+// title.
 __attribute__((warn_unused_result)) static Error
-md_to_text_rec(cmark_node *node, Sb *out, usize depth) {
-  assert(node);
+md_text_append(cmark_node *root, Sb *out) {
+  assert(root);
   assert(out);
-  if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
-                      md_column(node));
-  }
   const usize len_before = out->len;
 
-  bool children = false;
-  switch (md_kind(node)) {
-  case MdKindText:
-  case MdKindInlineCode:
-    sb_append(out, md_literal(node));
-    break;
-  case MdKindCode:
-    sb_append(out, md_block_value(node));
-    break;
-  case MdKindSoftBreak:
-    sb_append_byte(out, '\n');
-    break;
-  case MdKindDelete:
-    // Keep the markers: `~11~ 33 times faster` means something.
-    sb_append_byte(out, '~');
-    cmark_node *c = cmark_node_first_child(node);
-    for (usize child = 0; child < MD_CHILDREN_MAX && c;
-         child++, c = cmark_node_next(c)) {
-      const Error err = md_to_text_rec(c, out, depth + 1);
-      if (ErrKindNone != err.kind) {
-        return err;
-      }
+  MdWalk walk = md_walk_make(root);
+  cmark_node *node = NULL;
+  bool enter = false;
+  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
+    if (!md_walk_next(&walk, &node, &enter)) {
+      break;
     }
-    // Every child was seen.
-    assert(!c);
-    sb_append_byte(out, '~');
-    break;
-  case MdKindUnsupported:
-    return md_unsupported(node);
-  case MdKindRoot:
-  case MdKindBlockquote:
-  case MdKindList:
-  case MdKindListItem:
-  case MdKindParagraph:
-  case MdKindHeading:
-  case MdKindHtmlBlock:
-  case MdKindThematicBreak:
-  case MdKindTable:
-  case MdKindTableRow:
-  case MdKindTableCell:
-  case MdKindFootnoteDefinition:
-  case MdKindBreak:
-  case MdKindHtmlInline:
-  case MdKindEmphasis:
-  case MdKindStrong:
-  case MdKindLink:
-  case MdKindImage:
-  case MdKindFootnoteReference:
-    children = true;
-    break;
+    switch (md_kind(node)) {
+    case MdKindUnsupported:
+      return md_unsupported(node);
+    case MdKindText:
+    case MdKindInlineCode:
+      sb_append(out, md_literal(node));
+      break;
+    case MdKindCode:
+      sb_append(out, md_block_value(node));
+      break;
+    case MdKindSoftBreak:
+      sb_append_byte(out, '\n');
+      break;
+    case MdKindDelete:
+      // Keep the markers: `~11~ 33 times faster` means something.
+      sb_append_byte(out, '~');
+      break;
+    case MdKindRoot:
+    case MdKindBlockquote:
+    case MdKindList:
+    case MdKindListItem:
+    case MdKindParagraph:
+    case MdKindHeading:
+    case MdKindHtmlBlock:
+    case MdKindThematicBreak:
+    case MdKindTable:
+    case MdKindTableRow:
+    case MdKindTableCell:
+    case MdKindFootnoteDefinition:
+    case MdKindBreak:
+    case MdKindHtmlInline:
+    case MdKindEmphasis:
+    case MdKindStrong:
+    case MdKindLink:
+    case MdKindImage:
+    case MdKindFootnoteReference:
+      break;
+    }
   }
 
-  if (children) {
-    cmark_node *c = cmark_node_first_child(node);
-    for (usize child = 0; child < MD_CHILDREN_MAX && c;
-         child++, c = cmark_node_next(c)) {
-      const Error err = md_to_text_rec(c, out, depth + 1);
-      if (ErrKindNone != err.kind) {
-        return err;
-      }
-    }
-    // Every child was seen.
-    assert(!c);
-  }
-
-  // Only ever appends.
+  assert(walk.done);
   assert(out->len >= len_before);
   return (Error){.kind = ErrKindNone};
 }
 
 // The text an image is described by: its content, without the markup.
 __attribute__((warn_unused_result)) static Error
-md_alt_text_rec(cmark_node *node, Sb *out, usize depth) {
-  assert(node);
-  if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
-                      md_column(node));
-  }
+md_alt_text_append(cmark_node *image, Sb *out) {
+  assert(image);
+  assert(out);
+  const usize len_before = out->len;
 
-  const MdKind kind = md_kind(node);
-  if (MdKindUnsupported == kind) {
-    return md_unsupported(node);
-  }
-  if (MdKindText == kind || MdKindInlineCode == kind) {
-    sb_append(out, md_literal(node));
-    return (Error){.kind = ErrKindNone};
-  }
-  if (MdKindSoftBreak == kind) {
-    sb_append_byte(out, '\n');
-    return (Error){.kind = ErrKindNone};
-  }
-  cmark_node *c = cmark_node_first_child(node);
-  for (usize child = 0; child < MD_CHILDREN_MAX && c;
-       child++, c = cmark_node_next(c)) {
-    const Error err = md_alt_text_rec(c, out, depth + 1);
-    if (ErrKindNone != err.kind) {
-      return err;
+  MdWalk walk = md_walk_make(image);
+  cmark_node *node = NULL;
+  bool enter = false;
+  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
+    if (!md_walk_next(&walk, &node, &enter)) {
+      break;
+    }
+    const MdKind kind = md_kind(node);
+    if (MdKindUnsupported == kind) {
+      return md_unsupported(node);
+    }
+    if (MdKindText == kind || MdKindInlineCode == kind) {
+      sb_append(out, md_literal(node));
+    } else if (MdKindSoftBreak == kind) {
+      sb_append_byte(out, '\n');
     }
   }
-  // Every child was seen.
-  assert(!c);
+
+  assert(walk.done);
+  assert(out->len >= len_before);
   return (Error){.kind = ErrKindNone};
 }
 
 // Collect the top level headings, with a unique slug each. The slugs are
 // counted per slug and not per text: `Foo!` and `Foo?` slug alike.
 __attribute__((warn_unused_result)) static Error
-md_collect_titles(cmark_node *node, Titles *titles, Arena *arena, usize depth) {
-  assert(node);
+md_collect_titles(cmark_node *root, Titles *titles, Arena *arena) {
+  assert(root);
   assert(titles);
-  if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
-                      md_column(node));
-  }
+  assert(arena);
 
-  const MdKind kind = md_kind(node);
-  if (MdKindUnsupported == kind) {
-    return md_unsupported(node);
-  }
-  if (MdKindRoot == kind || MdKindParagraph == kind) {
-    cmark_node *c = cmark_node_first_child(node);
-    for (usize child = 0; child < MD_CHILDREN_MAX && c;
-         child++, c = cmark_node_next(c)) {
-      const Error err = md_collect_titles(c, titles, arena, depth + 1);
-      if (ErrKindNone != err.kind) {
-        return err;
-      }
+  MdWalk walk = md_walk_make(root);
+  cmark_node *node = NULL;
+  bool enter = false;
+  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
+    if (!md_walk_next(&walk, &node, &enter)) {
+      break;
     }
-    // Every child was seen.
-    assert(!c);
-    return (Error){.kind = ErrKindNone};
-  }
-  if (MdKindHeading != kind) {
-    return (Error){.kind = ErrKindNone};
-  }
+    if (!enter) {
+      continue;
+    }
+    const MdKind kind = md_kind(node);
+    if (MdKindUnsupported == kind) {
+      return md_unsupported(node);
+    }
+    // Headings are found at the top, or in paragraphs.
+    if (MdKindRoot == kind || MdKindParagraph == kind) {
+      continue;
+    }
+    md_walk_skip(&walk, node);
+    if (MdKindHeading != kind) {
+      continue;
+    }
 
-  const i32 level = cmark_node_get_heading_level(node);
-  assert(level >= 1);
-  assert(level <= 6);
+    const i32 level = cmark_node_get_heading_level(node);
+    assert(level >= 1);
+    assert(level <= 6);
 
-  // A heading can hold inline code, a link, or emphasis.
-  Sb content = sb_make(arena, 64);
-  cmark_node *c = cmark_node_first_child(node);
-  for (usize child = 0; child < MD_CHILDREN_MAX && c;
-       child++, c = cmark_node_next(c)) {
-    const Error err = md_to_text_rec(c, &content, depth + 1);
+    // A heading can hold inline code, a link, or emphasis.
+    Sb content = sb_make(arena, 64);
+    const Error err = md_text_append(node, &content);
     if (ErrKindNone != err.kind) {
       return err;
     }
-  }
-  // Every child was seen.
-  assert(!c);
-  if (0 == content.len) {
-    return blog_error("heading has no text content: position=%d:%d",
-                      md_line(node), md_column(node));
+    if (0 == content.len) {
+      return blog_error("heading has no text content: position=%d:%d",
+                        md_line(node), md_column(node));
+    }
+
+    const Bytes base_slug = html_slug(sb_bytes(&content), arena);
+    usize counter = 0;
+    for (usize i = 0; i < titles->len; i++) {
+      counter += bytes_eq(titles->data[i].base_slug, base_slug);
+    }
+    Bytes slug = base_slug;
+    if (counter > 0) {
+      Sb sb = sb_make(arena, base_slug.len + 24);
+      sb_append(&sb, base_slug);
+      sb_append_byte(&sb, '-');
+      sb_append_usize(&sb, counter);
+      slug = sb_bytes(&sb);
+    }
+    // The reading end of `html_slug`'s guarantees.
+    assert(0 == slug.len || '-' != slug.data[0]);
+    assert(0 == slug.len || '-' != slug.data[slug.len - 1]);
+    assert(!bytes_find(slug, S("--"), FindOptionsIndexAtNeedleStart).found);
+
+    if (titles->len >= MD_TITLES_MAX) {
+      return blog_error("too many headings: position=%d:%d", md_line(node),
+                        md_column(node));
+    }
+    titles->data[titles->len] = (Title){
+        .text = sb_bytes(&content),
+        .depth = (u8)level,
+        .start_md_line = md_line(node),
+        .slug = slug,
+        .base_slug = base_slug,
+    };
+    titles->len += 1;
   }
 
-  const Bytes base_slug = html_slug(sb_bytes(&content), arena);
-  usize counter = 0;
-  for (usize i = 0; i < titles->len; i++) {
-    counter += bytes_eq(titles->data[i].base_slug, base_slug);
-  }
-  Bytes slug = base_slug;
-  if (counter > 0) {
-    Sb sb = sb_make(arena, base_slug.len + 24);
-    sb_append(&sb, base_slug);
-    sb_append_byte(&sb, '-');
-    sb_append_usize(&sb, counter);
-    slug = sb_bytes(&sb);
-  }
-  // The reading end of `html_slug`'s guarantees.
-  assert(0 == slug.len || '-' != slug.data[0]);
-  assert(0 == slug.len || '-' != slug.data[slug.len - 1]);
-  assert(!bytes_find(slug, S("--"), FindOptionsIndexAtNeedleStart).found);
-
-  if (titles->len >= MD_TITLES_MAX) {
-    return blog_error("too many headings: position=%d:%d", md_line(node),
-                      md_column(node));
-  }
-  titles->data[titles->len] = (Title){
-      .text = sb_bytes(&content),
-      .depth = (u8)level,
-      .start_md_line = md_line(node),
-      .slug = slug,
-      .base_slug = base_slug,
-  };
-  titles->len += 1;
+  assert(walk.done);
+  assert(titles->len <= MD_TITLES_MAX);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -1414,129 +1435,6 @@ __attribute__((warn_unused_result)) static Titles titles_make(Arena *arena) {
 // Lint an article body. The `<h1>` comes from the `Title:` metadata, so the
 // body starts at `##`, and each heading goes at most one level deeper than the
 // previous one. Links, spelling and code block languages are checked too.
-__attribute__((warn_unused_result)) static Error
-md_lint_rec(cmark_node *node, Bytes md_path, u8 *previous_heading_depth,
-            usize depth) {
-  assert(node);
-  assert(previous_heading_depth);
-  // Checked on the way in of every node, so that a sibling that corrupted it is
-  // not blamed on the next heading.
-  assert(*previous_heading_depth >= 1);
-  assert(*previous_heading_depth <= 6);
-  assert(md_path.len > 0);
-  if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
-                      md_column(node));
-  }
-
-  switch (md_kind(node)) {
-  case MdKindUnsupported:
-    return md_unsupported(node);
-  case MdKindFootnoteDefinition:
-  case MdKindSoftBreak:
-  case MdKindBreak:
-  case MdKindInlineCode:
-  case MdKindFootnoteReference:
-  case MdKindHtmlBlock:
-  case MdKindHtmlInline:
-  case MdKindImage:
-  case MdKindThematicBreak:
-    return (Error){.kind = ErrKindNone};
-
-  case MdKindLink: {
-    const Bytes url = md_url(node);
-    // TODO: external links.
-    if (!bytes_starts_with(url, S("/"))) {
-      return (Error){.kind = ErrKindNone};
-    }
-    if (!bytes_starts_with(url, S("/blog/"))) {
-      return blog_error("wrong internal link, must start with '/blog': %.*s",
-                        BYTES_FMT(url));
-    }
-    if (bytes_ends_with(url, S(".md"))) {
-      return blog_error("wrong internal link, must not end with '.md': %.*s",
-                        BYTES_FMT(url));
-    }
-    if (bytes_find(url, S("gaultier.github.io"), FindOptionsIndexAtNeedleStart)
-            .found) {
-      return blog_error("wrong internal link, points to public blog: %.*s",
-                        BYTES_FMT(url));
-    }
-    return (Error){.kind = ErrKindNone};
-  }
-
-  case MdKindText: {
-    const Bytes word = md_lint_spelling(md_literal(node));
-    if (word.len > 0) {
-      return blog_error("incorrect spelling `%.*s`: file=%.*s position=%d:%d",
-                        BYTES_FMT(word), BYTES_FMT(md_path), md_line(node),
-                        md_column(node));
-    }
-    return (Error){.kind = ErrKindNone};
-  }
-
-  case MdKindCode: {
-    const Bytes lang = md_code_lang(node);
-    if (0 == lang.len) {
-      return blog_error(
-          "missing language for code block: file=%.*s position=%d:%d",
-          BYTES_FMT(md_path), md_line(node), md_column(node));
-    }
-    if (!lang_is_known(lang)) {
-      return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
-                        md_line(node), md_column(node));
-    }
-    return (Error){.kind = ErrKindNone};
-  }
-
-  case MdKindHeading: {
-    const i32 level = cmark_node_get_heading_level(node);
-    if (level < 2) {
-      return blog_error("heading must be `##` or deeper, the `#` is rendered "
-                        "from the `Title:` metadata: file=%.*s position=%d:%d",
-                        BYTES_FMT(md_path), md_line(node), md_column(node));
-    }
-    if (level > *previous_heading_depth + 1) {
-      return blog_error(
-          "heading jumps from depth %u to %d, it may only go one level deeper "
-          "at a time: file=%.*s position=%d:%d",
-          *previous_heading_depth, level, BYTES_FMT(md_path), md_line(node),
-          md_column(node));
-    }
-    assert(level >= 2);
-    assert(level <= 6);
-    *previous_heading_depth = (u8)level;
-    break;
-  }
-
-  case MdKindRoot:
-  case MdKindBlockquote:
-  case MdKindList:
-  case MdKindListItem:
-  case MdKindParagraph:
-  case MdKindTable:
-  case MdKindTableRow:
-  case MdKindTableCell:
-  case MdKindEmphasis:
-  case MdKindStrong:
-  case MdKindDelete:
-    break;
-  }
-
-  cmark_node *c = cmark_node_first_child(node);
-  for (usize child = 0; child < MD_CHILDREN_MAX && c;
-       child++, c = cmark_node_next(c)) {
-    const Error err =
-        md_lint_rec(c, md_path, previous_heading_depth, depth + 1);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-  }
-  // Every child was seen.
-  assert(!c);
-  return (Error){.kind = ErrKindNone};
-}
-
 __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
                                                          Bytes md_path) {
   assert(MdKindRoot == md_kind(root));
@@ -1544,11 +1442,124 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
 
   // The `<h1>` from the metadata is what the body nests under.
   u8 previous_heading_depth = 1;
-  const Error err = md_lint_rec(root, md_path, &previous_heading_depth, 0);
+  MdWalk walk = md_walk_make(root);
+  cmark_node *node = NULL;
+  bool enter = false;
+  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
+    if (!md_walk_next(&walk, &node, &enter)) {
+      break;
+    }
+    if (!enter) {
+      continue;
+    }
+    assert(previous_heading_depth >= 1);
+    assert(previous_heading_depth <= 6);
 
+    switch (md_kind(node)) {
+    case MdKindUnsupported:
+      return md_unsupported(node);
+
+    // Not linted inside.
+    case MdKindFootnoteDefinition:
+    case MdKindFootnoteReference:
+    case MdKindImage:
+      md_walk_skip(&walk, node);
+      break;
+
+    case MdKindLink: {
+      md_walk_skip(&walk, node);
+      const Bytes url = md_url(node);
+      // TODO: external links.
+      if (!bytes_starts_with(url, S("/"))) {
+        break;
+      }
+      if (!bytes_starts_with(url, S("/blog/"))) {
+        return blog_error("wrong internal link, must start with '/blog': %.*s",
+                          BYTES_FMT(url));
+      }
+      if (bytes_ends_with(url, S(".md"))) {
+        return blog_error("wrong internal link, must not end with '.md': %.*s",
+                          BYTES_FMT(url));
+      }
+      if (bytes_find(url, S("gaultier.github.io"),
+                     FindOptionsIndexAtNeedleStart)
+              .found) {
+        return blog_error("wrong internal link, points to public blog: %.*s",
+                          BYTES_FMT(url));
+      }
+      break;
+    }
+
+    case MdKindText: {
+      const Bytes word = md_lint_spelling(md_literal(node));
+      if (word.len > 0) {
+        return blog_error("incorrect spelling `%.*s`: file=%.*s position=%d:%d",
+                          BYTES_FMT(word), BYTES_FMT(md_path), md_line(node),
+                          md_column(node));
+      }
+      break;
+    }
+
+    case MdKindCode: {
+      const Bytes lang = md_code_lang(node);
+      if (0 == lang.len) {
+        return blog_error(
+            "missing language for code block: file=%.*s position=%d:%d",
+            BYTES_FMT(md_path), md_line(node), md_column(node));
+      }
+      if (!lang_is_known(lang)) {
+        return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
+                          md_line(node), md_column(node));
+      }
+      break;
+    }
+
+    case MdKindHeading: {
+      const i32 level = cmark_node_get_heading_level(node);
+      if (level < 2) {
+        return blog_error(
+            "heading must be `##` or deeper, the `#` is rendered "
+            "from the `Title:` metadata: file=%.*s position=%d:%d",
+            BYTES_FMT(md_path), md_line(node), md_column(node));
+      }
+      if (level > previous_heading_depth + 1) {
+        return blog_error("heading jumps from depth %u to %d, it may only go "
+                          "one level deeper "
+                          "at a time: file=%.*s position=%d:%d",
+                          previous_heading_depth, level, BYTES_FMT(md_path),
+                          md_line(node), md_column(node));
+      }
+      assert(level >= 2);
+      assert(level <= 6);
+      previous_heading_depth = (u8)level;
+      break;
+    }
+
+    case MdKindSoftBreak:
+    case MdKindBreak:
+    case MdKindInlineCode:
+    case MdKindHtmlBlock:
+    case MdKindHtmlInline:
+    case MdKindThematicBreak:
+    case MdKindRoot:
+    case MdKindBlockquote:
+    case MdKindList:
+    case MdKindListItem:
+    case MdKindParagraph:
+    case MdKindTable:
+    case MdKindTableRow:
+    case MdKindTableCell:
+    case MdKindEmphasis:
+    case MdKindStrong:
+    case MdKindDelete:
+      break;
+    }
+  }
+
+  assert(walk.done);
   assert(previous_heading_depth >= 1);
   assert(previous_heading_depth <= 6);
-  return err;
+  return (Error){.kind = ErrKindNone};
 }
 
 static const char CODE_BLOCK_HEADER_START[] = "<pre>\n"
@@ -1578,329 +1589,323 @@ typedef struct {
   Arena *scratch;
 } MdRender;
 
-__attribute__((warn_unused_result)) static Error
-md_to_html_rec(MdRender *r, cmark_node *node, bool inside_thead, usize depth);
-
-__attribute__((warn_unused_result)) static Error
-md_to_html_children(MdRender *r, cmark_node *parent, bool inside_thead,
-                    usize depth) {
-  cmark_node *c = cmark_node_first_child(parent);
-  for (usize child = 0; child < MD_CHILDREN_MAX && c;
-       child++, c = cmark_node_next(c)) {
-    const Error err = md_to_html_rec(r, c, inside_thead, depth + 1);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-  }
-  // Every child was seen.
-  assert(!c);
-  return (Error){.kind = ErrKindNone};
+// A paragraph rendered without its `<p>`: the only one of a list item.
+__attribute__((warn_unused_result)) static bool
+md_paragraph_is_bare(cmark_node *paragraph) {
+  assert(MdKindParagraph == md_kind(paragraph));
+  cmark_node *const parent = cmark_node_parent(paragraph);
+  return parent && MdKindListItem == md_kind(parent) &&
+         md_only_paragraph(parent) == paragraph;
 }
 
+// The title collected for this heading.
+__attribute__((warn_unused_result)) static const Title *
+md_heading_title(const Titles *titles, cmark_node *heading) {
+  assert(titles);
+  assert(MdKindHeading == md_kind(heading));
+
+  const i32 line = md_line(heading);
+  for (usize i = 0; i < titles->len; i++) {
+    if (titles->data[i].start_md_line == line) {
+      return &titles->data[i];
+    }
+  }
+  return NULL;
+}
+
+// Render `root` and what it holds, or only what it holds if `skip_root`.
 __attribute__((warn_unused_result)) static Error
-md_to_html_rec(MdRender *r, cmark_node *node, bool inside_thead, usize depth) {
+md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
   assert(r);
   assert(r->sb);
   assert(r->footnote_defs);
   assert(r->titles);
-  assert(node);
-  if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
-                      md_column(node));
-  }
-
-  const MdKind kind = md_kind(node);
-  // Threaded from the table through the header row to its cells only.
-  assert(!inside_thead || MdKindTableRow == kind || MdKindTableCell == kind);
+  assert(root);
 
   Sb *const sb = r->sb;
   const usize len_before = sb->len;
-  Error err = {.kind = ErrKindNone};
 
-  switch (kind) {
-  case MdKindUnsupported:
-    return md_unsupported(node);
-
-  case MdKindRoot:
-    err = md_to_html_children(r, node, false, depth);
-    break;
-
-  case MdKindBlockquote:
-    sb_append(sb, S("<blockquote>\n"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</blockquote>\n"));
-    break;
-
-  case MdKindFootnoteDefinition:
-    if (r->footnote_defs->len >= MD_FOOTNOTES_MAX) {
-      return blog_error("too many footnotes: position=%d:%d", md_line(node),
-                        md_column(node));
+  MdWalk walk = md_walk_make(root);
+  cmark_node *node = NULL;
+  bool enter = false;
+  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
+    if (!md_walk_next(&walk, &node, &enter)) {
+      break;
     }
-    r->footnote_defs->data[r->footnote_defs->len] = node;
-    r->footnote_defs->len += 1;
-    break;
-
-  case MdKindList: {
-    const bool ordered = CMARK_ORDERED_LIST == cmark_node_get_list_type(node);
-    const char *const tag = ordered ? "ol" : "ul";
-    const i32 start = cmark_node_get_list_start(node);
-    if (ordered && start < 0) {
-      return blog_error("negative list start: position=%d:%d", md_line(node),
-                        md_column(node));
-    }
-    sb_append_byte(sb, '<');
-    sb_append_cstr(sb, tag);
-    if (ordered && start > 1) {
-      sb_append(sb, S(" start=\""));
-      sb_append_usize(sb, (usize)start);
-      sb_append_byte(sb, '"');
-    }
-    sb_append(sb, S(">\n"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</"));
-    sb_append_cstr(sb, tag);
-    sb_append(sb, S(">\n"));
-    break;
-  }
-
-  case MdKindBreak:
-    return blog_error("unsupported markdown node: Break position=%d:%d",
-                      md_line(node), md_column(node));
-
-  case MdKindInlineCode:
-    sb_append(sb, S("<code>"));
-    sb_append_html_escaped(sb, md_literal(node), false);
-    sb_append(sb, S("</code>"));
-    break;
-
-  case MdKindDelete:
-    sb_append(sb, S("<del>"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</del>"));
-    break;
-
-  case MdKindEmphasis:
-    sb_append(sb, S("<em>"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</em>"));
-    break;
-
-  case MdKindStrong:
-    sb_append(sb, S("<strong>"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</strong>"));
-    break;
-
-  case MdKindFootnoteReference: {
-    // An unknown reference is turned into text by the parser.
-    cmark_node *const def = cmark_node_parent_footnote_def(node);
-    if (!def) {
-      return blog_error("unknown footnote reference: position=%d:%d",
-                        md_line(node), md_column(node));
-    }
-    // The id comes from the definition's label, matched case-insensitively
-    // by the parser, so that both ends agree.
-    Bytes identifier = {0};
-    err = md_footnote_identifier(md_literal(def), r->scratch, &identifier);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-    sb_append(sb, S("<sup class=\"footnote-ref\"><a href=\"#fn-"));
-    sb_append(sb, identifier);
-    sb_append(sb, S("\" id=\"fnref-"));
-    sb_append(sb, identifier);
-    sb_append(sb, S("\" data-footnote-ref>"));
-    sb_append(sb, md_literal(node));
-    sb_append(sb, S("</a></sup>\n"));
-    break;
-  }
-
-  case MdKindHtmlBlock:
-    sb_append(sb, md_block_value(node));
-    sb_append_byte(sb, '\n');
-    break;
-
-  case MdKindHtmlInline:
-    sb_append(sb, md_literal(node));
-    sb_append_byte(sb, '\n');
-    break;
-
-  case MdKindImage: {
-    Sb alt = sb_make(r->scratch, 64);
-    err = md_alt_text_rec(node, &alt, depth);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-    sb_append(sb, S("<img src=\""));
-    sb_append_html_escaped(sb, md_url(node), false);
-    sb_append(sb, S("\" alt=\""));
-    sb_append_html_escaped(sb, sb_bytes(&alt), false);
-    sb_append(sb, S("\" />"));
-    break;
-  }
-
-  case MdKindLink:
-    sb_append(sb, S("<a href=\""));
-    sb_append_html_escaped(sb, md_url(node), false);
-    sb_append(sb, S("\">"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</a>"));
-    break;
-
-  case MdKindText:
-    sb_append_html_escaped(sb, md_literal(node), false);
-    break;
-
-  case MdKindSoftBreak:
-    sb_append_byte(sb, '\n');
-    break;
-
-  case MdKindCode: {
-    // Not every path is linted first (`index.md`, the titles), so this is
-    // checked again where it is relied upon. Input, so an error.
-    const Bytes lang = md_code_lang(node);
-    if (0 == lang.len) {
-      return blog_error("code block without a language: position=%d:%d",
-                        md_line(node), md_column(node));
-    }
-    if (!lang_is_known(lang)) {
-      return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
-                        md_line(node), md_column(node));
+    if (skip_root && node == root) {
+      continue;
     }
 
-    sb_append(sb, S(CODE_BLOCK_HEADER_START));
-    // Capitalized. The languages are ASCII.
-    sb_append_byte(sb, ('a' <= lang.data[0] && lang.data[0] <= 'z')
-                           ? (u8)(lang.data[0] - ('a' - 'A'))
-                           : lang.data[0]);
-    sb_append(sb, bytes_subslice(lang, 1, lang.len));
-    sb_append(sb, S(CODE_BLOCK_HEADER_END));
-    sb_append(sb, lang);
-    sb_append(sb, S("\">"));
+    switch (md_kind(node)) {
+    case MdKindUnsupported:
+      return md_unsupported(node);
 
-    const Bytes value = md_block_value(node);
-    Bytes rest = value;
-    Bytes line = {0};
-    for (usize turn = 0; turn <= value.len; turn++) {
-      if (!bytes_next_line(&rest, &line)) {
+    case MdKindRoot:
+      break;
+
+    case MdKindBlockquote:
+      sb_append(sb, enter ? S("<blockquote>\n") : S("</blockquote>\n"));
+      break;
+
+    case MdKindFootnoteDefinition:
+      // Rendered at the end.
+      md_walk_skip(&walk, node);
+      if (r->footnote_defs->len >= MD_FOOTNOTES_MAX) {
+        return blog_error("too many footnotes: position=%d:%d", md_line(node),
+                          md_column(node));
+      }
+      r->footnote_defs->data[r->footnote_defs->len] = node;
+      r->footnote_defs->len += 1;
+      break;
+
+    case MdKindList: {
+      const bool ordered = CMARK_ORDERED_LIST == cmark_node_get_list_type(node);
+      const char *const tag = ordered ? "ol" : "ul";
+      if (!enter) {
+        sb_append(sb, S("</"));
+        sb_append_cstr(sb, tag);
+        sb_append(sb, S(">\n"));
         break;
       }
-      sb_append(sb, S("<span class=\"line-number\"></span><span "
-                      "class=\"code-hl\">"));
-      sb_append_html_escaped(sb, line, false);
-      sb_append(sb, S("</span>\n"));
-    }
-    sb_append(sb, S("</code></pre>\n"));
-    break;
-  }
-
-  case MdKindHeading: {
-    const i32 line = md_line(node);
-    const Title *title = NULL;
-    for (usize i = 0; i < r->titles->len; i++) {
-      if (r->titles->data[i].start_md_line == line) {
-        title = &r->titles->data[i];
-        break;
+      const i32 start = cmark_node_get_list_start(node);
+      if (ordered && start < 0) {
+        return blog_error("negative list start: position=%d:%d", md_line(node),
+                          md_column(node));
       }
+      sb_append_byte(sb, '<');
+      sb_append_cstr(sb, tag);
+      if (ordered && start > 1) {
+        sb_append(sb, S(" start=\""));
+        sb_append_usize(sb, (usize)start);
+        sb_append_byte(sb, '"');
+      }
+      sb_append(sb, S(">\n"));
+      break;
     }
-    if (!title) {
-      return blog_error("failed to find title: position=%d:%d", line,
-                        md_column(node));
-    }
-    const i32 level = cmark_node_get_heading_level(node);
-    assert(level >= 1);
-    assert(level <= 6);
-    const u8 level_char = (u8)('0' + level);
 
-    sb_append(sb, S("<h"));
-    sb_append_byte(sb, level_char);
-    sb_append(sb, S(" id=\""));
-    sb_append(sb, title->slug);
-    sb_append(sb, S("\">\n  <a class=\"title\" href=\"#"));
-    sb_append(sb, title->slug);
-    sb_append(sb, S("\">"));
-    err = md_to_html_children(r, node, false, depth);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-    sb_append(sb, S("</a>\n  <a class=\"hash-anchor\" href=\"#"));
-    sb_append(sb, title->slug);
-    sb_append(sb, S("\" aria-hidden=\"true\" "
-                    "onclick=\"navigator.clipboard.writeText(this.href);\">"
-                    "</a>\n</h"));
-    sb_append_byte(sb, level_char);
-    sb_append(sb, S(">\n"));
-    break;
-  }
+    case MdKindBreak:
+      return blog_error("unsupported markdown node: Break position=%d:%d",
+                        md_line(node), md_column(node));
 
-  case MdKindTable: {
-    sb_append(sb, S("<table>\n"));
-    cmark_node *const thead = cmark_node_first_child(node);
-    if (!thead) {
-      return blog_error("expected table element to have thead and tbody as "
-                        "first two children, but it did not");
-    }
-    assert(MdKindTableRow == md_kind(thead));
-    sb_append(sb, S("<thead>\n"));
-    err = md_to_html_rec(r, thead, true, depth + 1);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-    sb_append(sb, S("</thead>\n<tbody>\n"));
-    cmark_node *c = cmark_node_next(thead);
-    for (usize child = 0; child < MD_CHILDREN_MAX && c;
-         child++, c = cmark_node_next(c)) {
-      err = md_to_html_rec(r, c, false, depth + 1);
+    case MdKindInlineCode:
+      sb_append(sb, S("<code>"));
+      sb_append_html_escaped(sb, md_literal(node), false);
+      sb_append(sb, S("</code>"));
+      break;
+
+    case MdKindDelete:
+      sb_append(sb, enter ? S("<del>") : S("</del>"));
+      break;
+
+    case MdKindEmphasis:
+      sb_append(sb, enter ? S("<em>") : S("</em>"));
+      break;
+
+    case MdKindStrong:
+      sb_append(sb, enter ? S("<strong>") : S("</strong>"));
+      break;
+
+    case MdKindFootnoteReference: {
+      md_walk_skip(&walk, node);
+      // An unknown reference is turned into text by the parser.
+      cmark_node *const def = cmark_node_parent_footnote_def(node);
+      if (!def) {
+        return blog_error("unknown footnote reference: position=%d:%d",
+                          md_line(node), md_column(node));
+      }
+      // The id comes from the definition's label, matched case-insensitively
+      // by the parser, so that both ends agree.
+      Bytes identifier = {0};
+      const Error err =
+          md_footnote_identifier(md_literal(def), r->scratch, &identifier);
       if (ErrKindNone != err.kind) {
         return err;
       }
+      sb_append(sb, S("<sup class=\"footnote-ref\"><a href=\"#fn-"));
+      sb_append(sb, identifier);
+      sb_append(sb, S("\" id=\"fnref-"));
+      sb_append(sb, identifier);
+      sb_append(sb, S("\" data-footnote-ref>"));
+      sb_append(sb, md_literal(node));
+      sb_append(sb, S("</a></sup>\n"));
+      break;
     }
-    // Every child was seen.
-    assert(!c);
-    sb_append(sb, S("</tbody>\n</table>\n\n\n"));
-    break;
+
+    case MdKindHtmlBlock:
+      sb_append(sb, md_block_value(node));
+      sb_append_byte(sb, '\n');
+      break;
+
+    case MdKindHtmlInline:
+      sb_append(sb, md_literal(node));
+      sb_append_byte(sb, '\n');
+      break;
+
+    case MdKindImage: {
+      md_walk_skip(&walk, node);
+      Sb alt = sb_make(r->scratch, 64);
+      const Error err = md_alt_text_append(node, &alt);
+      if (ErrKindNone != err.kind) {
+        return err;
+      }
+      sb_append(sb, S("<img src=\""));
+      sb_append_html_escaped(sb, md_url(node), false);
+      sb_append(sb, S("\" alt=\""));
+      sb_append_html_escaped(sb, sb_bytes(&alt), false);
+      sb_append(sb, S("\" />"));
+      break;
+    }
+
+    case MdKindLink:
+      if (enter) {
+        sb_append(sb, S("<a href=\""));
+        sb_append_html_escaped(sb, md_url(node), false);
+        sb_append(sb, S("\">"));
+      } else {
+        sb_append(sb, S("</a>"));
+      }
+      break;
+
+    case MdKindText:
+      sb_append_html_escaped(sb, md_literal(node), false);
+      break;
+
+    case MdKindSoftBreak:
+      sb_append_byte(sb, '\n');
+      break;
+
+    case MdKindCode: {
+      // Not every path is linted first (`index.md`, the titles), so this is
+      // checked again where it is relied upon. Input, so an error.
+      const Bytes lang = md_code_lang(node);
+      if (0 == lang.len) {
+        return blog_error("code block without a language: position=%d:%d",
+                          md_line(node), md_column(node));
+      }
+      if (!lang_is_known(lang)) {
+        return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
+                          md_line(node), md_column(node));
+      }
+
+      sb_append(sb, S(CODE_BLOCK_HEADER_START));
+      // Capitalized. The languages are ASCII.
+      sb_append_byte(sb, ('a' <= lang.data[0] && lang.data[0] <= 'z')
+                             ? (u8)(lang.data[0] - ('a' - 'A'))
+                             : lang.data[0]);
+      sb_append(sb, bytes_subslice(lang, 1, lang.len));
+      sb_append(sb, S(CODE_BLOCK_HEADER_END));
+      sb_append(sb, lang);
+      sb_append(sb, S("\">"));
+
+      const Bytes value = md_block_value(node);
+      Bytes rest = value;
+      Bytes line = {0};
+      for (usize i = 0; i <= value.len; i++) {
+        if (!bytes_next_line(&rest, &line)) {
+          break;
+        }
+        sb_append(sb, S("<span class=\"line-number\"></span><span "
+                        "class=\"code-hl\">"));
+        sb_append_html_escaped(sb, line, false);
+        sb_append(sb, S("</span>\n"));
+      }
+      sb_append(sb, S("</code></pre>\n"));
+      break;
+    }
+
+    case MdKindHeading: {
+      const Title *const title = md_heading_title(r->titles, node);
+      if (!title) {
+        return blog_error("failed to find title: position=%d:%d", md_line(node),
+                          md_column(node));
+      }
+      const i32 level = cmark_node_get_heading_level(node);
+      assert(level >= 1);
+      assert(level <= 6);
+      const u8 level_char = (u8)('0' + level);
+
+      if (enter) {
+        sb_append(sb, S("<h"));
+        sb_append_byte(sb, level_char);
+        sb_append(sb, S(" id=\""));
+        sb_append(sb, title->slug);
+        sb_append(sb, S("\">\n  <a class=\"title\" href=\"#"));
+        sb_append(sb, title->slug);
+        sb_append(sb, S("\">"));
+      } else {
+        sb_append(sb, S("</a>\n  <a class=\"hash-anchor\" href=\"#"));
+        sb_append(sb, title->slug);
+        sb_append(sb, S("\" aria-hidden=\"true\" "
+                        "onclick=\"navigator.clipboard.writeText(this.href);\">"
+                        "</a>\n</h"));
+        sb_append_byte(sb, level_char);
+        sb_append(sb, S(">\n"));
+      }
+      break;
+    }
+
+    case MdKindTable:
+      if (enter) {
+        cmark_node *const thead = cmark_node_first_child(node);
+        if (!thead) {
+          return blog_error("expected table element to have thead and tbody as "
+                            "first two children, but it did not");
+        }
+        assert(MdKindTableRow == md_kind(thead));
+        sb_append(sb, S("<table>\n<thead>\n"));
+      } else {
+        sb_append(sb, S("</tbody>\n</table>\n\n\n"));
+      }
+      break;
+
+    case MdKindThematicBreak:
+      sb_append(sb, S("<hr />\n"));
+      break;
+
+    case MdKindTableRow:
+      if (enter) {
+        sb_append(sb, S("<tr>\n"));
+      } else {
+        sb_append(sb, S("</tr>\n"));
+        // The first row is the header.
+        if (!cmark_node_previous(node)) {
+          sb_append(sb, S("</thead>\n<tbody>\n"));
+        }
+      }
+      break;
+
+    case MdKindTableCell: {
+      cmark_node *const row = cmark_node_parent(node);
+      assert(row);
+      const Bytes tag = cmark_node_previous(row) ? S("td") : S("th");
+      if (enter) {
+        sb_append_byte(sb, '<');
+        sb_append(sb, tag);
+        sb_append_byte(sb, '>');
+      } else {
+        sb_append(sb, S("</"));
+        sb_append(sb, tag);
+        sb_append(sb, S(">\n"));
+      }
+      break;
+    }
+
+    case MdKindListItem:
+      sb_append(sb, enter ? S("<li>") : S("</li>\n"));
+      break;
+
+    case MdKindParagraph:
+      if (!md_paragraph_is_bare(node)) {
+        sb_append(sb, enter ? S("<p>") : S("</p>\n"));
+      }
+      break;
+    }
   }
 
-  case MdKindThematicBreak:
-    sb_append(sb, S("<hr />\n"));
-    break;
-
-  case MdKindTableRow:
-    sb_append(sb, S("<tr>\n"));
-    err = md_to_html_children(r, node, inside_thead, depth);
-    sb_append(sb, S("</tr>\n"));
-    break;
-
-  case MdKindTableCell: {
-    const Bytes tag = inside_thead ? S("th") : S("td");
-    sb_append_byte(sb, '<');
-    sb_append(sb, tag);
-    sb_append_byte(sb, '>');
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</"));
-    sb_append(sb, tag);
-    sb_append(sb, S(">\n"));
-    break;
-  }
-
-  case MdKindListItem: {
-    sb_append(sb, S("<li>"));
-    cmark_node *const paragraph = md_only_paragraph(node);
-    err = md_to_html_children(r, paragraph ? paragraph : node, false, depth);
-    sb_append(sb, S("</li>\n"));
-    break;
-  }
-
-  case MdKindParagraph:
-    sb_append(sb, S("<p>"));
-    err = md_to_html_children(r, node, false, depth);
-    sb_append(sb, S("</p>\n"));
-    break;
-  }
-
-  // Rendering only appends. A footnote definition writes nothing, for now.
+  assert(walk.done);
+  // Rendering only appends.
   assert(sb->len >= len_before);
-  return err;
+  return (Error){.kind = ErrKindNone};
 }
 
 __attribute__((warn_unused_result)) static Error
@@ -1947,7 +1952,7 @@ md_render_footnote_definitions(Sb *sb, const FootnoteDefs *defs,
                   .footnote_defs = &nested,
                   .titles = &no_titles,
                   .scratch = scratch};
-    err = md_to_html_children(&r, paragraph, false, 1);
+    err = md_html_render(&r, paragraph, true);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -1989,9 +1994,9 @@ md_to_html(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
 
   cmark_node *const p = md_only_paragraph(doc.root);
   if (p) {
-    err = md_to_html_children(&r, p, false, 1);
+    err = md_html_render(&r, p, true);
   } else {
-    err = md_to_html_rec(&r, doc.root, false, 0);
+    err = md_html_render(&r, doc.root, false);
   }
   md_close(&doc);
   if (ErrKindNone != err.kind) {
@@ -2015,7 +2020,7 @@ md_to_text(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
     return err;
   }
   Sb sb = sb_make(arena, md.len + 1);
-  err = md_to_text_rec(doc.root, &sb, 0);
+  err = md_text_append(doc.root, &sb);
   md_close(&doc);
   if (ErrKindNone != err.kind) {
     return err;
@@ -2111,14 +2116,14 @@ md_html_append(Bytes md, Sb *sb, Arena *scratch) {
   }
 
   Titles titles = titles_make(scratch);
-  err = md_collect_titles(doc.root, &titles, scratch, 0);
+  err = md_collect_titles(doc.root, &titles, scratch);
   if (ErrKindNone == err.kind) {
     FootnoteDefs defs = footnote_defs_make(scratch);
     MdRender r = {.sb = sb,
                   .footnote_defs = &defs,
                   .titles = &titles,
                   .scratch = scratch};
-    err = md_to_html_rec(&r, doc.root, false, 0);
+    err = md_html_render(&r, doc.root, false);
     if (ErrKindNone == err.kind) {
       err = md_render_footnote_definitions(sb, &defs, scratch);
     }
@@ -2640,7 +2645,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   Titles titles = {0};
   if (ErrKindNone == err.kind) {
     titles = titles_make(ctx->scratch);
-    err = md_collect_titles(doc.root, &titles, ctx->scratch, 0);
+    err = md_collect_titles(doc.root, &titles, ctx->scratch);
   }
   if (ErrKindNone == err.kind) {
     md_render_toc(&sb, &titles);
@@ -2649,7 +2654,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
                   .footnote_defs = &defs,
                   .titles = &titles,
                   .scratch = ctx->scratch};
-    err = md_to_html_rec(&r, doc.root, false, 0);
+    err = md_html_render(&r, doc.root, false);
     if (ErrKindNone == err.kind) {
       err = md_render_footnote_definitions(&sb, &defs, ctx->scratch);
     }

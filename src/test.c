@@ -891,7 +891,7 @@ static void test_anchors_are_deduplicated_on_the_slug(void) {
          md_parse(S("# Foo!\n\n# Foo?\n\n# Foo!\n"), test_scratch, &doc).kind);
   Titles titles = titles_make(test_scratch);
   assert(ErrKindNone ==
-         md_collect_titles(doc.root, &titles, test_scratch, 0).kind);
+         md_collect_titles(doc.root, &titles, test_scratch).kind);
 
   assert(3 == titles.len);
   assert(bytes_eq_cstr(titles.data[0].slug, "foo"));
