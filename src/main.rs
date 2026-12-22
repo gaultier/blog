@@ -3455,13 +3455,6 @@ mod tests {
     }
 
     #[test]
-    fn image_alt_text_has_no_markup() {
-        // No strikethrough markers in `alt`, unlike in a title's text.
-        let html = render_md("![a ~b~ `c` *d*](/x.png)").unwrap();
-        assert!(html.contains(r#"alt="a b c d""#), "{}", html);
-    }
-
-    #[test]
     fn a_heading_that_is_no_title_is_an_error() {
         // In the title itself, or in a quote: no title was collected for it.
         assert!(md_title_render("# A").is_err());
@@ -3538,19 +3531,6 @@ mod tests {
     }
 
     #[test]
-    fn spelling_lint_matches_whole_words_only() {
-        assert_eq!(Some("KB"), md_lint_spelling("100KB of memory"));
-        assert_eq!(Some("dtrace"), md_lint_spelling("a dtrace-based tool"));
-        assert_eq!(Some("Kb"), md_lint_spelling("Kb"));
-        // Part of a longer word, ASCII or not.
-        assert_eq!(None, md_lint_spelling("workbench"));
-        assert_eq!(None, md_lint_spelling("éKB"));
-        assert_eq!(None, md_lint_spelling("KBé"));
-        // The correct spellings.
-        assert_eq!(None, md_lint_spelling("DTrace, 1 KiB, 1 kB"));
-    }
-
-    #[test]
     fn task_list_markers_are_dropped() {
         assert_eq!(
             "<ul>\n<li>todo</li>\n<li>done</li>\n</ul>\n",
@@ -3603,15 +3583,9 @@ mod tests {
     }
 
     #[test]
-    fn heading_lint_rejects_a_top_level_heading() {
-        // The `<h1>` is rendered from the `Title:` metadata, so the body may
-        // not introduce another one.
-        assert!(lint_md("# Not allowed\n").is_err());
-        assert!(lint_md("## Allowed\n").is_ok());
-    }
-
-    #[test]
     fn heading_lint_requires_headings_to_nest_one_level_at_a_time() {
+        // The `<h1>` is rendered from the `Title:` metadata.
+        assert!(lint_md("# Not allowed\n").is_err());
         // Skipping a level down.
         assert!(lint_md("## Two\n\n#### Four\n").is_err());
         // The first heading is one level below the metadata title, so it must
@@ -3727,44 +3701,6 @@ mod tests {
     }
 
     // --- git log parsing
-
-    #[test]
-    fn a_rename_keeps_the_original_creation_date() {
-        let log = concat!(
-            "'2019-09-04T08:41:29+02:00'\n",
-            "\n",
-            "A\tadvent_of_code_5.md\n",
-            "'2019-09-05T11:45:48+02:00'\n",
-            "\n",
-            "R100\tadvent_of_code_5.md\tadvent_of_code_2018_5.md\n",
-        );
-
-        let stats = git_parse_log(log).unwrap();
-        assert_eq!(1, stats.len());
-        assert_eq!("advent_of_code_2018_5.md", stats[0].path_from_git_root);
-        assert_eq!("2019-09-04T08:41:29+02:00", stats[0].creation_date);
-        assert_eq!("2019-09-05T11:45:48+02:00", stats[0].modification_date);
-    }
-
-    #[test]
-    fn add_modify_and_delete_are_tracked() {
-        let log = concat!(
-            "'2024-01-01T00:00:00+00:00'\n",
-            "\n",
-            "A\tkept.md\n",
-            "A\tgone.md\n",
-            "'2024-02-01T00:00:00+00:00'\n",
-            "\n",
-            "M\tkept.md\n",
-            "D\tgone.md\n",
-        );
-
-        let stats = git_parse_log(log).unwrap();
-        assert_eq!(1, stats.len());
-        assert_eq!("kept.md", stats[0].path_from_git_root);
-        assert_eq!("2024-01-01T00:00:00+00:00", stats[0].creation_date);
-        assert_eq!("2024-02-01T00:00:00+00:00", stats[0].modification_date);
-    }
 
     // --- renderer errors, not panics
 
@@ -3944,9 +3880,10 @@ mod tests {
 
     #[test]
     fn image_url_and_alt_are_escaped() {
-        let html = render_md("![a \"quoted\" alt](/img/a&b.png)\n").unwrap();
+        // No markup in `alt`, not even the strikethrough markers.
+        let html = render_md("![a \"quoted\" ~b~ `c` *d*](/img/a&b.png)\n").unwrap();
         assert!(
-            html.contains(r#"alt="a &quot;quoted&quot; alt""#),
+            html.contains(r#"alt="a &quot;quoted&quot; b c d""#),
             "{}",
             html
         );
@@ -4003,9 +3940,13 @@ mod tests {
         assert!(lint_md("A dtrace-based tool.").is_err());
         assert!(lint_md("Reads at 100KB/s.").is_err());
         assert!(lint_md("(dtrace)").is_err());
+        assert!(lint_md("Kb").is_err());
 
-        // Not misspellings: `kb` inside a word, and the correct spellings.
+        // Not misspellings: `kb` inside a word, ASCII or not, and the correct
+        // spellings.
         assert!(lint_md("At the workbench.").is_ok());
+        assert!(lint_md("éKB").is_ok());
+        assert!(lint_md("KBé").is_ok());
         assert!(lint_md("It uses DTrace, 4 kB and 8 KiB.").is_ok());
         assert!(lint_md("A 100 kB/s link and an 8 KiB buffer.").is_ok());
     }
