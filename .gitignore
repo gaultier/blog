@@ -21,3 +21,6 @@ main.bin*
 # Git stats between runs of the generator.
 /.blog-git-cache
 /.blog-git-cache.tmp
+# Hashes of the inputs of each output, between runs of the generator.
+/.blog-output-cache
+/.blog-output-cache.tmp

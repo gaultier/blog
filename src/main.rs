@@ -388,6 +388,8 @@ struct Article {
     search_text: String,
     // The image files it shows, which must be in git.
     images: Vec<String>,
+    // Of the whole markdown file.
+    md_hash: u64,
 }
 
 impl GitStat {
@@ -751,6 +753,150 @@ fn raise_open_files_limit() -> bool {
 //   <HEAD commit id>
 //   <creation date>\t<modification date>\t<path>
 //   ...
+// 64 bits: enough to tell an input changed, not to resist an attack.
+const FNV1A_OFFSET: u64 = 0xcbf29ce484222325;
+const FNV1A_PRIME: u64 = 0x100000001b3;
+
+fn fnv1a(mut hash: u64, s: &[u8]) -> u64 {
+    for &b in s {
+        hash ^= b as u64;
+        hash = hash.wrapping_mul(FNV1A_PRIME);
+    }
+    hash
+}
+
+// Little endian, the same on every machine.
+fn fnv1a_u64(hash: u64, n: u64) -> u64 {
+    fnv1a(hash, &n.to_le_bytes())
+}
+
+// Its length first, so that `ab`, `c` and `a`, `bc` differ.
+fn fnv1a_field(hash: u64, s: &[u8]) -> u64 {
+    fnv1a(fnv1a_u64(hash, s.len() as u64), s)
+}
+
+// Of the generator's source, which makes every output: another generator
+// writes everything again.
+fn generator_hash() -> u64 {
+    fnv1a_field(FNV1A_OFFSET, include_bytes!("main.rs"))
+}
+
+// Each output is written with a hash of what it is made from, in this file:
+// the next build skips an output whose hash is the same, as long as the file
+// is there. Delete the file to write everything again.
+const OUTPUT_CACHE_PATH: &str = ".blog-output-cache";
+const OUTPUT_CACHE_PATH_TMP: &str = ".blog-output-cache.tmp";
+const OUTPUT_CACHE_MAGIC: &str = "blog-output-cache 1";
+
+#[derive(Default)]
+struct OutputCache {
+    // From the file, of the last build.
+    before: Vec<(String, u64)>,
+    // Of this build, for the file.
+    after: Vec<(String, u64)>,
+    skipped: usize,
+    // The file as read, to write it only when it changes.
+    data: Vec<u8>,
+    // The file is removed before the first write: a build that stops halfway
+    // leaves no hash for a file it changed.
+    removed: bool,
+}
+
+// Empty if `data` is not a cache this version wrote: everything is written.
+fn output_cache_parse(data: &[u8]) -> Vec<(String, u64)> {
+    let parse = || -> Option<Vec<(String, u64)>> {
+        let text = std::str::from_utf8(data).ok()?;
+        let mut lines = text.lines();
+        if lines.next()? != OUTPUT_CACHE_MAGIC {
+            return None;
+        }
+        let mut res = Vec::new();
+        for line in lines {
+            // `<16 hex digits>\t<path>`.
+            let (hex, path) = line.split_at_checked(16)?;
+            let path = path.strip_prefix('\t')?;
+            if path.is_empty() || !hex.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) {
+                return None;
+            }
+            res.push((path.to_owned(), u64::from_str_radix(hex, 16).ok()?));
+        }
+        Some(res)
+    };
+    parse().unwrap_or_default()
+}
+
+fn output_cache_serialize(after: &[(String, u64)]) -> Vec<u8> {
+    let mut res = format!("{}\n", OUTPUT_CACHE_MAGIC);
+    for (path, hash) in after {
+        res.push_str(&format!("{:016x}\t{}\n", hash, path));
+    }
+    res.into_bytes()
+}
+
+impl OutputCache {
+    fn read() -> Self {
+        let data = file_read(OUTPUT_CACHE_PATH).unwrap_or_default();
+        OutputCache {
+            before: output_cache_parse(&data),
+            data,
+            ..Default::default()
+        }
+    }
+
+    // Write `data` unless the last build wrote it from inputs of the same
+    // `hash`.
+    fn write(&mut self, path: &str, hash: u64, data: &[u8]) -> io::Result<()> {
+        let entry = (path.to_owned(), hash);
+        if self.before.contains(&entry) && Path::new(path).exists() {
+            self.after.push(entry);
+            self.skipped += 1;
+            return Ok(());
+        }
+        if !self.removed && !self.data.is_empty() {
+            match fs::remove_file(OUTPUT_CACHE_PATH) {
+                Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
+                _ => {}
+            }
+        }
+        self.removed = true;
+        file_write(path, data)?;
+        // Only once it is written.
+        self.after.push(entry);
+        Ok(())
+    }
+
+    // A page made from all the articles: keyed by what it is.
+    fn write_page(&mut self, path: &str, data: &[u8]) -> io::Result<()> {
+        let hash = fnv1a_u64(FNV1A_OFFSET, generator_hash());
+        let hash = fnv1a_field(hash, path.as_bytes());
+        let hash = fnv1a_field(hash, data);
+        self.write(path, hash, data)
+    }
+
+    // The hashes of what this build wrote, in place of the last build's.
+    // Replaced in one step: a reader never sees half of it.
+    fn save(&self) -> io::Result<()> {
+        let data = output_cache_serialize(&self.after);
+        if data == self.data {
+            return Ok(());
+        }
+        file_write(OUTPUT_CACHE_PATH_TMP, &data)?;
+        fs::rename(OUTPUT_CACHE_PATH_TMP, OUTPUT_CACHE_PATH)
+    }
+}
+
+// What an article's page is made from: its markdown, its dates, the header and
+// the footer, and the generator.
+fn article_page_hash(a: &Article, html_header: &[u8], html_footer: &[u8]) -> u64 {
+    let hash = fnv1a_u64(FNV1A_OFFSET, generator_hash());
+    let hash = fnv1a_field(hash, a.html_path.to_string_lossy().as_bytes());
+    let hash = fnv1a_field(hash, a.git_stat.creation_date.as_bytes());
+    let hash = fnv1a_field(hash, a.git_stat.modification_date.as_bytes());
+    let hash = fnv1a_field(hash, html_header);
+    let hash = fnv1a_field(hash, html_footer);
+    fnv1a_u64(hash, a.md_hash)
+}
+
 const GIT_CACHE_PATH: &str = ".blog-git-cache";
 const GIT_CACHE_PATH_TMP: &str = ".blog-git-cache.tmp";
 const GIT_CACHE_MAGIC: &str = "blog-git-cache 1";
@@ -2237,6 +2383,7 @@ fn md_render_article(
         article.assert_invariants();
         return Ok((hash, article.clone()));
     }
+    let md_hash = fnv1a(FNV1A_OFFSET, &md_content_bytes);
     let md_content_bytes_len = md_content_bytes.len();
     let md_content = String::from_utf8(md_content_bytes).with_context(|| {
         format!(
@@ -2354,6 +2501,7 @@ fn md_render_article(
         html_output: sb,
         search_text,
         images,
+        md_hash,
     };
 
     cache.insert(hash, article.clone());
@@ -2438,6 +2586,7 @@ fn generate_tags_page(
     articles: &[Article],
     html_header: &[u8],
     html_footer: &[u8],
+    outputs: &mut OutputCache,
 ) -> anyhow::Result<()> {
     let start = Instant::now();
     assert!(!html_header.is_empty());
@@ -2445,7 +2594,9 @@ fn generate_tags_page(
 
     let sb = tags_page_build(articles, html_header, html_footer)?;
     assert!(!sb.is_empty());
-    file_write("articles-by-tag.html", sb).context("failed to write articles-by-tag.html")?;
+    outputs
+        .write_page("articles-by-tag.html", &sb)
+        .context("failed to write articles-by-tag.html")?;
 
     println!(
         "⚙️ generated articles-by-tag.html: {} us",
@@ -2583,12 +2734,14 @@ fn generate_article_rss(
     Ok(())
 }
 
-fn generate_rss(articles: &mut [Article]) -> anyhow::Result<()> {
+fn generate_rss(articles: &mut [Article], outputs: &mut OutputCache) -> anyhow::Result<()> {
     let start = Instant::now();
 
     let sb = rss_build(articles)?;
     assert!(!sb.is_empty());
-    file_write("feed.xml", sb).context("failed to write feed.xml")?;
+    outputs
+        .write_page("feed.xml", &sb)
+        .context("failed to write feed.xml")?;
 
     println!(
         "⚙️ generated feed.xml: {} us",
@@ -2665,6 +2818,7 @@ fn generate_home_page(
     articles: &mut [Article],
     html_header: &[u8],
     html_footer: &[u8],
+    outputs: &mut OutputCache,
 ) -> anyhow::Result<()> {
     let start = Instant::now();
     assert!(!html_header.is_empty());
@@ -2747,7 +2901,9 @@ fn generate_home_page(
 
     sb.extend(html_footer);
     assert!(sb.len() > html_header.len() + html_footer.len());
-    file_write("index.html", sb).context("failed to write index.html")?;
+    outputs
+        .write_page("index.html", &sb)
+        .context("failed to write index.html")?;
 
     println!(
         "⚙️ generated index.html: {} us",
@@ -2830,7 +2986,10 @@ fn json_string_append(out: &mut Vec<u8>, s: &str) {
 
 // The articles' titles and text, newest first, for search.js: one small file
 // rather than every page.
-fn generate_search_index(articles: &mut [Article]) -> anyhow::Result<()> {
+fn generate_search_index(
+    articles: &mut [Article],
+    outputs: &mut OutputCache,
+) -> anyhow::Result<()> {
     let start = Instant::now();
     articles.sort_by(|a, b| {
         b.git_stat
@@ -2859,7 +3018,9 @@ fn generate_search_index(articles: &mut [Article]) -> anyhow::Result<()> {
     }
     out.extend_from_slice(b"\n]\n");
 
-    file_write("search.json", &out).context("failed to write search.json")?;
+    outputs
+        .write_page("search.json", &out)
+        .context("failed to write search.json")?;
     println!(
         "⚙️ generated search.json: {} us",
         Instant::now().duration_since(start).as_micros()
@@ -2867,7 +3028,24 @@ fn generate_search_index(articles: &mut [Article]) -> anyhow::Result<()> {
     Ok(())
 }
 
+// A build, which writes only the outputs whose inputs changed.
 fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
+    let mut outputs = OutputCache::read();
+    let res = generate_build(cache, &mut outputs);
+    // Also after a failure, for what was written: an output without a hash is
+    // written next time.
+    if outputs.removed || !outputs.after.is_empty() {
+        let saved = outputs.save().context("failed to write the output cache");
+        res?;
+        return saved;
+    }
+    res
+}
+
+fn generate_build(
+    cache: &mut HashMap<u64, Article>,
+    outputs: &mut OutputCache,
+) -> anyhow::Result<()> {
     let start = std::time::Instant::now();
     let html_header = file_read("header.html").context("failed to read header.html")?;
     let html_footer = file_read("footer.html").context("failed to read footer.html")?;
@@ -2923,14 +3101,16 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     for a in &articles {
         a.assert_invariants();
         assert!(!a.html_output.is_empty());
-        file_write(&a.html_path, &a.html_output)
+        let hash = article_page_hash(a, &html_header, &html_footer);
+        outputs
+            .write(&a.html_path.to_string_lossy(), hash, &a.html_output)
             .with_context(|| format!("failed to write {:?}", &a.html_path))?;
     }
 
-    generate_home_page(&mut articles, &html_header, &html_footer)?;
-    generate_tags_page(&articles, &html_header, &html_footer)?;
-    generate_rss(&mut articles)?;
-    generate_search_index(&mut articles)?;
+    generate_home_page(&mut articles, &html_header, &html_footer, outputs)?;
+    generate_tags_page(&articles, &html_header, &html_footer, outputs)?;
+    generate_rss(&mut articles, outputs)?;
+    generate_search_index(&mut articles, outputs)?;
     let articles_count = articles.len();
 
     println!(
@@ -2938,6 +3118,9 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
         articles_count,
         Instant::now().duration_since(start).as_millis()
     );
+    if outputs.skipped > 0 {
+        println!("⚙️ unchanged, not written: {} files", outputs.skipped);
+    }
 
     if failures > 0 {
         bail!("{} article(s) failed to render", failures);
@@ -3532,6 +3715,7 @@ mod tests {
             html_output: Vec::new(),
             search_text: String::new(),
             images: Vec::new(),
+            md_hash: 0,
         }
     }
 
@@ -4061,6 +4245,46 @@ mod tests {
         assert_eq!(None, md_strip_metadata("Title: A\nTags: b\n\nBody\n"));
     }
 
+    #[test]
+    fn output_cache_round_trips() {
+        let after = vec![
+            ("a.html".to_owned(), 0x0123456789abcdef),
+            ("search.json".to_owned(), 1),
+        ];
+        let data = output_cache_serialize(&after);
+        assert_eq!(
+            "blog-output-cache 1\n0123456789abcdef\ta.html\n0000000000000001\tsearch.json\n",
+            std::str::from_utf8(&data).unwrap()
+        );
+        assert_eq!(after, output_cache_parse(&data));
+
+        // Not what this version writes: nothing is skipped.
+        for invalid in [
+            "",
+            "blog-output-cache 2\n0000000000000001\ta.html\n",
+            "blog-output-cache 1\n000000000000001\ta.html\n",
+            "blog-output-cache 1\n000000000000000g\ta.html\n",
+            "blog-output-cache 1\n0000000000000001 a.html\n",
+        ] {
+            assert!(
+                output_cache_parse(invalid.as_bytes()).is_empty(),
+                "{}",
+                invalid
+            );
+        }
+    }
+
+    #[test]
+    fn fnv1a_matches_the_reference() {
+        assert_eq!(0xcbf29ce484222325, fnv1a(FNV1A_OFFSET, b""));
+        assert_eq!(0xaf63dc4c8601ec8c, fnv1a(FNV1A_OFFSET, b"a"));
+        assert_eq!(0x85944171f73967e8, fnv1a(FNV1A_OFFSET, b"foobar"));
+        assert_ne!(
+            fnv1a_field(fnv1a_field(FNV1A_OFFSET, b"ab"), b"c"),
+            fnv1a_field(fnv1a_field(FNV1A_OFFSET, b"a"), b"bc")
+        );
+    }
+
     // --- watch events
 
     #[test]
@@ -4544,6 +4768,26 @@ mod tests {
         assert!(test_generate_all_in(&repo));
         assert!(read(&repo, ".blog-git-cache").contains("\tc.md\n"));
         assert!(read(&repo, "c.html").contains(r#"src="c.svg" alt="c" width="10" height="20""#));
+
+        // An output whose inputs did not change is not written, unless it is
+        // gone. A stale page proves it.
+        assert!(read(&repo, OUTPUT_CACHE_PATH).contains("\ta.html\n"));
+        fs::write(repo.join("a.html"), "stale").unwrap();
+        fs::write(repo.join("index.html"), "stale").unwrap();
+        assert!(test_generate_all_in(&repo));
+        assert_eq!("stale", read(&repo, "a.html"));
+        assert_eq!("stale", read(&repo, "index.html"));
+        fs::remove_file(repo.join("index.html")).unwrap();
+        assert!(test_generate_all_in(&repo));
+        assert!(read(&repo, "index.html").contains("First</a>"));
+        // Its markdown changed.
+        fs::write(
+            repo.join("a.md"),
+            "Title: First\nTags: Go\n---\n\n## Intro\n\nA, again.\n",
+        )
+        .unwrap();
+        assert!(test_generate_all_in(&repo));
+        assert!(read(&repo, "a.html").contains("A, again."));
 
         test_sh(&repo, "git worktree add -q ../wt");
         let wt = base.join("wt");

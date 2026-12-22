@@ -417,6 +417,8 @@ typedef struct {
   // The image files it shows, which must be in git.
   const Bytes *images;
   usize images_len;
+  // Of the whole markdown file.
+  u64 md_hash;
 } Article;
 
 // `html_output` is checked separately once it has content.
@@ -2541,6 +2543,8 @@ __attribute__((warn_unused_result)) static Bytes date_day(Bytes date) {
 
 // The drafts of the last build, kept by a watch. See `DraftCache`.
 typedef struct DraftCache DraftCache;
+// What the outputs were made from. See `OutputCache`.
+typedef struct OutputCache OutputCache;
 
 typedef struct {
   Platform *platform;
@@ -2556,6 +2560,11 @@ typedef struct {
   FileSyncOptions file_sync;
   // NULL for one build, which renders each article once.
   DraftCache *draft_cache;
+  // Of the generator's source, which makes every output: 0 when unknown, and
+  // then every output is written.
+  u64 generator_hash;
+  // During a build, when `generator_hash` is known.
+  OutputCache *outputs;
 } Ctx;
 
 // ---------- Git cache ----------
@@ -2902,6 +2911,8 @@ typedef struct {
   Bytes search_text;
   Images images;
   u64 duration_ns;
+  // Of the whole markdown file.
+  u64 md_hash;
   // From the last build, which rendered the same markdown.
   bool cached;
 } ArticleDraft;
@@ -3129,6 +3140,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
       .search_text = sb_bytes(&search_text),
       .images = images,
       .duration_ns = now_ns() - start,
+      .md_hash = fnv1a(FNV1A_OFFSET, md),
   };
   assert(html_title.len > 0);
   assert(text_title.len > 0);
@@ -3201,6 +3213,7 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
       .search_text = draft->search_text,
       .images = draft->images.data,
       .images_len = draft->images.len,
+      .md_hash = draft->md_hash,
   };
 
   // A complete article, with a page that is not empty.
@@ -3453,6 +3466,107 @@ rss_build(Article *articles, usize articles_len, Arena *arena, Bytes *dst) {
   return (Error){.kind = ErrKindNone};
 }
 
+// ---------- Output cache ----------
+
+// Each output is written with a hash of what it is made from, in this file:
+// the next build skips an output whose hash is the same, as long as the file
+// is there. A changed generator changes every hash. Delete the file to write
+// everything again.
+#define OUTPUT_CACHE_PATH ".blog-output-cache"
+#define OUTPUT_CACHE_PATH_TMP ".blog-output-cache.tmp"
+#define OUTPUT_CACHE_MAGIC "blog-output-cache 1"
+// The articles and the four pages made from all of them.
+#define OUTPUTS_MAX (ARTICLES_MAX + 4)
+
+typedef struct {
+  Bytes path;
+  u64 hash;
+} OutputCacheEntry;
+
+struct OutputCache {
+  // From the file, of the last build.
+  OutputCacheEntry *before;
+  usize before_len;
+  // Of this build, for the file.
+  OutputCacheEntry *after;
+  usize after_len;
+  usize skipped;
+  // The file as read, to write it only when it changes.
+  Bytes data;
+  // The file is removed before the first write: a build that stops halfway
+  // leaves no hash for a file it changed.
+  bool removed;
+};
+
+__attribute__((warn_unused_result)) static bool hex_digit_value(u8 c, u8 *dst) {
+  assert(dst);
+  if (c >= '0' && c <= '9') {
+    *dst = (u8)(c - '0');
+    return true;
+  }
+  if (c >= 'a' && c <= 'f') {
+    *dst = (u8)(c - 'a' + 10);
+    return true;
+  }
+  return false;
+}
+
+// Empty if `data` is not a cache this version wrote: everything is written.
+static void output_cache_parse(Bytes data, OutputCache *cache) {
+  assert(cache);
+  assert(cache->before);
+
+  cache->before_len = 0;
+  Bytes rest = data;
+  Bytes line = {0};
+  if (!bytes_next_line(&rest, &line) ||
+      !bytes_eq(line, S(OUTPUT_CACHE_MAGIC))) {
+    return;
+  }
+  for (usize i = 0; i < OUTPUTS_MAX && bytes_next_line(&rest, &line); i++) {
+    // `<16 hex digits>\t<path>`.
+    if (line.len < 18 || '\t' != line.data[16]) {
+      cache->before_len = 0;
+      return;
+    }
+    u64 hash = 0;
+    for (usize j = 0; j < 16; j++) {
+      u8 digit = 0;
+      if (!hex_digit_value(line.data[j], &digit)) {
+        cache->before_len = 0;
+        return;
+      }
+      hash = hash << 4 | digit;
+    }
+    cache->before[cache->before_len] = (OutputCacheEntry){
+        .path = bytes_subslice(line, 17, line.len),
+        .hash = hash,
+    };
+    cache->before_len += 1;
+  }
+  assert(cache->before_len <= OUTPUTS_MAX);
+}
+
+__attribute__((warn_unused_result)) static Bytes
+output_cache_serialize(const OutputCache *cache, Arena *arena) {
+  assert(cache);
+  assert(arena);
+
+  Sb sb = sb_make(arena, 64 + cache->after_len * 80);
+  sb_append(&sb, S(OUTPUT_CACHE_MAGIC "\n"));
+  const Bytes digits = S("0123456789abcdef");
+  for (usize i = 0; i < cache->after_len; i++) {
+    const OutputCacheEntry entry = cache->after[i];
+    for (usize j = 0; j < 16; j++) {
+      sb_append_byte(&sb, digits.data[(entry.hash >> (60 - 4 * j)) & 15]);
+    }
+    sb_append_byte(&sb, '\t');
+    sb_append(&sb, entry.path);
+    sb_append_byte(&sb, '\n');
+  }
+  return sb_bytes(&sb);
+}
+
 __attribute__((warn_unused_result)) static Error
 write_file(const Ctx *ctx, Bytes path, Bytes data) {
   assert(ctx);
@@ -3468,6 +3582,72 @@ write_file(const Ctx *ctx, Bytes path, Bytes data) {
                       BYTES_FMT(error_kind_to_bytes(err.kind)));
   }
   return (Error){.kind = ErrKindNone};
+}
+
+// Write `data` unless the last build wrote it from inputs of the same `hash`.
+__attribute__((warn_unused_result)) static Error
+output_write(const Ctx *ctx, Bytes path, u64 hash, Bytes data) {
+  assert(ctx);
+  assert(path.len > 0);
+
+  OutputCache *const cache = ctx->outputs;
+  if (!cache) {
+    return write_file(ctx, path, data);
+  }
+  assert(cache->after_len < OUTPUTS_MAX);
+  const OutputCacheEntry entry = {.path = path, .hash = hash};
+
+  for (usize i = 0; i < cache->before_len; i++) {
+    const OutputCacheEntry before = cache->before[i];
+    if (bytes_eq(before.path, path) && before.hash == hash &&
+        0 == access(bytes_to_cstr(path, ctx->scratch), F_OK)) {
+      cache->after[cache->after_len] = entry;
+      cache->after_len += 1;
+      cache->skipped += 1;
+      return (Error){.kind = ErrKindNone};
+    }
+  }
+
+  if (!cache->removed && cache->data.len > 0) {
+    if (0 != unlink(OUTPUT_CACHE_PATH) && ENOENT != errno) {
+      return blog_error("failed to remove " OUTPUT_CACHE_PATH ": %.*s",
+                        BYTES_FMT(bytes_from_cstr(strerror(errno))));
+    }
+  }
+  cache->removed = true;
+  const Error err = write_file(ctx, path, data);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  // Only once it is written.
+  cache->after[cache->after_len] = entry;
+  cache->after_len += 1;
+  return (Error){.kind = ErrKindNone};
+}
+
+// A page made from all the articles: keyed by what it is.
+__attribute__((warn_unused_result)) static Error
+output_write_page(const Ctx *ctx, Bytes path, Bytes data) {
+  assert(ctx);
+  u64 hash = fnv1a_u64(FNV1A_OFFSET, ctx->generator_hash);
+  hash = fnv1a_field(hash, path);
+  hash = fnv1a_field(hash, data);
+  return output_write(ctx, path, hash, data);
+}
+
+// What an article's page is made from: its markdown, its dates, the header and
+// the footer, and the generator.
+__attribute__((warn_unused_result)) static u64
+article_page_hash(const Ctx *ctx, const Article *a) {
+  assert(ctx);
+  assert(a);
+  u64 hash = fnv1a_u64(FNV1A_OFFSET, ctx->generator_hash);
+  hash = fnv1a_field(hash, a->html_path);
+  hash = fnv1a_field(hash, a->git_stat.creation_date);
+  hash = fnv1a_field(hash, a->git_stat.modification_date);
+  hash = fnv1a_field(hash, ctx->html_header);
+  hash = fnv1a_field(hash, ctx->html_footer);
+  return fnv1a_u64(hash, a->md_hash);
 }
 
 __attribute__((warn_unused_result)) static Error
@@ -3536,7 +3716,7 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
 
   sb_append(&sb, ctx->html_footer);
   assert(sb.len > ctx->html_header.len + ctx->html_footer.len);
-  err = write_file(ctx, S("index.html"), sb_bytes(&sb));
+  err = output_write_page(ctx, S("index.html"), sb_bytes(&sb));
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -3561,7 +3741,7 @@ generate_tags_page(const Ctx *ctx, const Article *articles,
     return err;
   }
   assert(page.len > 0);
-  err = write_file(ctx, S("articles-by-tag.html"), page);
+  err = output_write_page(ctx, S("articles-by-tag.html"), page);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -3584,7 +3764,7 @@ generate_rss(const Ctx *ctx, Article *articles, usize articles_len) {
     return err;
   }
   assert(feed.len > 0);
-  err = write_file(ctx, S("feed.xml"), feed);
+  err = output_write_page(ctx, S("feed.xml"), feed);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -3666,7 +3846,7 @@ generate_search_index(const Ctx *ctx, Article *articles, usize articles_len) {
   }
   sb_append(&sb, S("\n]\n"));
 
-  const Error err = write_file(ctx, S("search.json"), sb_bytes(&sb));
+  const Error err = output_write_page(ctx, S("search.json"), sb_bytes(&sb));
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -3675,7 +3855,7 @@ generate_search_index(const Ctx *ctx, Article *articles, usize articles_len) {
   return (Error){.kind = ErrKindNone};
 }
 
-__attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
+__attribute__((warn_unused_result)) static Error generate_build(Ctx *ctx) {
   const u64 start = now_ns();
   assert(ctx);
   if (ctx->draft_cache) {
@@ -3870,7 +4050,8 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     const Article *const a = &articles[i];
     article_assert_invariants(a);
     assert(a->html_output.len > 0);
-    err = write_file(ctx, a->html_path, a->html_output);
+    err = output_write(ctx, a->html_path, article_page_hash(ctx, a),
+                       a->html_output);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -3896,6 +4077,10 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
 
   printf(EMOJI_GEAR " generated %zu articles in %" PRIu64 " ms\n", articles_len,
          (now_ns() - start) / Millisecond);
+  if (ctx->outputs && ctx->outputs->skipped > 0) {
+    printf(EMOJI_GEAR " unchanged, not written: %zu files\n",
+           ctx->outputs->skipped);
+  }
   // Kept for the next build: an article that failed has no draft in it.
   if (ctx->draft_cache) {
     draft_cache_end(ctx->draft_cache);
@@ -3957,6 +4142,66 @@ static void check_langs(Arena *scratch) {
   for (usize i = 0; i < ARRAY_LEN(own); i++) {
     assert(0 == access(bytes_to_cstr(own[i], scratch), F_OK));
   }
+}
+
+// The hashes of what this build wrote, in place of the last build's. Replaced
+// in one step: a reader never sees half of it.
+__attribute__((warn_unused_result)) static Error
+output_cache_write(const Ctx *ctx, const OutputCache *cache) {
+  assert(ctx);
+  assert(cache);
+
+  const Bytes data = output_cache_serialize(cache, ctx->scratch);
+  if (bytes_eq(data, cache->data)) {
+    return (Error){.kind = ErrKindNone};
+  }
+  Error err = write_file(ctx, S(OUTPUT_CACHE_PATH_TMP), data);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  if (0 != rename(OUTPUT_CACHE_PATH_TMP, OUTPUT_CACHE_PATH)) {
+    return blog_error("failed to rename " OUTPUT_CACHE_PATH_TMP
+                      " to " OUTPUT_CACHE_PATH ": %.*s",
+                      BYTES_FMT(bytes_from_cstr(strerror(errno))));
+  }
+  return (Error){.kind = ErrKindNone};
+}
+
+// A build, which writes only the outputs whose inputs changed, when the
+// generator is known.
+__attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
+  assert(ctx);
+  assert(!ctx->outputs);
+  if (0 == ctx->generator_hash) {
+    return generate_build(ctx);
+  }
+
+  OutputCache outputs = {
+      .before =
+          arena_alloc(ctx->arena, 8, sizeof(OutputCacheEntry), OUTPUTS_MAX),
+      .after =
+          arena_alloc(ctx->arena, 8, sizeof(OutputCacheEntry), OUTPUTS_MAX),
+  };
+  assert(outputs.before && outputs.after && "oom");
+  if (ErrKindNone == platform_read_file_sync(ctx->platform,
+                                             S(OUTPUT_CACHE_PATH), ctx->arena,
+                                             ctx->file_sync, &outputs.data)
+                         .kind) {
+    output_cache_parse(outputs.data, &outputs);
+  }
+
+  ctx->outputs = &outputs;
+  const Error err = generate_build(ctx);
+  ctx->outputs = NULL;
+  // Also after a failure, for what was written: an output without a hash is
+  // written next time.
+  if (outputs.removed || outputs.after_len > 0) {
+    const Error err_write = output_cache_write(ctx, &outputs);
+    if (ErrKindNone == err.kind) {
+      return err_write;
+    }
+  }
+  return err;
 }
 
 // ---------- Watch ----------
@@ -4169,12 +4414,21 @@ int main(int argc, char *argv[]) {
     assert(0 == setvbuf(stdout, NULL, _IOLBF, 0));
     assert(ErrKindNone == draft_cache_init(platform, &draft_cache).kind);
   }
+  // Read at run time: a build of other sources makes other hashes, and an
+  // unbuilt change only writes everything once more.
+  Bytes generator = {0};
+  const bool generator_found =
+      ErrKindNone == platform_read_file_sync(platform, S("src/main.c"), &arena,
+                                             FileSyncClose, &generator)
+                         .kind;
   Ctx ctx = {
       .platform = platform,
       .arena = &arena,
       .scratch = &scratch,
       .file_sync = watching ? FileSyncClose : file_sync,
       .draft_cache = watching ? &draft_cache : NULL,
+      .generator_hash =
+          generator_found ? fnv1a_field(FNV1A_OFFSET, generator) : 0,
   };
   const Error err = generate_all(&ctx);
   if (!watching) {

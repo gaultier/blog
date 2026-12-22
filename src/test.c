@@ -1309,6 +1309,32 @@ static void test_generate_all_builds_and_caches(void) {
       test_contains(test_read(platform, S("c.html")),
                     S("src=\"c.svg\" alt=\"c\" width=\"10\" height=\"20\"")));
 
+  // With the generator known, an output whose inputs did not change is not
+  // written, unless it is gone. A stale page proves it.
+  ctx.generator_hash = 1;
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S(OUTPUT_CACHE_PATH)),
+                       S("\ta.html\n")));
+  test_write(platform, S("a.html"), S("stale"));
+  test_write(platform, S("index.html"), S("stale"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(bytes_eq(test_read(platform, S("a.html")), S("stale")));
+  assert(bytes_eq(test_read(platform, S("index.html")), S("stale")));
+  test_unlink(S("index.html"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S("index.html")), S("First</a>")));
+  // Its markdown changed.
+  test_write(platform, S("a.md"),
+             S("Title: First\nTags: Go\n---\n\n## Intro\n\nA, again.\n"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S("a.html")), S("A, again.")));
+  // Another generator writes everything.
+  test_write(platform, S("b.html"), S("stale"));
+  ctx.generator_hash = 2;
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S("b.html")), S("Second")));
+  ctx.generator_hash = 0;
+
   test_sh(S("git worktree add -q ../wt"));
   test_chdir(S("../wt"));
   assert(ErrKindNone == generate_all(&ctx).kind);
@@ -1441,6 +1467,37 @@ static void test_draft_cache_renders_a_changed_article_only(void) {
   test_unlink(path);
 }
 
+static void test_output_cache_round_trips(void) {
+  OutputCacheEntry entries[2] = {
+      {.path = S("a.html"), .hash = 0x0123456789abcdefULL},
+      {.path = S("search.json"), .hash = 1},
+  };
+  OutputCacheEntry parsed[OUTPUTS_MAX] = {0};
+  OutputCache cache = {.before = parsed, .after = entries, .after_len = 2};
+  const Bytes data = output_cache_serialize(&cache, test_arena);
+  assert(bytes_eq(data, S("blog-output-cache 1\n"
+                          "0123456789abcdef\ta.html\n"
+                          "0000000000000001\tsearch.json\n")));
+  output_cache_parse(data, &cache);
+  assert(2 == cache.before_len);
+  assert(bytes_eq(parsed[0].path, S("a.html")));
+  assert(0x0123456789abcdefULL == parsed[0].hash);
+  assert(1 == parsed[1].hash);
+
+  // Not what this version writes: nothing is skipped.
+  const Bytes invalid[] = {
+      S(""),
+      S("blog-output-cache 2\n0000000000000001\ta.html\n"),
+      S("blog-output-cache 1\n000000000000001\ta.html\n"),
+      S("blog-output-cache 1\n000000000000000g\ta.html\n"),
+      S("blog-output-cache 1\n0000000000000001 a.html\n"),
+  };
+  for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
+    output_cache_parse(invalid[i], &cache);
+    assert(0 == cache.before_len);
+  }
+}
+
 static void test_watch_action_by_name(void) {
   assert(WatchActionGenerate == watch_action(S("an_article.md")));
   assert(WatchActionGenerate == watch_action(S("index.md")));
@@ -1559,6 +1616,7 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
        test_image_sizes_are_read_from_headers},
       {S_INIT("search_text_and_json"), test_search_text_and_json},
       {S_INIT("watch_action_by_name"), test_watch_action_by_name},
+      {S_INIT("output_cache_round_trips"), test_output_cache_round_trips},
       {S_INIT("draft_cache_renders_a_changed_article_only"),
        test_draft_cache_renders_a_changed_article_only},
   };
