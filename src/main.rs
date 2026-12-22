@@ -3969,8 +3969,162 @@ mod tests {
         assert!(git_parse_log("'2024-01-01T00:00:00+00:00'\n\nM\tghost.md\n").is_err());
         // An action the parser does not know.
         assert!(git_parse_log("'2024-01-01T00:00:00+00:00'\n\nZ\ta.md\n").is_err());
+        for log in [
+            "''\n\nA\ta.md\n",
+            // Nothing after the date.
+            "'2024-01-01T00:00:00+00:00'\n",
+            "'2024-01-01T00:00:00+00:00'\n\nA\t\n",
+            "'2024-01-01T00:00:00+00:00'\n\nD\t\n",
+            "'2024-01-01T00:00:00+00:00'\n\nD\tghost.md\n",
+            "'2024-01-01T00:00:00+00:00'\n\nR100\t\tb.md\n",
+            // Going back in time.
+            "'2024-02-01T00:00:00+00:00'\n\nA\ta.md\n'2024-01-01T00:00:00+00:00'\n\nM\ta.md\n",
+        ] {
+            assert!(git_parse_log(log).is_err(), "{:?}", log);
+        }
         // An empty log is not an error.
         assert!(git_parse_log("").unwrap().is_empty());
+    }
+
+    #[test]
+    fn metadata_is_parsed_and_trimmed() {
+        let (title, tags) = md_parse_metadata("Title:  A title \r\nTags: Go,C ,  Rust \n").unwrap();
+        assert_eq!("A title", title);
+        // Only `, ` separates, and each tag is trimmed.
+        assert_eq!(vec!["Go,C", "Rust"], tags);
+
+        for md in [
+            "",
+            "Titl: A\nTags: b\n",
+            "Title: A\n",
+            "Title: A\nTagz: b\n",
+        ] {
+            assert!(md_parse_metadata(md).is_err(), "{:?}", md);
+        }
+    }
+
+    #[test]
+    fn every_node_kind_renders() {
+        // Inline HTML gets a line ending of its own, as in the C version.
+        let html = render_md(concat!(
+            "Some **bold** and\na soft break.\n\n",
+            "<div class=\"note\">Raw block</div>\n\n",
+            "Inline <kbd>Ctrl</kbd> html.\n\n---\n\n",
+            "3. three\n4. four\n",
+        ))
+        .unwrap();
+        assert_eq!(
+            concat!(
+                "<p>Some <strong>bold</strong> and\n",
+                "a soft break.</p>\n",
+                "<div class=\"note\">Raw block</div>\n",
+                "<p>Inline <kbd>\nCtrl</kbd>\n html.</p>\n",
+                "<hr />\n",
+                "<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n",
+                "</ol>\n",
+            ),
+            html
+        );
+    }
+
+    #[test]
+    fn render_errors() {
+        // A heading with no text has no slug, and a footnote is one paragraph.
+        assert!(render_md("##\n").is_err());
+        assert!(render_md("x[^a]\n\n[^a]: one\n\n    two\n").is_err());
+    }
+
+    // No user configuration: the commits are the same everywhere.
+    const TEST_GIT_COMMIT: &str = "git -c user.name=t -c user.email=t@t -c commit.gpgsign=false \
+         -c core.hooksPath=/dev/null commit -q -m m";
+
+    fn test_sh(dir: &Path, cmd: &str) {
+        let status = Command::new("sh")
+            .arg("-c")
+            .arg(cmd)
+            .current_dir(dir)
+            .status()
+            .unwrap();
+        assert!(status.success(), "{}", cmd);
+    }
+
+    // Build in the current directory: run by `generate_all_builds_and_caches`
+    // in a child, since the directory is the whole process's.
+    #[test]
+    #[ignore]
+    fn generate_all_child() {
+        let mut cache = HashMap::new();
+        generate_all(&mut cache).unwrap();
+    }
+
+    fn test_generate_all_in(dir: &Path) {
+        let status = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "tests::generate_all_child",
+                "--ignored",
+                "--test-threads=1",
+            ])
+            .current_dir(dir)
+            .stdout(std::process::Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+
+    #[test]
+    fn generate_all_builds_and_caches() {
+        // A whole build in a repository of its own: a cold start, a cache hit,
+        // a new commit, then a worktree, whose `.git` is a file.
+        let base = std::env::temp_dir().join(format!("blog_test_rs_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        test_sh(&base, "git init -q repo");
+        let repo = base.join("repo");
+        for (name, content) in [
+            ("header.html", "<header>"),
+            ("footer.html", "<footer>"),
+            ("index.md", "Hello *home*\n"),
+            ("README.md", "Not an article.\n"),
+            ("a.md", "Title: First\nTags: Go\n---\n\n## Intro\n\nA.\n"),
+            ("a.html", "x"),
+        ] {
+            fs::write(repo.join(name), content).unwrap();
+        }
+        test_sh(&repo, &format!("git add . && {}", TEST_GIT_COMMIT));
+        let read = |dir: &Path, name: &str| fs::read_to_string(dir.join(name)).unwrap();
+
+        test_generate_all_in(&repo);
+        assert!(read(&repo, "a.html").contains(r#"<h2 id="intro">"#));
+        assert!(read(&repo, "index.html").contains("<em>home</em>"));
+        assert!(read(&repo, "index.html").contains("First</a>"));
+        assert!(read(&repo, "articles-by-tag.html").contains("Go"));
+        assert!(read(&repo, "feed.xml").contains("First"));
+        let cache = read(&repo, ".blog-git-cache");
+        assert!(cache.starts_with("blog-git-cache 1\n"));
+        assert!(cache.contains("\ta.md\n"));
+
+        // The same HEAD: the cache, unchanged.
+        test_generate_all_in(&repo);
+        assert_eq!(cache, read(&repo, ".blog-git-cache"));
+
+        // A new commit: the log since the cache.
+        fs::write(repo.join("b.md"), "Title: Second\nTags: C\n---\n\nB.\n").unwrap();
+        fs::write(repo.join("b.html"), "x").unwrap();
+        test_sh(
+            &repo,
+            &format!("git add b.md b.html && {}", TEST_GIT_COMMIT),
+        );
+        test_generate_all_in(&repo);
+        assert!(read(&repo, ".blog-git-cache").contains("\tb.md\n"));
+        assert!(read(&repo, "feed.xml").contains("Second"));
+
+        test_sh(&repo, "git worktree add -q ../wt");
+        let wt = base.join("wt");
+        test_generate_all_in(&wt);
+        assert!(read(&wt, "index.html").contains("Second</a>"));
+
+        fs::remove_dir_all(&base).unwrap();
     }
 
     // Commit by commit, a history with every kind of change.
