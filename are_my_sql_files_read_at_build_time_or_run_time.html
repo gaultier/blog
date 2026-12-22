@@ -17,12 +17,13 @@ Do not edit it by hand.
 </head>
 <body>
 
-<div id="banner">
+<header id="banner">
     <div id="name">
         <img id="me" src="me.jpeg" alt="" width="400" height="400">
         <span>Philippe Gaultier</span>
     </div>
     <input id="search" type="search" placeholder="🔎 Search" aria-label="Search articles" autocomplete=off>
+    <nav aria-label="Main">
     <ul>
       <li> <button id="dark-light-mode">Dark/Light</button> </li>
       <li> <a href="/blog/body_of_work.html">Body of work</a> </li>
@@ -63,10 +64,11 @@ Do not edit it by hand.
         <svg fill="currentColor" viewBox="0 0 64 57" width="32" style="width: 32px; height: 28.5px;" aria-hidden="true" focusable="false"><path d="M13.873 3.805C21.21 9.332 29.103 20.537 32 26.55v15.882c0-.338-.13.044-.41.867-1.512 4.456-7.418 21.847-20.923 7.944-7.111-7.32-3.819-14.64 9.125-16.85-7.405 1.264-15.73-.825-18.014-9.015C1.12 23.022 0 8.51 0 6.55 0-3.268 8.579-.182 13.873 3.805ZM50.127 3.805C42.79 9.332 34.897 20.537 32 26.55v15.882c0-.338.13.044.41.867 1.512 4.456 7.418 21.847 20.923 7.944 7.111-7.32 3.819-14.64-9.125-16.85 7.405 1.264 15.73-.825 18.014-9.015C62.88 23.022 64 8.51 64 6.55c0-9.818-8.578-6.732-13.873-2.745Z"/></svg>
         </a> </li>
     </ul>
-</div>
+    </nav>
+</header>
 <div id="search-matches" hidden>
 </div>
-<div id="pseudo-body">
+<main id="pseudo-body">
 
 <div class="article-prelude">
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
@@ -181,7 +183,8 @@ And files can also be read at runtime of course.</p>
 <p>Additionally, the <code>io</code> provider gives our D script kernel-space data, but <code>syscall</code> gives us user-space data, which we must remember to copy manually with <code>copyin</code> before inspecting it. So it's easier with <code>io</code> and potentially faster.</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
 
-<div id="donate">
+</main>
+<footer id="donate">
   <em>
   <p>If you enjoy what you're reading, you want to support me, and can afford it: <a href="https://paypal.me/philigaultier?country.x=DE&locale.x=en_US">Support me</a>. That allows me to write more cool articles!</p>
 
@@ -194,8 +197,6 @@ And files can also be read at runtime of course.</p>
     My views are my own and not those of my employer.
   </p>
   </em>
-</div>
-
-</div>
+</footer>
 </body>
 </html>

@@ -62,7 +62,7 @@ p {
   padding: 0 .2rem;
 }
 
-#banner > ul {
+#banner ul {
   list-style: none;
   padding: 0 .5rem;
   display: inline-flex;
@@ -72,7 +72,7 @@ p {
   margin: 0;
 }
 
-#banner > ul > li {
+#banner li {
   display: inline-flex;
   align-items: center;
   margin: 0;
@@ -86,7 +86,7 @@ p {
   padding: .2rem;
 }
 
-#banner > ul > li > a > svg {
+#banner li > a > svg {
   width: 2rem;
   height: 2rem;
 }
@@ -338,6 +338,7 @@ p:has(img):has(em) {
 
 #donate {
   margin-top: 8rem;
+  padding: 0 clamp(0.5rem, 3vw, 2rem);
   text-align: center;
 }
 
