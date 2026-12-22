@@ -22,7 +22,7 @@ __attribute__((warn_unused_result)) static Error test_render_md(const char *md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
   const Error err = md_body_append(bytes_from_cstr(md), S("test.md"), false,
-                                   &sb, test_scratch, NULL);
+                                   &sb, test_scratch, NULL, NULL);
   *dst = sb_bytes(&sb);
   return err;
 }
@@ -1275,6 +1275,21 @@ static void test_generate_all_builds_and_caches(void) {
   assert(test_contains(test_read(platform, GIT_CACHE_PATH), "\tb.md\n"));
   assert(test_contains(test_read(platform, "feed.xml"), "Second"));
 
+  // An article committed without its image fails, and the cache stays: the
+  // next build checks again.
+  test_write(platform, "c.md", "Title: Third\nTags: C\n---\n\n![c](c.svg)\n");
+  test_write(platform, "c.html", "x");
+  test_write(platform, "c.svg", "<svg width=\"10\" height=\"20\"></svg>");
+  test_sh("git add c.md c.html && " TEST_GIT_COMMIT);
+  const Bytes cache_before = test_read(platform, GIT_CACHE_PATH);
+  assert(ErrKindNone != generate_all(&ctx).kind);
+  assert(bytes_eq(cache_before, test_read(platform, GIT_CACHE_PATH)));
+  test_sh("git add c.svg && " TEST_GIT_COMMIT);
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, GIT_CACHE_PATH), "\tc.md\n"));
+  assert(test_contains(test_read(platform, "c.html"),
+                       "src=\"c.svg\" alt=\"c\" width=\"10\" height=\"20\""));
+
   test_sh("git worktree add -q ../wt");
   assert(0 == chdir("../wt"));
   assert(ErrKindNone == generate_all(&ctx).kind);
@@ -1356,7 +1371,7 @@ static void test_search_text_and_json(void) {
   Sb html = sb_make(test_scratch, 1024);
   Sb text = sb_make(test_scratch, 64);
   const Error err =
-      md_body_append(md, S("test.md"), false, &html, test_scratch, &text);
+      md_body_append(md, S("test.md"), false, &html, test_scratch, &text, NULL);
   assert(ErrKindNone == err.kind);
   assert(
       bytes_eq(sb_bytes(&text), S("Title\nSome code and more.\na\nb\n1\n2\n")));

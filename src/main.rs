@@ -386,6 +386,8 @@ struct Article {
     html_output: Vec<u8>,
     // The body as plain text, for the search index.
     search_text: String,
+    // The image files it shows, which must be in git.
+    images: Vec<String>,
 }
 
 impl GitStat {
@@ -957,7 +959,11 @@ fn git_cache_write(head: &str, stats: &[GitStat]) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
+// The stats and, when they changed, the HEAD they are of and the files in git:
+// the caller writes the cache once its own checks passed.
+type GitPending = Option<(String, Vec<String>)>;
+
+fn git_get_articles_stats() -> anyhow::Result<(Vec<GitStat>, GitPending)> {
     let start = Instant::now();
 
     let cache = match file_read_to_string(GIT_CACHE_PATH) {
@@ -990,13 +996,14 @@ fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
         }
         None => ("full log", git_parse_log(&git_log(None, &head)?)?),
     };
+    let mut pending = None;
     if how != "cached" {
         // Only when the stats change: a new article comes with a new commit.
         // An HTML file dropped from the index in between is caught at the
-        // next one. The cache is written once the check passed, since a hit
-        // skips it.
-        ensure_each_md_file_has_corresponding_html_file(&res)?;
-        git_cache_write(&head, &res)?;
+        // next one.
+        let git_files = git_get_tracked_files()?;
+        ensure_each_md_file_has_corresponding_html_file(&res, &git_files)?;
+        pending = Some((head, git_files));
     }
 
     // Asserted again on this side of the parse: `git log` was asked for `*.md`
@@ -1012,16 +1019,17 @@ fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
         Instant::now().duration_since(start).as_millis()
     );
 
-    Ok(res)
+    Ok((res, pending))
 }
 
-fn git_get_html_files() -> anyhow::Result<Vec<String>> {
+// The HTML pages and the images in git.
+fn git_get_tracked_files() -> anyhow::Result<Vec<String>> {
     let start = Instant::now();
 
     let output = Command::new("git")
-        .args(["ls-files", "*.html"])
+        .args(["ls-files", "*.html", "*.png", "*.svg"])
         .output()
-        .context("failed to get git html files")?;
+        .context("failed to get git files")?;
     ensure!(
         output.status.success(),
         "git ls-files failed: status={} stderr={}",
@@ -1601,6 +1609,17 @@ fn md_text_append(root: NodeRef, mode: MdText, out: &mut String) -> anyhow::Resu
     Ok(())
 }
 
+// The files of the images under `root`, once it rendered: each is the blog's.
+fn md_images_collect(root: NodeRef, images: &mut Vec<String>) -> anyhow::Result<()> {
+    for (node, enter) in MdWalk::new(root) {
+        if let (true, Node::Image { url }) = (enter, node.get()?) {
+            // Rendering refused any other.
+            images.push(image_local_path(url).unwrap().to_owned());
+        }
+    }
+    Ok(())
+}
+
 // Render a body: an article's, linted and with a table of contents, or
 // index.md's.
 fn md_body_append(
@@ -1609,6 +1628,7 @@ fn md_body_append(
     article: bool,
     html_content: &mut Vec<u8>,
     search_text: Option<&mut String>,
+    images: Option<&mut Vec<String>>,
 ) -> anyhow::Result<()> {
     let len_before = html_content.len();
 
@@ -1624,6 +1644,9 @@ fn md_body_append(
         md_render_footnote_definitions(html_content, &footnote_defs)?;
         if let Some(search_text) = search_text {
             md_text_append(root, MdText::Search, search_text)?;
+        }
+        if let Some(images) = images {
+            md_images_collect(root, images)?;
         }
         Ok(())
     })?;
@@ -2307,12 +2330,14 @@ fn md_render_article(
     writeln!(sb, r#"</div>"#)?;
 
     let mut search_text = String::with_capacity(md_content_article.len());
+    let mut images = Vec::new();
     md_body_append(
         md_content_article,
         &md_path,
         true,
         &mut sb,
         Some(&mut search_text),
+        Some(&mut images),
     )
     .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
 
@@ -2328,6 +2353,7 @@ fn md_render_article(
         tags: tags.iter().map(|t| t.to_string()).collect(),
         html_output: sb,
         search_text,
+        images,
     };
 
     cache.insert(hash, article.clone());
@@ -2716,6 +2742,7 @@ fn generate_home_page(
         false,
         &mut sb,
         None,
+        None,
     )?;
 
     sb.extend(html_footer);
@@ -2730,8 +2757,15 @@ fn generate_home_page(
     Ok(())
 }
 
-fn ensure_each_md_file_has_corresponding_html_file(git_stats: &[GitStat]) -> anyhow::Result<()> {
-    let git_html_files = git_get_html_files()?;
+fn ensure_each_md_file_has_corresponding_html_file(
+    git_stats: &[GitStat],
+    git_files: &[String],
+) -> anyhow::Result<()> {
+    // The images are listed too.
+    let git_html_files: Vec<&str> = git_files
+        .iter()
+        .filter_map(|f| f.strip_suffix(".html"))
+        .collect();
 
     'outer: for md in git_stats {
         if is_ignored_markdown_file(Path::new(&md.path_from_git_root)) {
@@ -2741,8 +2775,6 @@ fn ensure_each_md_file_has_corresponding_html_file(git_stats: &[GitStat]) -> any
         let md = &md.path_from_git_root.strip_suffix(".md").unwrap();
 
         for html in &git_html_files {
-            let html = &html.strip_suffix(".html").unwrap();
-
             if md == html {
                 continue 'outer;
             }
@@ -2753,6 +2785,21 @@ fn ensure_each_md_file_has_corresponding_html_file(git_stats: &[GitStat]) -> any
         );
     }
 
+    Ok(())
+}
+
+// Every image an article shows is committed, as `git ls-files` lists them.
+fn ensure_each_image_is_in_git(articles: &[Article], git_files: &[String]) -> anyhow::Result<()> {
+    for a in articles {
+        for image in &a.images {
+            ensure!(
+                git_files.contains(image),
+                "image not in git: {}, shown by {}",
+                image,
+                a.git_stat.path_from_git_root
+            );
+        }
+    }
     Ok(())
 }
 
@@ -2829,8 +2876,9 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     assert!(!html_header.is_empty(), "header.html is empty");
     assert!(!html_footer.is_empty(), "footer.html is empty");
 
-    let git_stats = git_get_articles_stats()?;
+    let (git_stats, pending) = git_get_articles_stats()?;
     let git_stats_count = git_stats.len();
+    let stats_to_cache = pending.as_ref().map(|_| git_stats.clone());
 
     let mut articles: Vec<Article> = Vec::with_capacity(git_stats.len());
     let mut live_hashes: HashSet<u64> = HashSet::with_capacity(git_stats.len());
@@ -2864,6 +2912,13 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     assert_eq!(cache.len(), live_hashes.len());
     // Ignored files are skipped, so this is an inequality rather than a sum.
     assert!(articles.len() + failures <= git_stats_count);
+
+    if let (Some((head, git_files)), Some(stats)) = (pending, stats_to_cache) {
+        // Their images, now that they are known.
+        ensure_each_image_is_in_git(&articles, &git_files)?;
+        // Once the checks passed, since a hit skips them.
+        git_cache_write(&head, &stats)?;
+    }
 
     for a in &articles {
         a.assert_invariants();
@@ -3428,7 +3483,7 @@ mod tests {
 
     fn render_md(md: &str) -> anyhow::Result<String> {
         let mut out = Vec::new();
-        md_body_append(md, Path::new("test.md"), false, &mut out, None)?;
+        md_body_append(md, Path::new("test.md"), false, &mut out, None, None)?;
         Ok(String::from_utf8(out).unwrap())
     }
 
@@ -3476,6 +3531,7 @@ mod tests {
             tags: Vec::new(),
             html_output: Vec::new(),
             search_text: String::new(),
+            images: Vec::new(),
         }
     }
 
@@ -4307,7 +4363,15 @@ mod tests {
         let md = "# Title\n\nSome `code` and *more*.\n\n```c\nint x;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n";
         let mut html = Vec::new();
         let mut text = String::new();
-        md_body_append(md, Path::new("test.md"), false, &mut html, Some(&mut text)).unwrap();
+        md_body_append(
+            md,
+            Path::new("test.md"),
+            false,
+            &mut html,
+            Some(&mut text),
+            None,
+        )
+        .unwrap();
         assert_eq!("Title\nSome code and more.\na\nb\n1\n2\n", text);
     }
 
@@ -4397,7 +4461,8 @@ mod tests {
         generate_all(&mut cache).unwrap();
     }
 
-    fn test_generate_all_in(dir: &Path) {
+    // Whether the build succeeded.
+    fn test_generate_all_in(dir: &Path) -> bool {
         let status = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -4409,7 +4474,7 @@ mod tests {
             .stdout(std::process::Stdio::null())
             .status()
             .unwrap();
-        assert!(status.success());
+        status.success()
     }
 
     #[test]
@@ -4434,7 +4499,7 @@ mod tests {
         test_sh(&repo, &format!("git add . && {}", TEST_GIT_COMMIT));
         let read = |dir: &Path, name: &str| fs::read_to_string(dir.join(name)).unwrap();
 
-        test_generate_all_in(&repo);
+        assert!(test_generate_all_in(&repo));
         assert!(read(&repo, "a.html").contains(r#"<h2 id="intro">"#));
         assert!(read(&repo, "index.html").contains("<em>home</em>"));
         assert!(read(&repo, "index.html").contains("First</a>"));
@@ -4445,7 +4510,7 @@ mod tests {
         assert!(cache.contains("\ta.md\n"));
 
         // The same HEAD: the cache, unchanged.
-        test_generate_all_in(&repo);
+        assert!(test_generate_all_in(&repo));
         assert_eq!(cache, read(&repo, ".blog-git-cache"));
 
         // A new commit: the log since the cache.
@@ -4455,13 +4520,34 @@ mod tests {
             &repo,
             &format!("git add b.md b.html && {}", TEST_GIT_COMMIT),
         );
-        test_generate_all_in(&repo);
+        assert!(test_generate_all_in(&repo));
         assert!(read(&repo, ".blog-git-cache").contains("\tb.md\n"));
         assert!(read(&repo, "feed.xml").contains("Second"));
 
+        // An article committed without its image fails, and the cache stays:
+        // the next build checks again.
+        fs::write(
+            repo.join("c.md"),
+            "Title: Third\nTags: C\n---\n\n![c](c.svg)\n",
+        )
+        .unwrap();
+        fs::write(repo.join("c.html"), "x").unwrap();
+        fs::write(repo.join("c.svg"), r#"<svg width="10" height="20"></svg>"#).unwrap();
+        test_sh(
+            &repo,
+            &format!("git add c.md c.html && {}", TEST_GIT_COMMIT),
+        );
+        let cache_before = read(&repo, ".blog-git-cache");
+        assert!(!test_generate_all_in(&repo));
+        assert_eq!(cache_before, read(&repo, ".blog-git-cache"));
+        test_sh(&repo, &format!("git add c.svg && {}", TEST_GIT_COMMIT));
+        assert!(test_generate_all_in(&repo));
+        assert!(read(&repo, ".blog-git-cache").contains("\tc.md\n"));
+        assert!(read(&repo, "c.html").contains(r#"src="c.svg" alt="c" width="10" height="20""#));
+
         test_sh(&repo, "git worktree add -q ../wt");
         let wt = base.join("wt");
-        test_generate_all_in(&wt);
+        assert!(test_generate_all_in(&wt));
         assert!(read(&wt, "index.html").contains("Second</a>"));
 
         fs::remove_dir_all(&base).unwrap();

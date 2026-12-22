@@ -369,6 +369,9 @@ typedef struct {
   Bytes html_output;
   // The body as plain text, for the search index.
   Bytes search_text;
+  // The image files it shows, which must be in git.
+  const Bytes *images;
+  usize images_len;
 } Article;
 
 // `html_output` is checked separately once it has content.
@@ -738,8 +741,9 @@ static char *const GIT_LOG_ARGV[] = {
     (char *)"*.md",
     NULL,
 };
-static char *const GIT_LS_FILES_ARGV[] = {(char *)"git", (char *)"ls-files",
-                                          (char *)"*.html", NULL};
+static char *const GIT_LS_FILES_ARGV[] = {(char *)"git",    (char *)"ls-files",
+                                          (char *)"*.html", (char *)"*.png",
+                                          (char *)"*.svg",  NULL};
 
 // Every markdown article has its HTML page committed next to it.
 __attribute__((warn_unused_result)) static Error
@@ -762,16 +766,46 @@ ensure_each_md_file_has_corresponding_html_file(GitStats git_stats,
       if (!bytes_next_line(&rest, &html)) {
         break;
       }
-      if (0 == html.len) {
+      // The images are listed too.
+      if (!bytes_ends_with(html, S(".html"))) {
         continue;
       }
-      assert(bytes_ends_with(html, S(".html")));
       found = bytes_eq(md, bytes_take(html, html.len - 5));
     }
     if (!found) {
       return blog_error("markdown file does not have a corresponding html "
                         "file in git: %.*s",
                         BYTES_FMT(md));
+    }
+  }
+  return (Error){.kind = ErrKindNone};
+}
+
+// Every image an article shows is committed, as `git ls-files` lists them.
+__attribute__((warn_unused_result)) static Error
+ensure_each_image_is_in_git(const Article *articles, usize articles_len,
+                            Bytes ls_files) {
+  assert(articles || 0 == articles_len);
+
+  for (usize i = 0; i < articles_len; i++) {
+    const Article *const a = &articles[i];
+    for (usize j = 0; j < a->images_len; j++) {
+      const Bytes image = a->images[j];
+      assert(image.len > 0);
+      bool found = false;
+      Bytes rest = ls_files;
+      Bytes line = {0};
+      for (usize turn = 0; turn <= ls_files.len && !found; turn++) {
+        if (!bytes_next_line(&rest, &line)) {
+          break;
+        }
+        found = bytes_eq(line, image);
+      }
+      if (!found) {
+        return blog_error("image not in git: %.*s, shown by %.*s",
+                          BYTES_FMT(image),
+                          BYTES_FMT(a->git_stat.path_from_git_root));
+      }
     }
   }
   return (Error){.kind = ErrKindNone};
@@ -2269,11 +2303,63 @@ static void md_render_toc(Sb *sb, const Titles *titles) {
   assert(sb->len > len_before);
 }
 
+#define IMAGES_PER_ARTICLE_MAX 1024
+
+typedef struct {
+  Bytes *data;
+  usize len;
+  // Where the paths are copied: they outlive the document.
+  Arena *arena;
+} Images;
+
+__attribute__((warn_unused_result)) static Images images_make(Arena *arena) {
+  assert(arena);
+  Bytes *const data =
+      arena_alloc(arena, 8, sizeof(Bytes), IMAGES_PER_ARTICLE_MAX);
+  assert(data && "oom");
+  return (Images){.data = data, .arena = arena};
+}
+
+// The files of the images under `root`, once it rendered: each is the blog's.
+__attribute__((warn_unused_result)) static Error
+md_images_collect(cmark_node *root, Images *images) {
+  assert(root);
+  assert(images);
+  assert(images->arena);
+
+  MdWalk walk = md_walk_make(root);
+  cmark_node *node = NULL;
+  bool enter = false;
+  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
+    if (!md_walk_next(&walk, &node, &enter)) {
+      break;
+    }
+    if (!enter || MdKindImage != md_kind(node)) {
+      continue;
+    }
+    Bytes path = {0};
+    // Rendering refused any other.
+    assert(image_local_path(md_url(node), &path));
+    if (images->len >= IMAGES_PER_ARTICLE_MAX) {
+      return blog_error("too many images: position=%d:%d", md_line(node),
+                        md_column(node));
+    }
+    Sb copy = sb_make(images->arena, path.len);
+    sb_append(&copy, path);
+    images->data[images->len] = sb_bytes(&copy);
+    images->len += 1;
+  }
+
+  assert(walk.done);
+  assert(images->len <= IMAGES_PER_ARTICLE_MAX);
+  return (Error){.kind = ErrKindNone};
+}
+
 // Append the rendered body `md` to `sb`: headings anchored, footnotes at the
 // end. An article is linted first and opens with its table of contents.
 __attribute__((warn_unused_result)) static Error
 md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
-               Sb *search_text) {
+               Sb *search_text, Images *images) {
   assert(bytes_ends_with(md_path, S(".md")));
   assert(sb);
   assert(scratch);
@@ -2304,6 +2390,9 @@ md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
     }
     if (ErrKindNone == err.kind && search_text) {
       err = md_text_append(doc.root, MdTextSearch, search_text);
+    }
+    if (ErrKindNone == err.kind && images) {
+      err = md_images_collect(doc.root, images);
     }
   }
   md_close(&doc);
@@ -2764,6 +2853,7 @@ typedef struct {
   // The table of contents, the body and the footnotes.
   Bytes body_html;
   Bytes search_text;
+  Images images;
   u64 duration_ns;
 } ArticleDraft;
 
@@ -2813,7 +2903,9 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
 
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
   Sb search_text = sb_make(ctx->arena, md.len);
-  err = md_body_append(body, path, true, &sb, ctx->scratch, &search_text);
+  Images images = images_make(ctx->arena);
+  err = md_body_append(body, path, true, &sb, ctx->scratch, &search_text,
+                       &images);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
   }
@@ -2831,6 +2923,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
       .text_title = text_title,
       .body_html = sb_bytes(&sb),
       .search_text = sb_bytes(&search_text),
+      .images = images,
       .duration_ns = now_ns() - start,
   };
   assert(html_title.len > 0);
@@ -2899,6 +2992,8 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
       .tags_len = draft->metadata.tags_len,
       .html_output = sb_bytes(&sb),
       .search_text = draft->search_text,
+      .images = draft->images.data,
+      .images_len = draft->images.len,
   };
 
   // A complete article, with a page that is not empty.
@@ -3224,7 +3319,8 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   if (!utf8_is_valid(index_md)) {
     return blog_error("failed to read index.md: invalid utf8");
   }
-  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch, NULL);
+  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch, NULL,
+                       NULL);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -3414,7 +3510,7 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     if (ErrKindNone != err.kind) {
       return err;
     }
-    err = git_spawn(GIT_LS_FILES_ARGV, "git html files", &git_ls_files);
+    err = git_spawn(GIT_LS_FILES_ARGV, "git files", &git_ls_files);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -3473,6 +3569,7 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
 
   const char *how = "cached";
   GitStats git_stats = cache_stats;
+  Bytes ls_files = {0};
   if (!cache_hit) {
     // The log is read to the end first: the other writes little, and blocks
     // harmlessly until then if it does not fit its pipe.
@@ -3494,18 +3591,11 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
 
     // Only when the stats change: a new article comes with a new commit. An
     // HTML file dropped from the index in between is caught at the next one.
-    Bytes ls_files = {0};
-    err = git_run_wait(&git_ls_files, "git html files", ctx->arena, &ls_files);
+    err = git_run_wait(&git_ls_files, "git files", ctx->arena, &ls_files);
     if (ErrKindNone != err.kind) {
       return err;
     }
     err = ensure_each_md_file_has_corresponding_html_file(git_stats, ls_files);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-
-    // Once the check passed, since a hit skips it.
-    err = git_cache_write(ctx, head, git_stats);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -3551,6 +3641,19 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     articles_len += 1;
   }
   assert(articles_len + failures <= git_stats.len);
+
+  if (!cache_hit) {
+    // Their images, now that they are known.
+    err = ensure_each_image_is_in_git(articles, articles_len, ls_files);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    // Once the checks passed, since a hit skips them.
+    err = git_cache_write(ctx, head, git_stats);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+  }
 
   for (usize i = 0; i < articles_len; i++) {
     const Article *const a = &articles[i];
