@@ -11,6 +11,7 @@
 #include <table.h>
 
 #include "lib.c"
+#include "sha2.c"
 #include "unix.c"
 #include "unix_process.c"
 #include "uuid.c"
@@ -2798,8 +2799,9 @@ tags_page_build(const Article *articles, usize articles_len, Bytes html_header,
   }
 
   Sb sb = sb_make(arena, 64000);
-  sb_append(&sb, S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Articles by "
-                   "tag</title>\n"));
+  sb_append(&sb,
+            S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Articles by "
+              "tag</title>\n"));
   sb_append(&sb, html_header);
   sb_append(&sb, S(BACK_LINK));
   sb_append(&sb, S("\n<h1>Articles by tag</h1>\n<ul>\n"));
@@ -2962,8 +2964,9 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   }
 
   Sb sb = sb_make(ctx->arena, 64 * KiB);
-  sb_append(&sb, S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Philippe "
-                   "Gaultier's blog</title>\n"));
+  sb_append(&sb,
+            S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Philippe "
+              "Gaultier's blog</title>\n"));
   sb_append(&sb, ctx->html_header);
   sb_append(&sb, S("\n<div class=\"articles\">\n  <h2 "
                    "id=\"articles\">Articles</h2>\n  <ul>\n"));
@@ -3069,6 +3072,60 @@ generate_rss(const Ctx *ctx, Article *articles, usize articles_len) {
   return (Error){.kind = ErrKindNone};
 }
 
+#define INTEGRITY_START "{{integrity:"
+#define INTEGRITY_END "}}"
+
+// Replace each `{{integrity:FILE}}` with the Subresource Integrity hash of
+// FILE, so that a browser refuses a script or stylesheet that was tampered
+// with.
+__attribute__((warn_unused_result)) static Error
+html_expand_integrity(const Ctx *ctx, Bytes template, Bytes *dst) {
+  assert(ctx);
+  assert(template.data || 0 == template.len);
+  assert(dst);
+
+  Sb sb = sb_make(ctx->arena, template.len + 1024);
+  Bytes rest = template;
+  // Each turn consumes at least one placeholder, or the rest.
+  for (usize turn = 0; turn <= template.len; turn++) {
+    const Find start =
+        bytes_find(rest, S(INTEGRITY_START), FindOptionsIndexAtNeedleStart);
+    if (!start.found) {
+      sb_append(&sb, rest);
+      rest = (Bytes){0};
+      break;
+    }
+    sb_append(&sb, bytes_take(rest, start.idx));
+    bytes_advance(&rest, start.idx + sizeof(INTEGRITY_START) - 1);
+
+    const Find end =
+        bytes_find(rest, S(INTEGRITY_END), FindOptionsIndexAtNeedleStart);
+    if (!end.found || 0 == end.idx) {
+      return blog_error("malformed `%s` in header.html", INTEGRITY_START);
+    }
+    const Bytes path = bytes_take(rest, end.idx);
+    bytes_advance(&rest, end.idx + sizeof(INTEGRITY_END) - 1);
+
+    Bytes data = {0};
+    const Error err = platform_read_file_sync(ctx->platform, path, ctx->arena,
+                                              ctx->file_sync, &data);
+    if (ErrKindNone != err.kind) {
+      return blog_error("failed to read %.*s: %s", BYTES_FMT(path),
+                        error_kind_to_cstr(err.kind));
+    }
+    u8 digest[SHA256_DIGEST_LENGTH] = {0};
+    sha256_digest(data, digest);
+    sb_append(&sb, S("sha256-"));
+    sb_append_base64(&sb, bytes_make(digest, sizeof(digest)));
+  }
+  assert(0 == rest.len);
+
+  *dst = sb_bytes(&sb);
+  assert(!bytes_find(*dst, S(INTEGRITY_START), FindOptionsIndexAtNeedleStart)
+              .found);
+  return (Error){.kind = ErrKindNone};
+}
+
 __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   const u64 start = now_ns();
   assert(ctx);
@@ -3118,11 +3175,16 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     }
   }
 
+  Bytes header_template = {0};
   err = platform_read_file_sync(ctx->platform, S("header.html"), ctx->arena,
-                                ctx->file_sync, &ctx->html_header);
+                                ctx->file_sync, &header_template);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to read header.html: %s",
                       error_kind_to_cstr(err.kind));
+  }
+  err = html_expand_integrity(ctx, header_template, &ctx->html_header);
+  if (ErrKindNone != err.kind) {
+    return err;
   }
   err = platform_read_file_sync(ctx->platform, S("footer.html"), ctx->arena,
                                 ctx->file_sync, &ctx->html_footer);

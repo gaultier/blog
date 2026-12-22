@@ -1271,6 +1271,41 @@ static void test_generate_all_builds_and_caches(void) {
   test_sh(cmd);
 }
 
+static void test_integrity_is_expanded_in_the_header(void) {
+  char dir[] = "/tmp/blog_test_XXXXXX";
+  assert(mkdtemp(dir));
+  char path[256] = {0};
+  assert(snprintf(path, sizeof(path), "%s/a.js", dir) > 0);
+  Platform *const platform = env_platform_make();
+  test_write(platform, path, "alert(1)\n");
+  const Ctx ctx = {
+      .platform = platform, .arena = test_arena, .scratch = test_scratch};
+
+  Sb template = sb_make(test_arena, 256);
+  sb_append_cstr(&template, "<script src=\"a.js\" integrity=\"{{integrity:");
+  sb_append_cstr(&template, path);
+  sb_append_cstr(&template, "}}\">");
+  Bytes html = {0};
+  assert(ErrKindNone ==
+         html_expand_integrity(&ctx, sb_bytes(&template), &html).kind);
+  assert(bytes_eq_cstr(html,
+                       "<script src=\"a.js\" integrity=\"sha256-"
+                       "MaeD7tQk/YNyd6Pm9J12ROmv0Z93QwNN4VH7v3gI+RI=\">"));
+
+  assert(ErrKindNone == html_expand_integrity(&ctx, S("none"), &html).kind);
+  assert(bytes_eq_cstr(html, "none"));
+  static const char *const invalid[] = {"{{integrity:}}", "{{integrity:a.js",
+                                        "{{integrity:/nonexistent/a.js}}"};
+  for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
+    assert(
+        ErrKindNone !=
+        html_expand_integrity(&ctx, bytes_from_cstr(invalid[i]), &html).kind);
+  }
+
+  assert(0 == unlink(path));
+  assert(0 == rmdir(dir));
+}
+
 static void test(const char *filter, Arena *arena, Arena *scratch) {
   assert(arena);
   assert(scratch);
@@ -1361,6 +1396,8 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"each_markdown_file_needs_its_html_file",
        test_each_markdown_file_needs_its_html_file},
       {"generate_all_builds_and_caches", test_generate_all_builds_and_caches},
+      {"integrity_is_expanded_in_the_header",
+       test_integrity_is_expanded_in_the_header},
   };
 
   // Failures are what many tests are after.

@@ -2583,9 +2583,69 @@ fn ensure_each_md_file_has_corresponding_html_file(git_stats: &[GitStat]) -> any
     Ok(())
 }
 
+// Standard base64 (RFC 4648 section 4), with padding.
+fn base64_encode(src: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut res = String::with_capacity(src.len().div_ceil(3) * 4);
+    for chunk in src.chunks(3) {
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let triple = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
+        res.push(ALPHABET[(triple >> 18 & 63) as usize] as char);
+        res.push(ALPHABET[(triple >> 12 & 63) as usize] as char);
+        res.push(if chunk.len() > 1 {
+            ALPHABET[(triple >> 6 & 63) as usize] as char
+        } else {
+            '='
+        });
+        res.push(if chunk.len() > 2 {
+            ALPHABET[(triple & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    assert_eq!(res.len(), src.len().div_ceil(3) * 4);
+    res
+}
+
+const INTEGRITY_START: &[u8] = b"{{integrity:";
+const INTEGRITY_END: &[u8] = b"}}";
+
+// Replace each `{{integrity:FILE}}` with the Subresource Integrity hash of
+// FILE, so that a browser refuses a script or stylesheet that was tampered
+// with.
+fn html_expand_integrity(template: &[u8]) -> anyhow::Result<Vec<u8>> {
+    let find =
+        |haystack: &[u8], needle: &[u8]| haystack.windows(needle.len()).position(|w| w == needle);
+    let mut res = Vec::with_capacity(template.len() + 1024);
+    let mut rest = template;
+    while let Some(start) = find(rest, INTEGRITY_START) {
+        res.extend_from_slice(&rest[..start]);
+        rest = &rest[start + INTEGRITY_START.len()..];
+        let end = find(rest, INTEGRITY_END)
+            .filter(|&end| end > 0)
+            .ok_or(anyhow!("malformed `{{{{integrity:` in header.html"))?;
+        let path = std::str::from_utf8(&rest[..end])?;
+        rest = &rest[end + INTEGRITY_END.len()..];
+
+        let data = file_read(path).with_context(|| format!("failed to read {}", path))?;
+        let digest = <sha2::Sha256 as sha2::Digest>::digest(&data);
+        res.extend_from_slice(b"sha256-");
+        res.extend_from_slice(base64_encode(&digest).as_bytes());
+    }
+    res.extend_from_slice(rest);
+
+    assert!(find(&res, INTEGRITY_START).is_none());
+    Ok(res)
+}
+
 fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     let start = std::time::Instant::now();
-    let html_header = file_read("header.html").context("failed to read header.html")?;
+    let html_header =
+        html_expand_integrity(&file_read("header.html").context("failed to read header.html")?)?;
     let html_footer = file_read("footer.html").context("failed to read footer.html")?;
     // Every generated page embeds both. An empty one is a truncated checkout,
     // not an article that happens to have no header.
@@ -4025,6 +4085,53 @@ mod tests {
             ),
             html
         );
+    }
+
+    #[test]
+    fn base64_matches_rfc_4648() {
+        for (src, expected) in [
+            ("", ""),
+            ("f", "Zg=="),
+            ("fo", "Zm8="),
+            ("foo", "Zm9v"),
+            ("foob", "Zm9vYg=="),
+            ("fooba", "Zm9vYmE="),
+            ("foobar", "Zm9vYmFy"),
+        ] {
+            assert_eq!(expected, base64_encode(src.as_bytes()));
+        }
+    }
+
+    #[test]
+    fn integrity_is_expanded_in_the_header() {
+        let dir = std::env::temp_dir().join(format!("blog_test_sri_{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("a.js");
+        fs::write(&path, "alert(1)\n").unwrap();
+
+        let template = format!(
+            r#"<script src="a.js" integrity="{{{{integrity:{}}}}}">"#,
+            path.display()
+        );
+        let html = html_expand_integrity(template.as_bytes()).unwrap();
+        assert_eq!(
+            r#"<script src="a.js" integrity="sha256-MaeD7tQk/YNyd6Pm9J12ROmv0Z93QwNN4VH7v3gI+RI=">"#,
+            String::from_utf8(html).unwrap()
+        );
+
+        assert_eq!(b"none".to_vec(), html_expand_integrity(b"none").unwrap());
+        for invalid in [
+            "{{integrity:}}",
+            "{{integrity:a.js",
+            "{{integrity:/nonexistent/a.js}}",
+        ] {
+            assert!(
+                html_expand_integrity(invalid.as_bytes()).is_err(),
+                "{}",
+                invalid
+            );
+        }
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
