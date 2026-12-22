@@ -354,6 +354,12 @@ static void test_the_document_title_is_escaped_plain_text(void) {
   }
 }
 
+static void test_image_alt_text_has_no_markup(void) {
+  // No strikethrough markers in `alt`, unlike in a title's text.
+  const Bytes html = test_render_md_ok("![a ~b~ `c` *d*](/x.png)");
+  assert(test_contains(html, "alt=\"a b c d\""));
+}
+
 static void test_strikethrough_survives_flattening_to_text(void) {
   MdTitle title = {0};
   assert(ErrKindNone ==
@@ -1153,6 +1159,7 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"toc_escapes_heading_text", test_toc_escapes_heading_text},
       {"the_document_title_is_escaped_plain_text",
        test_the_document_title_is_escaped_plain_text},
+      {"image_alt_text_has_no_markup", test_image_alt_text_has_no_markup},
       {"strikethrough_survives_flattening_to_text",
        test_strikethrough_survives_flattening_to_text},
       {"find_any_byte_finds_the_first_needle",

@@ -1252,9 +1252,9 @@ footnote_defs_make(Arena *arena) {
 }
 
 // Flatten `root` and what it holds to plain text, for `<title>` or a feed entry
-// title.
+// title. For an image's `alt`, the strikethrough markers and code blocks go.
 __attribute__((warn_unused_result)) static Error
-md_text_append(cmark_node *root, Sb *out) {
+md_text_append(cmark_node *root, bool alt, Sb *out) {
   assert(root);
   assert(out);
   const usize len_before = out->len;
@@ -1274,14 +1274,18 @@ md_text_append(cmark_node *root, Sb *out) {
       sb_append(out, md_literal(node));
       break;
     case MdKindCode:
-      sb_append(out, md_block_value(node));
+      if (!alt) {
+        sb_append(out, md_block_value(node));
+      }
       break;
     case MdKindSoftBreak:
       sb_append_byte(out, '\n');
       break;
     case MdKindDelete:
       // Keep the markers: `~11~ 33 times faster` means something.
-      sb_append_byte(out, '~');
+      if (!alt) {
+        sb_append_byte(out, '~');
+      }
       break;
     case MdKindRoot:
     case MdKindBlockquote:
@@ -1303,36 +1307,6 @@ md_text_append(cmark_node *root, Sb *out) {
     case MdKindImage:
     case MdKindFootnoteReference:
       break;
-    }
-  }
-
-  assert(walk.done);
-  assert(out->len >= len_before);
-  return (Error){.kind = ErrKindNone};
-}
-
-// The text an image is described by: its content, without the markup.
-__attribute__((warn_unused_result)) static Error
-md_alt_text_append(cmark_node *image, Sb *out) {
-  assert(image);
-  assert(out);
-  const usize len_before = out->len;
-
-  MdWalk walk = md_walk_make(image);
-  cmark_node *node = NULL;
-  bool enter = false;
-  for (usize turn = 0; turn < MD_EVENTS_MAX; turn++) {
-    if (!md_walk_next(&walk, &node, &enter)) {
-      break;
-    }
-    const MdKind kind = md_kind(node);
-    if (MdKindUnsupported == kind) {
-      return md_unsupported(node);
-    }
-    if (MdKindText == kind || MdKindInlineCode == kind) {
-      sb_append(out, md_literal(node));
-    } else if (MdKindSoftBreak == kind) {
-      sb_append_byte(out, '\n');
     }
   }
 
@@ -1367,7 +1341,7 @@ md_title_add(cmark_node *node, Titles *titles, Arena *arena) {
 
   // A heading can hold inline code, a link, or emphasis.
   Sb content = sb_make(arena, 64);
-  const Error err = md_text_append(node, &content);
+  const Error err = md_text_append(node, false, &content);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -1732,7 +1706,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
     case MdKindImage: {
       md_walk_skip(&walk, node);
       Sb alt = sb_make(r->scratch, 64);
-      const Error err = md_alt_text_append(node, &alt);
+      const Error err = md_text_append(node, true, &alt);
       if (ErrKindNone != err.kind) {
         return err;
       }
@@ -1999,7 +1973,7 @@ md_title_render(Bytes md, Arena *arena, Arena *scratch, MdTitle *dst) {
 
   Sb text = sb_make(arena, md.len + 1);
   if (ErrKindNone == err.kind) {
-    err = md_text_append(doc.root, &text);
+    err = md_text_append(doc.root, false, &text);
   }
   md_close(&doc);
   if (ErrKindNone != err.kind) {
