@@ -30,10 +30,9 @@ OUT="target/c/$MODE"
 # The same warning set as `pg_std`, minus unused functions: `lib.c` is a
 # library of `static` functions and this program uses some of them.
 #
-# `_POSIX_C_SOURCE` for POSIX.1-2008 on glibc and musl, `_XOPEN_SOURCE` for its
-# XSI part such as `realpath`, and `_DARWIN_C_SOURCE` to get the Darwin
-# extensions back.
-CFLAGS="-std=c99 -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -D_DARWIN_C_SOURCE
+# `_POSIX_C_SOURCE` for POSIX.1-2008 on glibc and musl, and `_DARWIN_C_SOURCE`
+# to get the Darwin extensions back.
+CFLAGS="-std=c99 -D_POSIX_C_SOURCE=200809L -D_DARWIN_C_SOURCE
 -fpie -fno-omit-frame-pointer
 -Wall -Wextra -Werror
 -Wconversion -Wsign-conversion -Wshadow -Wundef -Wcast-align -Wwrite-strings

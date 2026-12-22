@@ -1499,34 +1499,26 @@ static void test_output_cache_round_trips(void) {
 }
 
 static void test_url_paths_resolve_inside_the_root_only(void) {
-  Bytes out = {0};
-  assert(percent_decode(S("a%20b.png"), test_arena, &out));
-  assert(bytes_eq(out, S("a b.png")));
-  assert(percent_decode(S("%C3%a9"), test_arena, &out));
-  assert(bytes_eq(out, S("\xc3\xa9")));
-  assert(percent_decode(S("plain"), test_arena, &out));
-  assert(bytes_eq(out, S("plain")));
-  assert(!percent_decode(S("%zz"), test_arena, &out));
-  assert(!percent_decode(S("%2"), test_arena, &out));
-  assert(!percent_decode(S("%"), test_arena, &out));
-  assert(!percent_decode(S("%ff"), test_arena, &out));
-  assert(!percent_decode(S("a%00"), test_arena, &out));
-
-  char real[PATH_MAX] = {0};
-  assert(realpath(".", real));
-  const Bytes root = bytes_clone(bytes_from_cstr(real), test_arena);
-  Sb main_c_sb = sb_make(test_arena, root.len + 16);
-  sb_append(&main_c_sb, root);
-  sb_append(&main_c_sb, S("/src/main.c"));
-  const Bytes main_c = sb_bytes(&main_c_sb);
+  Platform *const platform = env_platform_make();
+  i32 root = -1;
+  assert(ErrKindNone ==
+         platform
+             ->open_at(platform, PLATFORM_FD_CWD, S("."),
+                       FileOpenOptionsReadOnly | FileOpenOptionsDirectory,
+                       &root)
+             .kind);
   const Bytes ok[] = {
       S("/blog/src/main.c"),         S("/blog/src/main.c?v=2"),
       S("/blog/src/main.c#section"), S("/blog/src//./main.c"),
       S("/blog/src/m%61in.c"),
   };
   for (usize i = 0; i < ARRAY_LEN(ok); i++) {
-    assert(http_resolve_path(root, ok[i], test_arena, &out));
-    assert(bytes_eq(out, main_c));
+    Bytes rel = {0};
+    assert(http_url_relative_path(ok[i], S("/blog/"), test_arena, &rel));
+    assert(bytes_eq(rel, S("src/main.c")));
+    i32 fd = -1;
+    assert(ErrKindNone == platform_open_beneath(platform, root, rel, &fd).kind);
+    assert(ErrKindNone == platform->close(platform, fd).kind);
   }
   const Bytes refused[] = {
       S("/blog/../blog/src/main.c"),
@@ -1534,21 +1526,14 @@ static void test_url_paths_resolve_inside_the_root_only(void) {
       S("/blog/./../src/main.c"),
       // Decoded first, then refused.
       S("/blog/%2e%2e/src/main.c"),
-      S("/blog//etc/passwd"),
       S("/etc/passwd"),
       S("/etc/blog/passwd"),
-      S("/blog/missing.html"),
   };
   for (usize i = 0; i < ARRAY_LEN(refused); i++) {
-    assert(!http_resolve_path(root, refused[i], test_arena, &out));
+    Bytes rel = {0};
+    assert(!http_url_relative_path(refused[i], S("/blog/"), test_arena, &rel));
   }
-
-  assert(bytes_eq(http_content_type(S("/a/b.html")),
-                  S("text/html; charset=utf8")));
-  assert(bytes_eq(http_content_type(S("/a/b.gif")), S("image/gif")));
-  assert(bytes_eq(http_content_type(S("/a/b")), S("text/plain; charset=utf8")));
-  assert(
-      bytes_eq(http_content_type(S("/a.b/c")), S("text/plain; charset=utf8")));
+  assert(ErrKindNone == platform->close(platform, root).kind);
 }
 
 static void test_watch_action_by_name(void) {

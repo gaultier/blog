@@ -26,7 +26,6 @@
 
 #include <dirent.h>
 #include <fcntl.h>
-#include <limits.h>
 #include <signal.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
@@ -4063,74 +4062,6 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
 #define SERVER_READ_TIMEOUT_NS (30 * Second)
 #define SERVER_KEEPALIVE_NS (30 * Second)
 
-// The file inside `root` that a URL path names, or false when it points
-// outside: only plain names are followed. `root` is absolute and free of
-// symbolic links.
-__attribute__((warn_unused_result)) static bool
-http_resolve_path(Bytes root, Bytes url, Arena *arena, Bytes *dst) {
-  assert(root.len > 0);
-  assert('/' == root.data[0]);
-  assert(arena);
-  assert(dst);
-
-  // A query string or a fragment is not part of the path.
-  Bytes path = url;
-  for (usize i = 0; i < url.len; i++) {
-    if ('?' == url.data[i] || '#' == url.data[i]) {
-      path = bytes_take(url, i);
-      break;
-    }
-  }
-  if (!bytes_starts_with(path, S("/blog/"))) {
-    return false;
-  }
-  // Decoded before the names are checked: an escaped `..` is caught below.
-  Bytes rel = {0};
-  if (!percent_decode(bytes_skip(path, 6), arena, &rel)) {
-    return false;
-  }
-  if (rel.len > 0 && '/' == rel.data[0]) {
-    return false;
-  }
-
-  Sb joined = sb_make(arena, root.len + 1 + rel.len);
-  sb_append(&joined, root);
-  Bytes rest = rel;
-  for (usize i = 0; i <= rel.len && rest.len > 0; i++) {
-    Bytes name = rest;
-    rest = (Bytes){0};
-    for (usize j = 0; j < name.len; j++) {
-      if ('/' == name.data[j]) {
-        rest = bytes_skip(name, j + 1);
-        name = bytes_take(name, j);
-        break;
-      }
-    }
-    if (bytes_eq(name, S(".."))) {
-      return false;
-    }
-    if (0 == name.len || bytes_eq(name, S("."))) {
-      continue;
-    }
-    sb_append_byte(&joined, '/');
-    sb_append(&joined, name);
-  }
-
-  // A symbolic link can still point outside: check the real path too.
-  char real[PATH_MAX] = {0};
-  if (!realpath(bytes_to_cstr(sb_bytes(&joined), arena), real)) {
-    return false;
-  }
-  const Bytes res = bytes_clone(bytes_from_cstr(real), arena);
-  const bool inside = bytes_eq(res, root) || (bytes_starts_with(res, root) &&
-                                              '/' == res.data[root.len]);
-  if (!inside) {
-    return false;
-  }
-  *dst = res;
-  return true;
-}
-
 typedef enum {
   ConnectionStateFree,
   ConnectionStateReading,
@@ -4165,7 +4096,8 @@ typedef struct {
 struct Server {
   Platform *platform;
   PlatformServer listener;
-  Bytes root;
+  // The blog's directory: only what is inside it is served.
+  i32 root_fd;
   Connection connections[SERVER_CONNECTIONS_MAX];
 };
 
@@ -4261,17 +4193,24 @@ static void connection_handle(Connection *conn, Bytes url) {
   }
 
   const Bytes not_found = S("HTTP/1.1 404\r\nConnection: close\r\n\r\n");
+  Platform *const platform = conn->server->platform;
   Bytes path = {0};
-  if (!http_resolve_path(conn->server->root, url, &conn->arena, &path)) {
+  if (!http_url_relative_path(url, S("/blog/"), &conn->arena, &path)) {
     fprintf(stderr, "refused path: url=%.*s\n", BYTES_FMT(url));
     connection_respond(conn, not_found);
     return;
   }
+  // A symbolic link is refused too.
+  i32 fd = -1;
+  Error err = platform_open_beneath(platform, conn->server->root_fd, path, &fd);
   Bytes content = {0};
-  const Error err = platform_read_file_sync(
-      conn->server->platform, path, &conn->arena, FileSyncClose, &content);
+  if (ErrKindNone == err.kind) {
+    err = platform_read_fd_sync(platform, fd, &conn->arena, &content);
+    (void)platform->close(platform, fd);
+  }
   if (ErrKindNone != err.kind) {
-    fprintf(stderr, "file not found: url=%.*s\n", BYTES_FMT(url));
+    fprintf(stderr, "not served: url=%.*s err=%.*s\n", BYTES_FMT(url),
+            BYTES_FMT(error_kind_to_bytes(err.kind)));
     connection_respond(conn, not_found);
     return;
   }
@@ -4400,12 +4339,13 @@ server_start(Platform *platform, Arena *arena, Server *server) {
   for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
     server->connections[i].fd = -1;
   }
-  char real[PATH_MAX] = {0};
-  if (!realpath(".", real)) {
-    return blog_error("failed to resolve the current directory");
+  const Error err_root = platform->open_at(
+      platform, PLATFORM_FD_CWD, S("."),
+      FileOpenOptionsReadOnly | FileOpenOptionsDirectory, &server->root_fd);
+  if (ErrKindNone != err_root.kind) {
+    return blog_error("failed to open the current directory: %.*s",
+                      BYTES_FMT(error_kind_to_bytes(err_root.kind)));
   }
-  // As long as the server.
-  server->root = bytes_clone(bytes_from_cstr(real), arena);
 
   const Logger logger = logger_make(LogLevelError, (Bytes){0});
   const Error err = platform_listen_and_serve_tcp_ipv4(
