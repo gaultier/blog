@@ -88,7 +88,10 @@ if [ ! -f "$LIB" ] || [ -n "$(find "$CMARK_DIR" -newer "$LIB" -name '*.[ch]' | h
   done
   wait
   rm -f "$LIB"
-  ar crs "$LIB" "$OUT"/cmark/*.o
+  # With `-flto` the objects are LLVM bitcode, whose symbols GNU `ar` cannot
+  # index without the LLVM plugin.
+  AR="${AR:-$(command -v llvm-ar || echo ar)}"
+  "$AR" crs "$LIB" "$OUT"/cmark/*.o
 fi
 
 BIN="$OUT/blog"

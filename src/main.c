@@ -1600,11 +1600,17 @@ md_to_html_rec(MdRender *r, cmark_node *node, bool inside_thead, usize depth) {
     break;
 
   case MdKindCode: {
-    // Not every path is linted first (`index.md`, the titles), so the
-    // assumption is restated where it is relied upon.
+    // Not every path is linted first (`index.md`, the titles), so this is
+    // checked again where it is relied upon. Input, so an error.
     const Bytes lang = md_code_lang(node);
-    assert(lang.len > 0 && "code block without a language");
-    assert(lang_is_known(lang));
+    if (0 == lang.len) {
+      return blog_error("code block without a language: position=%d:%d",
+                        md_line(node), md_column(node));
+    }
+    if (!lang_is_known(lang)) {
+      return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
+                        md_line(node), md_column(node));
+    }
 
     sb_append(sb, S(CODE_BLOCK_HEADER_START));
     // Capitalized. The languages are ASCII.
@@ -1855,8 +1861,8 @@ md_to_text(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
     return err;
   }
 
-  // Markup is dropped, never added, except that NUL becomes U+FFFD.
-  assert(sb.len <= md.len || bytes_contains_byte(md, 0));
+  // No bound on the length: an entity can decode to more bytes than it is
+  // spelled with (`&nGt;` is 5 bytes, its text 6).
   *dst = sb_bytes(&sb);
   return (Error){.kind = ErrKindNone};
 }
@@ -2156,6 +2162,11 @@ article_draft(Ctx *ctx, Bytes path, ArticleDraft *dst) {
   md_close(&doc);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
+  }
+
+  // Every page has a title. Input, so an error.
+  if (0 == html_title.len || 0 == text_title.len) {
+    return blog_error("empty title: path=%.*s", BYTES_FMT(path));
   }
 
   *dst = (ArticleDraft){

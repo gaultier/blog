@@ -804,6 +804,13 @@ static void test_render_article_end_to_end(void) {
   assert(test_contains(html, "<li id=\"fn-1\">"));
 }
 
+static void test_text_can_be_longer_than_its_markdown(void) {
+  // An entity decodes to more bytes than it is spelled with.
+  Bytes text = {0};
+  assert(ErrKindNone == md_to_text(S("a &nGt; b"), test_arena, test_scratch, &text).kind);
+  assert(bytes_eq_cstr(text, "a \xe2\x89\xab\xe2\x83\x92 b"));
+}
+
 static void test_render_article_errors(void) {
   // A broken article is an error, not a crash.
   char dir[] = "/tmp/blog_test_XXXXXX";
@@ -825,6 +832,10 @@ static void test_render_article_errors(void) {
       S("Title: A\nTags: b\n---\n# Top level\n"),
       S("Title: A\nTags: b\n---\ninvalid \xff utf8\n"),
       S("No title\n"),
+      // Input that once tripped an assert rather than failing.
+      S("Title: \nTags: x\n---\n"),
+      S("Title: ```\nTags: x\n---\n"),
+      S("Title: A\nTags: x\n---\n```cobol\nx\n```\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
     assert(ErrKindNone ==
@@ -915,6 +926,8 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"a_page_not_named_after_its_markdown_is_rejected",
        test_a_page_not_named_after_its_markdown_is_rejected},
       {"render_article_end_to_end", test_render_article_end_to_end},
+      {"text_can_be_longer_than_its_markdown",
+       test_text_can_be_longer_than_its_markdown},
       {"render_article_errors", test_render_article_errors},
   };
 
