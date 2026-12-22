@@ -1,0 +1,948 @@
+#pragma once
+
+#ifdef WITH_TESTS
+
+#include <signal.h>
+#include <sys/wait.h>
+
+// The test suite. Included by `main.c` last, so a test reaches everything. One
+// test is one function; each gets the two arenas back as they were.
+
+static Arena *test_arena = NULL;
+static Arena *test_scratch = NULL;
+
+__attribute__((warn_unused_result)) static bool test_contains(Bytes haystack,
+                                                              const char *s) {
+  return bytes_find(haystack, bytes_from_cstr(s), FindOptionsIndexAtNeedleStart)
+      .found;
+}
+
+// `md_html_append` into a fresh buffer.
+__attribute__((warn_unused_result)) static Error test_render_md(const char *md,
+                                                                Bytes *dst) {
+  Sb sb = sb_make(test_arena, 1024);
+  const Error err = md_html_append(bytes_from_cstr(md), &sb, test_scratch);
+  *dst = sb_bytes(&sb);
+  return err;
+}
+
+__attribute__((warn_unused_result)) static Bytes
+test_render_md_ok(const char *md) {
+  Bytes res = {0};
+  assert(ErrKindNone == test_render_md(md, &res).kind);
+  return res;
+}
+
+__attribute__((warn_unused_result)) static Error test_lint_md(const char *md) {
+  MdDoc doc = {0};
+  Error err = md_parse(bytes_from_cstr(md), test_scratch, &doc);
+  assert(ErrKindNone == err.kind);
+  err = md_lint(doc.root, S("test.md"));
+  md_close(&doc);
+  return err;
+}
+
+__attribute__((warn_unused_result)) static Title
+test_title(const char *text, u8 depth, i32 start_md_line) {
+  const Bytes t = bytes_from_cstr(text);
+  const Bytes slug = html_slug(t, test_arena);
+  return (Title){.text = t,
+                 .depth = depth,
+                 .start_md_line = start_md_line,
+                 .slug = slug,
+                 .base_slug = slug};
+}
+
+__attribute__((warn_unused_result)) static Bytes test_render_toc(Title *titles,
+                                                                 usize len) {
+  Sb sb = sb_make(test_arena, 64);
+  const Titles t = {.data = titles, .len = len};
+  md_render_toc(&sb, &t);
+  return sb_bytes(&sb);
+}
+
+// Built the way `md_render_article` builds one, with the real conversions.
+__attribute__((warn_unused_result)) static Article
+test_article(const char *html_path, const char *title_md, const char *created,
+             const char *modified) {
+  const Bytes html = bytes_from_cstr(html_path);
+  Bytes md_path = {0};
+  assert(ErrKindNone ==
+         path_with_ext(html, S("md"), PATH_SEPARATOR_UNIX, &md_path, test_arena)
+             .kind);
+
+  Article a = {
+      .git_stat =
+          {
+              .creation_date = bytes_from_cstr(created),
+              .modification_date = bytes_from_cstr(modified),
+              .path_from_git_root = md_path,
+          },
+      .html_path = html,
+  };
+  assert(ErrKindNone == md_to_html(bytes_from_cstr(title_md), test_arena,
+                                   test_scratch, &a.html_title)
+                            .kind);
+  assert(ErrKindNone == md_to_text(bytes_from_cstr(title_md), test_arena,
+                                   test_scratch, &a.text_title)
+                            .kind);
+  return a;
+}
+
+// Every `<ul>` and `<li>` is closed, in order.
+static void test_assert_tags_balanced(Bytes html) {
+  u8 stack[256] = {0};
+  usize len = 0;
+  for (usize i = 0; i < html.len; i++) {
+    const Bytes rest = bytes_subslice(html, i, html.len);
+    if (bytes_starts_with(rest, S("<ul>"))) {
+      assert(len < sizeof(stack));
+      stack[len++] = 'u';
+    } else if (bytes_starts_with(rest, S("<li>"))) {
+      assert(len < sizeof(stack));
+      stack[len++] = 'l';
+    } else if (bytes_starts_with(rest, S("</ul>"))) {
+      assert(len > 0 && 'u' == stack[len - 1]);
+      len -= 1;
+    } else if (bytes_starts_with(rest, S("</li>"))) {
+      assert(len > 0 && 'l' == stack[len - 1]);
+      len -= 1;
+    }
+  }
+  assert(0 == len);
+}
+
+// Run `fn` in a child, and check that an assertion killed it.
+static void test_expect_crash(void (*fn)(void)) {
+  // Nothing buffered gets printed twice.
+  fflush(stdout);
+  fflush(stderr);
+  const pid_t pid = fork();
+  assert(pid >= 0);
+  if (0 == pid) {
+    // The trap is expected: keep its message out of the output.
+    assert(NULL != freopen("/dev/null", "w", stderr));
+    fn();
+    _exit(0);
+  }
+  i32 status = 0;
+  assert(pid == waitpid(pid, &status, 0));
+  assert(WIFSIGNALED(status) ||
+         (WIFEXITED(status) && 0 != WEXITSTATUS(status)));
+}
+
+// ---------- Tests ----------
+
+static void test_sha1(void) {
+  const struct {
+    const char *input;
+    usize repeat;
+    const char *hex;
+  } cases[] = {
+      {"", 0, "da39a3ee5e6b4b0d3255bfef95601890afd80709"},
+      {"abc", 1, "a9993e364706816aba3e25717850c26c9cd0d89d"},
+      // Around the padding boundary, and over several blocks.
+      {"a", 55, "c1c8bbdc22796e28c0e15163d20899b65621d65a"},
+      {"a", 56, "c2db330f6083854c99d4b5bfb6e8f29f201be699"},
+      {"a", 64, "0098ba824b5c16427bd7a1122a5a442a25ec644d"},
+      {"a", 1000, "291e9a6c66994949b57ba5e650361e98fc36b1ba"},
+  };
+  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
+    Sha1Ctx ctx = {0};
+    sha1_init(&ctx);
+    // Fed in pieces of every size, which must not matter.
+    for (usize j = 0; j < cases[i].repeat; j++) {
+      sha1_update(&ctx, (const u8 *)cases[i].input, strlen(cases[i].input));
+    }
+    u8 digest[SHA1_DIGEST_LENGTH] = {0};
+    sha1_final(&ctx, digest);
+
+    char hex[2 * SHA1_DIGEST_LENGTH + 1] = {0};
+    for (usize j = 0; j < SHA1_DIGEST_LENGTH; j++) {
+      assert(2 == snprintf(hex + 2 * j, 3, "%02x", digest[j]));
+    }
+    assert(0 == strcmp(cases[i].hex, hex));
+  }
+}
+
+static void test_uuid_v5(void) {
+  u8 s[UUID_STRING_LEN] = {0};
+
+  uuid_to_string(FEED_UUID, s);
+  assert(bytes_eq_cstr(bytes_make(s, UUID_STRING_LEN),
+                       "9c065c53-31bc-4049-a795-936802a6b1df"));
+
+  // From Python's `uuid.uuid5`.
+  uuid_to_string(uuid_v5(FEED_UUID, S("a.html")), s);
+  assert(bytes_eq_cstr(bytes_make(s, UUID_STRING_LEN),
+                       "5e334bf0-655c-5f3e-a4e4-a3d708fc36a1"));
+  uuid_to_string(uuid_v5(FEED_UUID, (Bytes){0}), s);
+  assert(bytes_eq_cstr(bytes_make(s, UUID_STRING_LEN),
+                       "7e4655ac-974e-57a2-b1ea-1ad5a8851989"));
+}
+
+static void test_utf8_is_valid(void) {
+  assert(utf8_is_valid((Bytes){0}));
+  assert(utf8_is_valid(S("plain ascii, longer than one word")));
+  assert(utf8_is_valid(S("\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80")));
+  // Truncated, overlong, surrogate, past U+10FFFF, lone continuation.
+  assert(!utf8_is_valid(S("\xc3")));
+  assert(!utf8_is_valid(S("0123456789\xe2\x82")));
+  assert(!utf8_is_valid(S("\xc0\xaf")));
+  assert(!utf8_is_valid(S("\xe0\x80\xaf")));
+  assert(!utf8_is_valid(S("\xed\xa0\x80")));
+  assert(!utf8_is_valid(S("\xf4\x90\x80\x80")));
+  assert(!utf8_is_valid(S("\x80")));
+}
+
+static void test_next_line(void) {
+  // Like Rust's `lines`: `\r\n` too, and no empty last line.
+  Bytes rest = S("a\r\n\nb\n");
+  Bytes line = {0};
+  assert(bytes_next_line(&rest, &line));
+  assert(bytes_eq_cstr(line, "a"));
+  assert(bytes_next_line(&rest, &line));
+  assert(bytes_eq_cstr(line, ""));
+  assert(bytes_next_line(&rest, &line));
+  assert(bytes_eq_cstr(line, "b"));
+  assert(!bytes_next_line(&rest, &line));
+
+  rest = S("no newline");
+  assert(bytes_next_line(&rest, &line));
+  assert(bytes_eq_cstr(line, "no newline"));
+  assert(!bytes_next_line(&rest, &line));
+}
+
+static void test_trim_ascii_whitespace(void) {
+  assert(bytes_eq_cstr(bytes_trim_ascii_whitespace(S("   ")), ""));
+  assert(bytes_eq_cstr(bytes_trim_ascii_whitespace(S(" \t a b\r\n")), "a b"));
+  assert(bytes_eq_cstr(bytes_trim_ascii_whitespace(S("x")), "x"));
+}
+
+static void test_md_arena_realloc(void) {
+  // Grown in place when last, moved with its content otherwise.
+  const Arena saved = *test_scratch;
+  md_arena = test_scratch;
+
+  u8 *const a = md_arena_calloc(1, 16);
+  assert(a);
+  for (usize i = 0; i < 16; i++) {
+    assert(0 == a[i]);
+    a[i] = (u8)i;
+  }
+  u8 *const b = md_arena_realloc(a, 4096);
+  assert(b == a);
+  u8 *const c = md_arena_calloc(3, 5);
+  assert(c);
+  u8 *const d = md_arena_realloc(b, 8192);
+  assert(d != b);
+  for (usize i = 0; i < 16; i++) {
+    assert(i == d[i]);
+  }
+  // Shrinking keeps the allocation.
+  assert(d == md_arena_realloc(d, 1));
+  md_arena_free(d);
+
+  md_arena = NULL;
+  *test_scratch = saved;
+}
+
+static void test_html_slug(void) {
+  assert(bytes_eq_cstr(html_slug(S("Hello, World!"), test_arena),
+                       "hello-world"));
+  assert(bytes_eq_cstr(html_slug(S("C++ & C#"), test_arena), "cplusplus-csharp"));
+  assert(bytes_eq_cstr(html_slug(S("--a  b--"), test_arena), "a-b"));
+  assert(bytes_eq_cstr(html_slug(S("caf\xc3\xa9 au lait"), test_arena),
+                       "caf-au-lait"));
+  assert(bytes_eq_cstr(html_slug(S(""), test_arena), ""));
+}
+
+static void test_feed_titles_are_plain_text_escaped_once(void) {
+  Article articles[] = {
+      test_article("quotes.html", "Perhaps Rust needs \"defer\"",
+                   "2024-01-01T00:00:00+00:00", "2024-01-02T00:00:00+00:00"),
+      test_article("code.html", "In Rust, `let _ = ...` is special",
+                   "2024-01-03T00:00:00+00:00", "2024-01-04T00:00:00+00:00"),
+  };
+  Bytes xml = {0};
+  assert(ErrKindNone ==
+         rss_build(articles, ARRAY_LEN(articles), test_arena, &xml).kind);
+
+  // Escaped exactly once. `&amp;quot;` was the double escaped output.
+  assert(test_contains(xml, "<title>Perhaps Rust needs &quot;defer&quot;</title>"));
+  assert(!test_contains(xml, "&amp;quot;"));
+  // An Atom title is `type="text"`: no markup.
+  assert(test_contains(xml, "<title>In Rust, let _ = ... is special</title>"));
+  assert(!test_contains(xml, "&lt;code&gt;"));
+}
+
+static void test_toc_escapes_heading_text(void) {
+  Title titles[] = {test_title("Light & Dark mode", 2, 0)};
+  const Bytes html = test_render_toc(titles, ARRAY_LEN(titles));
+  assert(test_contains(html, "Light &amp; Dark mode"));
+  assert(!test_contains(html, "Light & Dark mode"));
+}
+
+static void test_the_document_title_is_escaped_plain_text(void) {
+  // What `md_render_article` writes into `<head><title>`.
+  const char *const cases[][2] = {
+      // No markdown in a browser tab, and no unescaped `&`.
+      {"In Rust, `let _ = ...` is special", "In Rust, let _ = ... is special"},
+      {"Tom & Jerry", "Tom &amp; Jerry"},
+  };
+  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
+    Bytes text = {0};
+    assert(ErrKindNone == md_to_text(bytes_from_cstr(cases[i][0]), test_arena,
+                                     test_scratch, &text)
+                              .kind);
+    assert(bytes_eq_cstr(html_escape(text, false, test_arena), cases[i][1]));
+  }
+}
+
+static void test_strikethrough_survives_flattening_to_text(void) {
+  Bytes text = {0};
+  assert(ErrKindNone == md_to_text(S("Making my blog ~11~ 33 times faster"),
+                                   test_arena, test_scratch, &text)
+                            .kind);
+  assert(bytes_eq_cstr(text, "Making my blog ~11~ 33 times faster"));
+}
+
+static void test_find_any_byte_finds_the_first_needle(void) {
+  static const u8 needles[] = {'&', '<', '>', '"'};
+  u8 s[40] = {0};
+  // Every position, in and around one 8 byte chunk, and past it.
+  for (usize len = 0; len < sizeof(s); len++) {
+    for (usize at = 0; at < len; at++) {
+      memset(s, 'a', len);
+      s[at] = '<';
+      Find find = bytes_find_any_byte(bytes_make(s, len), needles, 4);
+      assert(find.found && at == find.idx);
+      // A later needle does not hide the first one.
+      if (at + 1 < len) {
+        s[len - 1] = '"';
+        find = bytes_find_any_byte(bytes_make(s, len), needles, 4);
+        assert(find.found && at == find.idx);
+      }
+    }
+    memset(s, 'a', len);
+    assert(!bytes_find_any_byte(bytes_make(s, len), needles, 4).found);
+  }
+  // One away from a needle, and with the high bit set.
+  assert(!bytes_find_any_byte(S("%';=?!#\x80\xff\xbc\xbd"), needles, 4).found);
+  assert(!bytes_find_any_byte(S("\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80"),
+                              needles, 4)
+              .found);
+}
+
+static void test_sanitizing_escapes_exactly_the_html_specials(void) {
+  const char *const cases[][3] = {
+      {"", "", ""},
+      {"plain", "plain", "plain"},
+      {"a<b>&\"c\"'d", "a&lt;b&gt;&amp;&quot;c&quot;'d",
+       "a&lt;b&gt;&amp;&quot;c&quot;&#39;d"},
+      {"<<<<<<<<<<", "&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;",
+       "&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;"},
+      {"\xc3\xa9<\xe2\x82\xac>\xf0\x9f\x98\x80&",
+       "\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;",
+       "\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;"},
+      {"0123456789'", "0123456789'", "0123456789&#39;"},
+  };
+  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
+    const Bytes s = bytes_from_cstr(cases[i][0]);
+    assert(bytes_eq_cstr(html_escape(s, false, test_arena), cases[i][1]));
+    assert(bytes_eq_cstr(html_escape(s, true, test_arena), cases[i][2]));
+
+    // Appended after what is there.
+    Sb sb = sb_make(test_arena, 1);
+    sb_append(&sb, S("prefix"));
+    sb_append_html_escaped(&sb, s, false);
+    assert(bytes_starts_with(sb_bytes(&sb), S("prefix")));
+    assert(bytes_eq_cstr(bytes_subslice(sb_bytes(&sb), 6, sb.len), cases[i][1]));
+  }
+}
+
+static void test_spelling_lint_matches_whole_words_only(void) {
+  assert(bytes_eq_cstr(md_lint_spelling(S("100KB of memory")), "KB"));
+  assert(bytes_eq_cstr(md_lint_spelling(S("a dtrace-based tool")), "dtrace"));
+  assert(bytes_eq_cstr(md_lint_spelling(S("Kb")), "Kb"));
+  // Part of a longer word, ASCII or not.
+  assert(0 == md_lint_spelling(S("workbench")).len);
+  assert(0 == md_lint_spelling(S("\xc3\xa9KB")).len);
+  assert(0 == md_lint_spelling(S("KB\xc3\xa9")).len);
+  // Next to punctuation that is not ASCII, it is a word.
+  assert(bytes_eq_cstr(md_lint_spelling(S("\xe2\x80\x94KB")), "KB"));
+  // The correct spellings.
+  assert(0 == md_lint_spelling(S("DTrace, 1 KiB, 1 kB")).len);
+}
+
+static void test_task_list_markers_are_dropped(void) {
+  assert(bytes_eq_cstr(test_render_md_ok("- [ ] todo\n- [x] done\n"),
+                       "<ul>\n<li>todo</li>\n<li>done</li>\n</ul>\n"));
+}
+
+static void test_a_footnote_reference_gets_the_id_of_its_definition(void) {
+  // Labels are matched with Unicode case folding: `ß` and `SS`.
+  const Bytes html =
+      test_render_md_ok("x[^Stra\xc3\x9f" "e]\n\n[^STRASSE]: def\n");
+  assert(test_contains(html, "href=\"#fn-strasse\""));
+  assert(test_contains(html, "<li id=\"fn-strasse\">"));
+  // The reference shows its label as written.
+  assert(test_contains(html, ">Stra\xc3\x9f" "e</a></sup>"));
+}
+
+static void test_heading_lint_rejects_a_top_level_heading(void) {
+  // The `<h1>` comes from the `Title:` metadata.
+  assert(ErrKindNone != test_lint_md("# Not allowed\n").kind);
+  assert(ErrKindNone == test_lint_md("## Allowed\n").kind);
+}
+
+static void
+test_heading_lint_requires_headings_to_nest_one_level_at_a_time(void) {
+  assert(ErrKindNone != test_lint_md("## Two\n\n#### Four\n").kind);
+  // The first heading is one level below the title.
+  assert(ErrKindNone != test_lint_md("### Three first\n").kind);
+  assert(ErrKindNone == test_lint_md("## Two\n\n### Three\n\n#### Four\n").kind);
+  // Coming back up may skip levels.
+  assert(ErrKindNone ==
+         test_lint_md("## Two\n\n### Three\n\n#### Four\n\n## Two again\n").kind);
+}
+
+static void test_toc_survives_headings_that_do_not_nest(void) {
+  // `md_lint` rejects these; the renderer still must not misnest.
+  Title deep_first[] = {test_title("Deep first", 2, 0),
+                        test_title("Shallow after", 1, 10)};
+  test_assert_tags_balanced(test_render_toc(deep_first, 2));
+
+  // A skipped level does not open a `<ul>` outside of any `<li>`.
+  Title skipped[] = {test_title("Two", 2, 0), test_title("Four", 4, 10)};
+  Bytes html = test_render_toc(skipped, 2);
+  test_assert_tags_balanced(html);
+  assert(!test_contains(html, "<ul>\n<ul>"));
+
+  Title down_up[] = {test_title("A", 2, 0), test_title("B", 5, 1),
+                     test_title("C", 2, 2)};
+  test_assert_tags_balanced(test_render_toc(down_up, 3));
+
+  Title ordinary[] = {test_title("A", 2, 0), test_title("B", 3, 1),
+                      test_title("C", 3, 2), test_title("D", 2, 3)};
+  html = test_render_toc(ordinary, 4);
+  test_assert_tags_balanced(html);
+  assert(test_contains(html, "<ul>"));
+}
+
+static void test_an_empty_toc_renders_nothing(void) {
+  assert(0 == test_render_toc(NULL, 0).len);
+}
+
+static void test_the_feed_updated_is_the_latest_modification(void) {
+  Article articles[] = {
+      // Published first, edited last.
+      test_article("old.html", "Old", "2024-01-01T00:00:00+00:00",
+                   "2026-06-01T00:00:00+00:00"),
+      // Published last, edited long ago.
+      test_article("new.html", "New", "2025-01-01T00:00:00+00:00",
+                   "2025-01-02T00:00:00+00:00"),
+  };
+  Bytes xml = {0};
+  assert(ErrKindNone ==
+         rss_build(articles, ARRAY_LEN(articles), test_arena, &xml).kind);
+
+  Bytes rest = xml;
+  Bytes line = {0};
+  bool found = false;
+  for (usize i = 0; i < xml.len && !found; i++) {
+    assert(bytes_next_line(&rest, &line));
+    found = bytes_starts_with(line, S("<updated>"));
+  }
+  assert(found);
+  assert(bytes_eq_cstr(line, "<updated>2026-06-01T00:00:00+00:00</updated>"));
+}
+
+static void test_a_rename_keeps_the_original_creation_date(void) {
+  const Bytes log = S("'2019-09-04T08:41:29+02:00'\n"
+                      "\n"
+                      "A\tadvent_of_code_5.md\n"
+                      "'2019-09-05T11:45:48+02:00'\n"
+                      "\n"
+                      "R100\tadvent_of_code_5.md\tadvent_of_code_2018_5.md\n");
+  GitStats stats = {0};
+  assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
+  assert(1 == stats.len);
+  assert(bytes_eq_cstr(stats.data[0].path_from_git_root,
+                       "advent_of_code_2018_5.md"));
+  assert(bytes_eq_cstr(stats.data[0].creation_date, "2019-09-04T08:41:29+02:00"));
+  assert(bytes_eq_cstr(stats.data[0].modification_date,
+                       "2019-09-05T11:45:48+02:00"));
+}
+
+static void test_add_modify_and_delete_are_tracked(void) {
+  const Bytes log = S("'2024-01-01T00:00:00+00:00'\n"
+                      "\n"
+                      "A\tkept.md\n"
+                      "A\tgone.md\n"
+                      "'2024-02-01T00:00:00+00:00'\n"
+                      "\n"
+                      "M\tkept.md\n"
+                      "D\tgone.md\n");
+  GitStats stats = {0};
+  assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
+  assert(1 == stats.len);
+  assert(bytes_eq_cstr(stats.data[0].path_from_git_root, "kept.md"));
+  assert(bytes_eq_cstr(stats.data[0].creation_date, "2024-01-01T00:00:00+00:00"));
+  assert(bytes_eq_cstr(stats.data[0].modification_date,
+                       "2024-02-01T00:00:00+00:00"));
+}
+
+static void test_git_stats_are_sorted_by_path(void) {
+  const Bytes log = S("'2024-01-01T00:00:00+00:00'\n"
+                      "\n"
+                      "A\tc.md\n"
+                      "A\ta.md\n"
+                      "A\tb.md\n");
+  GitStats stats = {0};
+  assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
+  assert(3 == stats.len);
+  assert(bytes_eq_cstr(stats.data[0].path_from_git_root, "a.md"));
+  assert(bytes_eq_cstr(stats.data[1].path_from_git_root, "b.md"));
+  assert(bytes_eq_cstr(stats.data[2].path_from_git_root, "c.md"));
+}
+
+static void test_a_heading_with_inline_markup_renders(void) {
+  assert(test_contains(test_render_md_ok("# Using `foo` here\n"),
+                       "<code>foo</code>"));
+}
+
+static void test_footnotes_keep_their_labels_and_source_order(void) {
+  // Not renumbered, and the definitions stay in source order.
+  const Bytes html = test_render_md_ok("x[^b] y[^a]\n\n[^a]: A\n[^b]: B\n");
+  assert(test_contains(
+      html, "<a href=\"#fn-b\" id=\"fnref-b\" data-footnote-ref>b</a>"));
+  assert(test_contains(
+      html, "<a href=\"#fn-a\" id=\"fnref-a\" data-footnote-ref>a</a>"));
+  const Find a = bytes_find(html, S("<li id=\"fn-a\">"),
+                            FindOptionsIndexAtNeedleStart);
+  const Find b = bytes_find(html, S("<li id=\"fn-b\">"),
+                            FindOptionsIndexAtNeedleStart);
+  assert(a.found && b.found);
+  assert(a.idx < b.idx);
+}
+
+static void test_unsupported_nodes_are_reported_not_panicked_on(void) {
+  // A hard line break.
+  Bytes html = {0};
+  assert(ErrKindNone != test_render_md("one  \ntwo\n", &html).kind);
+
+  // A link reference definition is resolved into plain links.
+  assert(bytes_eq_cstr(test_render_md_ok("[ref]: /blog/somewhere\n"), ""));
+  assert(bytes_eq_cstr(
+      test_render_md_ok("[x][ref]\n\n[ref]: /blog/somewhere\n"),
+      "<p><a href=\"/blog/somewhere\">x</a></p>\n"));
+}
+
+static void test_the_metadata_delimiter_is_a_line_of_its_own(void) {
+  Bytes body = {0};
+  assert(md_strip_metadata(S("Title: A\nTags: b\n---\n\nBody\n"), &body));
+  assert(bytes_eq_cstr(body, "\nBody\n"));
+
+  // A `---` in the title is not it.
+  assert(md_strip_metadata(S("Title: A --- B\nTags: c\n---\n\nBody\n"), &body));
+  assert(bytes_eq_cstr(body, "\nBody\n"));
+
+  // No delimiter is reported, not guessed at.
+  assert(!md_strip_metadata(S("Title: A\nTags: b\n\nBody\n"), &body));
+}
+
+static void test_metadata_is_parsed_and_trimmed(void) {
+  Metadata m = {0};
+  assert(ErrKindNone ==
+         md_parse_metadata(S("Title:  A title \r\nTags: Go,C ,  Rust \n"),
+                           test_arena, &m)
+             .kind);
+  assert(bytes_eq_cstr(m.title, "A title"));
+  // Only `, ` separates, and each tag is trimmed.
+  assert(2 == m.tags_len);
+  assert(bytes_eq_cstr(m.tags[0], "Go,C"));
+  assert(bytes_eq_cstr(m.tags[1], "Rust"));
+
+  assert(ErrKindNone !=
+         md_parse_metadata(S("Titl: A\nTags: b\n"), test_arena, &m).kind);
+  assert(ErrKindNone != md_parse_metadata(S("Title: A\n"), test_arena, &m).kind);
+}
+
+static void test_image_url_and_alt_are_escaped(void) {
+  const Bytes html =
+      test_render_md_ok("![a \"quoted\" alt](/img/a&b.png)\n");
+  assert(test_contains(html, "alt=\"a &quot;quoted&quot; alt\""));
+  assert(test_contains(html, "src=\"/img/a&amp;b.png\""));
+}
+
+static void test_tag_names_are_escaped(void) {
+  Article article = test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
+                                 "2024-01-01T00:00:00+00:00");
+  Bytes tags[] = {S("C & C++")};
+  article.tags = tags;
+  article.tags_len = 1;
+
+  Bytes html = {0};
+  assert(ErrKindNone == tags_page_build(&article, 1, S("<header>"),
+                                        S("<footer>"), test_arena, &html)
+                            .kind);
+  assert(test_contains(html, "C &amp; C++"));
+  assert(!test_contains(html, ">C & C++<"));
+}
+
+static void test_tags_differing_only_in_case_are_rejected(void) {
+  Article articles[] = {
+      test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
+                   "2024-01-01T00:00:00+00:00"),
+      test_article("b.html", "B", "2024-01-02T00:00:00+00:00",
+                   "2024-01-02T00:00:00+00:00"),
+  };
+  Bytes lower[] = {S("rust")};
+  Bytes upper[] = {S("Rust")};
+  articles[0].tags = lower;
+  articles[0].tags_len = 1;
+  articles[1].tags = upper;
+  articles[1].tags_len = 1;
+
+  Bytes html = {0};
+  assert(ErrKindNone != tags_page_build(articles, 2, S("<header>"),
+                                        S("<footer>"), test_arena, &html)
+                            .kind);
+}
+
+static void test_tags_page_groups_and_orders(void) {
+  Article articles[] = {
+      test_article("b.html", "B", "2024-01-02T00:00:00+00:00",
+                   "2024-01-02T00:00:00+00:00"),
+      test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
+                   "2024-01-01T00:00:00+00:00"),
+  };
+  Bytes tags_b[] = {S("Zig"), S("C")};
+  Bytes tags_a[] = {S("C")};
+  articles[0].tags = tags_b;
+  articles[0].tags_len = 2;
+  articles[1].tags = tags_a;
+  articles[1].tags_len = 1;
+
+  Bytes html = {0};
+  assert(ErrKindNone == tags_page_build(articles, 2, S("<header>"),
+                                        S("<footer>"), test_arena, &html)
+                            .kind);
+  // Tags in order, articles oldest first.
+  const Find c = bytes_find(html, S("<li id=\"c\"><span class=\"tag\">C</span>: 2"),
+                            FindOptionsIndexAtNeedleStart);
+  const Find zig = bytes_find(html, S("<li id=\"zig\">"),
+                              FindOptionsIndexAtNeedleStart);
+  const Find a = bytes_find(html, S("a.html"), FindOptionsIndexAtNeedleStart);
+  const Find b = bytes_find(html, S("b.html"), FindOptionsIndexAtNeedleStart);
+  assert(c.found && zig.found && a.found && b.found);
+  assert(c.idx < a.idx && a.idx < b.idx && b.idx < zig.idx);
+}
+
+static void test_the_spelling_lint_matches_whole_words(void) {
+  assert(ErrKindNone != test_lint_md("It uses dtrace here.").kind);
+  assert(ErrKindNone != test_lint_md("A 100KB file.").kind);
+  assert(ErrKindNone != test_lint_md("Only 4 kb left.").kind);
+  // Punctuation and digits bound a word like whitespace does.
+  assert(ErrKindNone != test_lint_md("A dtrace-based tool.").kind);
+  assert(ErrKindNone != test_lint_md("Reads at 100KB/s.").kind);
+  assert(ErrKindNone != test_lint_md("(dtrace)").kind);
+  // Not misspellings.
+  assert(ErrKindNone == test_lint_md("At the workbench.").kind);
+  assert(ErrKindNone == test_lint_md("It uses DTrace, 4 kB and 8 KiB.").kind);
+  assert(ErrKindNone ==
+         test_lint_md("A 100 kB/s link and an 8 KiB buffer.").kind);
+}
+
+static void test_link_and_code_lint(void) {
+  assert(ErrKindNone == test_lint_md("[x](https://example.com)").kind);
+  assert(ErrKindNone == test_lint_md("[x](/blog/a.html)").kind);
+  assert(ErrKindNone != test_lint_md("[x](/a.html)").kind);
+  assert(ErrKindNone != test_lint_md("[x](/blog/a.md)").kind);
+  assert(ErrKindNone != test_lint_md("[x](/blog/gaultier.github.io)").kind);
+
+  assert(ErrKindNone == test_lint_md("```c\nint x;\n```\n").kind);
+  assert(ErrKindNone != test_lint_md("```\nint x;\n```\n").kind);
+  assert(ErrKindNone != test_lint_md("```cobol\nx\n```\n").kind);
+}
+
+static void test_code_block_renders_lines(void) {
+  const Bytes html = test_render_md_ok("```c\na < b\r\n\nc\n\n```\n");
+  assert(test_contains(html, "<span>C</span>"));
+  assert(test_contains(html, "<code class=\"language-c\">"));
+  // One span per line, the `\r` dropped, and the last blank line too.
+  assert(test_contains(html, "<span class=\"code-hl\">a &lt; b</span>\n"
+                             "<span class=\"line-number\"></span><span "
+                             "class=\"code-hl\"></span>\n"
+                             "<span class=\"line-number\"></span><span "
+                             "class=\"code-hl\">c</span>\n</code></pre>\n"));
+}
+
+static void test_anchors_are_deduplicated_on_the_slug(void) {
+  MdDoc doc = {0};
+  assert(ErrKindNone ==
+         md_parse(S("# Foo!\n\n# Foo?\n\n# Foo!\n"), test_scratch, &doc).kind);
+  Titles titles = titles_make(test_scratch);
+  assert(ErrKindNone == md_collect_titles(doc.root, &titles, test_scratch, 0).kind);
+
+  assert(3 == titles.len);
+  assert(bytes_eq_cstr(titles.data[0].slug, "foo"));
+  assert(bytes_eq_cstr(titles.data[1].slug, "foo-1"));
+  assert(bytes_eq_cstr(titles.data[2].slug, "foo-2"));
+  md_close(&doc);
+}
+
+static void test_malformed_git_log_is_an_error_not_a_panic(void) {
+  GitStats stats = {0};
+  // No empty line after the date.
+  assert(ErrKindNone !=
+         git_parse_log(S("'2024-01-01T00:00:00+00:00'\nA\ta.md\n"), test_arena,
+                       &stats)
+             .kind);
+  // A modification to a path never added.
+  assert(ErrKindNone !=
+         git_parse_log(S("'2024-01-01T00:00:00+00:00'\n\nM\tghost.md\n"),
+                       test_arena, &stats)
+             .kind);
+  // An unknown action.
+  assert(ErrKindNone !=
+         git_parse_log(S("'2024-01-01T00:00:00+00:00'\n\nZ\ta.md\n"),
+                       test_arena, &stats)
+             .kind);
+  // An empty log is fine.
+  assert(ErrKindNone == git_parse_log((Bytes){0}, test_arena, &stats).kind);
+  assert(0 == stats.len);
+}
+
+static void test_ignored_markdown_files_match_on_the_file_name(void) {
+  assert(is_ignored_markdown_file(S("README.md")));
+  assert(is_ignored_markdown_file(S("./todo.md")));
+  assert(is_ignored_markdown_file(S("posts/index.md")));
+
+  assert(!is_ignored_markdown_file(S("an_article.md")));
+  assert(!is_ignored_markdown_file(S("readme.md")));
+}
+
+static void test_crash_modified_before_created(void) {
+  const GitStat gs = {
+      .creation_date = S("2026-01-01T00:00:00+00:00"),
+      .modification_date = S("2024-01-01T00:00:00+00:00"),
+      .path_from_git_root = S("a.md"),
+  };
+  git_stat_assert_invariants(&gs);
+}
+
+static void test_an_article_modified_before_it_was_created_is_rejected(void) {
+  test_expect_crash(test_crash_modified_before_created);
+}
+
+static void test_crash_page_not_named_after_its_markdown(void) {
+  Article a = test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
+                           "2024-01-01T00:00:00+00:00");
+  a.html_path = S("other.html");
+  article_assert_invariants(&a);
+}
+
+static void test_a_page_not_named_after_its_markdown_is_rejected(void) {
+  test_expect_crash(test_crash_page_not_named_after_its_markdown);
+}
+
+static void test_render_article_end_to_end(void) {
+  // A whole article from a file, as the program renders it.
+  char dir[] = "/tmp/blog_test_XXXXXX";
+  assert(mkdtemp(dir));
+  char path[256] = {0};
+  assert(snprintf(path, sizeof(path), "%s/a.md", dir) > 0);
+  const Bytes md = S("Title: Hello `world`\nTags: C, Go\n---\n\n"
+                     "## First\n\nSome *text*[^1].\n\n### Sub\n\n"
+                     "| a | b |\n|---|---|\n| 1 | 2 |\n\n"
+                     "[^1]: A note.\n");
+  Platform *const platform = env_platform_make();
+  assert(ErrKindNone ==
+         platform_write_file_sync(platform, bytes_from_cstr(path), md).kind);
+
+  Ctx ctx = {.platform = platform,
+             .arena = test_arena,
+             .scratch = test_scratch,
+             .html_header = S("<header>"),
+             .html_footer = S("<footer>")};
+  const GitStat gs = {.creation_date = S("2024-01-01T00:00:00+00:00"),
+                      .modification_date = S("2024-02-01T00:00:00+00:00"),
+                      .path_from_git_root = bytes_from_cstr(path)};
+  Article a = {0};
+  assert(ErrKindNone == md_render_article(&ctx, gs, &a).kind);
+  assert(unlink(path) == 0);
+  assert(rmdir(dir) == 0);
+
+  assert(bytes_eq_cstr(a.text_title, "Hello world"));
+  assert(bytes_eq_cstr(a.html_title, "Hello <code>world</code>"));
+  assert(2 == a.tags_len);
+  const Bytes html = a.html_output;
+  assert(bytes_starts_with(html, S(AUTOGENERATED_COMMENT)));
+  assert(bytes_ends_with(html, S("</p>\n<footer>")));
+  assert(test_contains(html, "<title>Hello world</title>\n<header>\n<div "));
+  assert(test_contains(html, "Published on 2024-01-01. Last modified on "
+                             "2024-02-01."));
+  assert(test_contains(html, "<a href=\"/blog/articles-by-tag.html#go\" "
+                             "class=\"tag\">Go</a> </div>"));
+  assert(test_contains(html, "<details class=\"toc\">"));
+  assert(test_contains(html, "<h2 id=\"first\">"));
+  assert(test_contains(html, "<h3 id=\"sub\">"));
+  assert(test_contains(html, "<th>a</th>"));
+  assert(test_contains(html, "<td>2</td>"));
+  assert(test_contains(html, "<li id=\"fn-1\">"));
+}
+
+static void test_render_article_errors(void) {
+  // A broken article is an error, not a crash.
+  char dir[] = "/tmp/blog_test_XXXXXX";
+  assert(mkdtemp(dir));
+  char path[256] = {0};
+  assert(snprintf(path, sizeof(path), "%s/a.md", dir) > 0);
+  Platform *const platform = env_platform_make();
+  Ctx ctx = {.platform = platform,
+             .arena = test_arena,
+             .scratch = test_scratch,
+             .html_header = S("<header>"),
+             .html_footer = S("<footer>")};
+  const GitStat gs = {.creation_date = S("2024-01-01T00:00:00+00:00"),
+                      .modification_date = S("2024-02-01T00:00:00+00:00"),
+                      .path_from_git_root = bytes_from_cstr(path)};
+
+  const Bytes cases[] = {
+      S("Title: A\nTags: b\n\nno delimiter\n"),
+      S("Title: A\nTags: b\n---\n# Top level\n"),
+      S("Title: A\nTags: b\n---\ninvalid \xff utf8\n"),
+      S("No title\n"),
+  };
+  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
+    assert(ErrKindNone ==
+           platform_write_file_sync(platform, bytes_from_cstr(path), cases[i])
+               .kind);
+    Article a = {0};
+    assert(ErrKindNone != md_render_article(&ctx, gs, &a).kind);
+  }
+  assert(unlink(path) == 0);
+
+  // Missing file.
+  Article a = {0};
+  assert(ErrKindNone != md_render_article(&ctx, gs, &a).kind);
+  assert(rmdir(dir) == 0);
+}
+
+static void test(const char *filter, Arena *arena, Arena *scratch) {
+  assert(arena);
+  assert(scratch);
+
+  const struct {
+    const char *name;
+    void (*fn)(void);
+  } tests[] = {
+      {"sha1", test_sha1},
+      {"uuid_v5", test_uuid_v5},
+      {"utf8_is_valid", test_utf8_is_valid},
+      {"next_line", test_next_line},
+      {"trim_ascii_whitespace", test_trim_ascii_whitespace},
+      {"md_arena_realloc", test_md_arena_realloc},
+      {"html_slug", test_html_slug},
+      {"feed_titles_are_plain_text_escaped_once",
+       test_feed_titles_are_plain_text_escaped_once},
+      {"toc_escapes_heading_text", test_toc_escapes_heading_text},
+      {"the_document_title_is_escaped_plain_text",
+       test_the_document_title_is_escaped_plain_text},
+      {"strikethrough_survives_flattening_to_text",
+       test_strikethrough_survives_flattening_to_text},
+      {"find_any_byte_finds_the_first_needle",
+       test_find_any_byte_finds_the_first_needle},
+      {"sanitizing_escapes_exactly_the_html_specials",
+       test_sanitizing_escapes_exactly_the_html_specials},
+      {"spelling_lint_matches_whole_words_only",
+       test_spelling_lint_matches_whole_words_only},
+      {"task_list_markers_are_dropped", test_task_list_markers_are_dropped},
+      {"a_footnote_reference_gets_the_id_of_its_definition",
+       test_a_footnote_reference_gets_the_id_of_its_definition},
+      {"heading_lint_rejects_a_top_level_heading",
+       test_heading_lint_rejects_a_top_level_heading},
+      {"heading_lint_requires_headings_to_nest_one_level_at_a_time",
+       test_heading_lint_requires_headings_to_nest_one_level_at_a_time},
+      {"toc_survives_headings_that_do_not_nest",
+       test_toc_survives_headings_that_do_not_nest},
+      {"an_empty_toc_renders_nothing", test_an_empty_toc_renders_nothing},
+      {"the_feed_updated_is_the_latest_modification",
+       test_the_feed_updated_is_the_latest_modification},
+      {"a_rename_keeps_the_original_creation_date",
+       test_a_rename_keeps_the_original_creation_date},
+      {"add_modify_and_delete_are_tracked",
+       test_add_modify_and_delete_are_tracked},
+      {"git_stats_are_sorted_by_path", test_git_stats_are_sorted_by_path},
+      {"a_heading_with_inline_markup_renders",
+       test_a_heading_with_inline_markup_renders},
+      {"footnotes_keep_their_labels_and_source_order",
+       test_footnotes_keep_their_labels_and_source_order},
+      {"unsupported_nodes_are_reported_not_panicked_on",
+       test_unsupported_nodes_are_reported_not_panicked_on},
+      {"the_metadata_delimiter_is_a_line_of_its_own",
+       test_the_metadata_delimiter_is_a_line_of_its_own},
+      {"metadata_is_parsed_and_trimmed", test_metadata_is_parsed_and_trimmed},
+      {"image_url_and_alt_are_escaped", test_image_url_and_alt_are_escaped},
+      {"tag_names_are_escaped", test_tag_names_are_escaped},
+      {"tags_differing_only_in_case_are_rejected",
+       test_tags_differing_only_in_case_are_rejected},
+      {"tags_page_groups_and_orders", test_tags_page_groups_and_orders},
+      {"the_spelling_lint_matches_whole_words",
+       test_the_spelling_lint_matches_whole_words},
+      {"link_and_code_lint", test_link_and_code_lint},
+      {"code_block_renders_lines", test_code_block_renders_lines},
+      {"anchors_are_deduplicated_on_the_slug",
+       test_anchors_are_deduplicated_on_the_slug},
+      {"malformed_git_log_is_an_error_not_a_panic",
+       test_malformed_git_log_is_an_error_not_a_panic},
+      {"ignored_markdown_files_match_on_the_file_name",
+       test_ignored_markdown_files_match_on_the_file_name},
+      {"an_article_modified_before_it_was_created_is_rejected",
+       test_an_article_modified_before_it_was_created_is_rejected},
+      {"a_page_not_named_after_its_markdown_is_rejected",
+       test_a_page_not_named_after_its_markdown_is_rejected},
+      {"render_article_end_to_end", test_render_article_end_to_end},
+      {"render_article_errors", test_render_article_errors},
+  };
+
+  // Failures are what many tests are after.
+  errors_quiet = true;
+  test_arena = arena;
+  test_scratch = scratch;
+  // Test output is not mixed with the program's.
+  const i32 saved_stdout = dup(STDOUT_FILENO);
+  assert(saved_stdout >= 0);
+
+  usize ran = 0;
+  for (usize i = 0; i < ARRAY_LEN(tests); i++) {
+    if (filter && !strstr(tests[i].name, filter)) {
+      continue;
+    }
+    fprintf(stderr, "test %s ... ", tests[i].name);
+    fflush(stderr);
+
+    const Arena arena_saved = *arena;
+    const Arena scratch_saved = *scratch;
+    // The progress lines of `md_render_article` go nowhere.
+    fflush(stdout);
+    assert(NULL != freopen("/dev/null", "w", stdout));
+    tests[i].fn();
+    fflush(stdout);
+    assert(dup2(saved_stdout, STDOUT_FILENO) >= 0);
+    assert(NULL == md_arena);
+    *arena = arena_saved;
+    *scratch = scratch_saved;
+
+    fprintf(stderr, "ok\n");
+    ran += 1;
+  }
+  (void)close(saved_stdout);
+
+  fprintf(stderr, "%zu tests passed\n", ran);
+  assert(ran > 0 || filter);
+}
+
+#endif
