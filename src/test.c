@@ -555,7 +555,8 @@ static void test_add_modify_and_delete_are_tracked(void) {
                        "2024-02-01T00:00:00+00:00"));
 }
 
-static bool test_git_stats_eq(GitStats a, GitStats b) {
+__attribute__((warn_unused_result)) static bool test_git_stats_eq(GitStats a,
+                                                                  GitStats b) {
   if (a.len != b.len) {
     return false;
   }

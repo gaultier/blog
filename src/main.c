@@ -783,7 +783,8 @@ static Arena *md_arena = NULL;
 // Each allocation is prefixed by its size, for `realloc`.
 #define MD_ALLOC_HEADER 8
 
-static void *md_arena_calloc(size_t count, size_t size) {
+__attribute__((warn_unused_result)) static void *md_arena_calloc(size_t count,
+                                                                 size_t size) {
   assert(md_arena);
 
   usize total = 0;
@@ -806,7 +807,8 @@ static void *md_arena_calloc(size_t count, size_t size) {
   return p + MD_ALLOC_HEADER;
 }
 
-static void *md_arena_realloc(void *ptr, size_t new_size) {
+__attribute__((warn_unused_result)) static void *
+md_arena_realloc(void *ptr, size_t new_size) {
   assert(md_arena);
   assert(new_size > 0);
 
