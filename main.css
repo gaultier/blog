@@ -55,6 +55,7 @@ p {
 
 #banner {
   background-color: var(--color-banner-bg);
+  color: var(--color-on-banner);
   display: inline-flex;
   width: 100%;
   justify-content: space-between;
@@ -67,7 +68,7 @@ p {
   align-items: center;
   justify-content: space-between;
   background-color: var(--color-banner-bg);
-  color: var(--color-main);
+  color: var(--color-on-banner);
   padding: 0 .2rem;
 }
 
@@ -126,7 +127,7 @@ p {
 
 .search-match {
   background-color: var(--color-banner-bg);
-  color: var(--color-main);
+  color: var(--color-on-banner);
 }
 
 .articles > ul {
@@ -151,7 +152,7 @@ p {
   border-radius: 10px;
   background-color: var(--color-banner-bg);
   padding: 0.1rem 0.5rem;
-  color: var(--color-main);
+  color: var(--color-on-banner);
   text-decoration: none;
   margin: .2rem;
 }
@@ -200,8 +201,11 @@ hr {
 :root {
   color-scheme: light dark;
   /* Most colors are from gruvbox: https://github.com/morhetz/gruvbox/tree/master . */
-  --color-less-important: light-dark(#928374, #ebdbb2);
+  /* Every text color has a contrast of 4.5 at least, on the page and in code. */
+  --color-less-important: light-dark(#665c54, #ebdbb2);
   --color-banner-bg: #FB8C00;
+  /* White on orange is hard to read, in either mode. */
+  --color-on-banner: #1d2021;
   --color-main: light-dark(#1d2021, white);
   --color-main-bg: light-dark(white, #1d2021);
   --color-code-bg: light-dark(#fbf1c7, #282828);
@@ -209,7 +213,7 @@ hr {
 
   /* --color-link: light-dark(#7c6f64, #a89984);*/
   --color-link: light-dark(#076678, #fe8019);
-  --color-link-hover: #458588;
+  --color-link-hover: light-dark(#427b58, #8ec07c);
 }
 
 body {
@@ -312,8 +316,12 @@ h2, h3, h4, h5, h6 {
   margin: 3rem 2rem 1rem 0;
 }
 
-:is(h1, h2, h3, h4, h5, h6, #banner li) > a {
+:is(h1, h2, h3, h4, h5, h6) > a {
   color: var(--color-main);
+}
+
+#banner a {
+  color: inherit;
 }
 
 a {
@@ -323,7 +331,7 @@ a {
 
 a:hover {
   text-decoration: underline !important;
-  color: var(--color-link-hover) !important;
+  color: var(--color-link-hover);
 }
 
 
@@ -410,18 +418,18 @@ summary {
 /* Gray. */
 .hljs-comment,
 .hljs-quote {
-  color: light-dark(#928374, #bdae93);
+  color: light-dark(#665c54, #bdae93);
 }
 
 /* Orange. */
 .hljs-keyword,
 .hljs-selector-tag {
-  color: light-dark(#d65d0e, #fe8019);
+  color: light-dark(#af3a03, #fe8019);
 }
 
 /* Red: faded_red / bright_red */
 .hljs-deletion {
-  color: light-dark(#9d0006, #fb4934);
+  color: light-dark(#9d0006, #fe6f5e);
 }
 
 /* Green: faded_green / bright_green */
@@ -440,7 +448,7 @@ summary {
 .hljs-title,
 .hljs-section,
 .hljs-title.class_ {
-  color: light-dark(#b57614, #fabd2f);
+  color: light-dark(#8a5a0d, #fabd2f);
 }
 
 /* Blue: faded_blue / bright_blue */
@@ -455,7 +463,7 @@ summary {
 
 .hljs-punctuation,
 .hljs-operator {
-  color: light-dark(#928374, #928374);
+  color: light-dark(#665c54, #a89984);
 }
 
 /* Aqua: faded_aqua / bright_aqua */
@@ -465,7 +473,7 @@ summary {
 .hljs-subst,
 .hljs-selector-id,
 .hljs-selector-class {
-  color: light-dark(#427b58, #8ec07c);
+  color: light-dark(#3c7152, #8ec07c);
 }
 
 /* Purple: faded_purple / bright_purple */
@@ -482,7 +490,7 @@ summary {
 /* Green.  */
 .hljs-addition,
 .hljs-code {
-  color: light-dark(#98971a, #98971a);
+  color: light-dark(#6b660c, #b8bb26);
 }
 
 .hljs-emphasis {
