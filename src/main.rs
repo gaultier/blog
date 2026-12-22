@@ -1537,21 +1537,34 @@ fn md_alt_text_append(image: NodeRef, out: &mut String) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn md_to_html(md_content: &str) -> anyhow::Result<Vec<u8>> {
-    let mut sb = Vec::with_capacity(md_content.len());
+// A title, rendered to HTML, and to plain text for the places where markup is
+// not allowed: `<title>`, or an Atom feed entry title.
+struct MdTitle {
+    html: String,
+    text: String,
+}
+
+// Parse a title once, for both renders.
+fn md_title_render(md_content: &str) -> anyhow::Result<MdTitle> {
+    let mut html = Vec::with_capacity(md_content.len());
+    let mut text = String::with_capacity(md_content.len());
     md_parse(md_content, |root| {
         let mut footnote_defs = Vec::new();
-
         match root.only_paragraph() {
-            Some(p) => md_html_render(&mut sb, &mut footnote_defs, p, true, &[]),
-            None => md_html_render(&mut sb, &mut footnote_defs, root, false, &[]),
+            Some(p) => md_html_render(&mut html, &mut footnote_defs, p, true, &[])?,
+            None => md_html_render(&mut html, &mut footnote_defs, root, false, &[])?,
         }
+        md_text_append(root, &mut text)
     })?;
 
-    // Every caller turns this back into a `String`.
-    assert!(std::str::from_utf8(&sb).is_ok());
+    // Markup is dropped, never expanded: every byte of the text comes from a
+    // byte of the source, except that a NUL byte becomes the 3 bytes of U+FFFD.
+    assert!(text.len() <= md_content.len() || md_content.contains('\0'));
 
-    Ok(sb)
+    Ok(MdTitle {
+        html: String::from_utf8(html).context("invalid utf8 in title html")?,
+        text,
+    })
 }
 
 // Flatten `root` and what it holds to plain text.
@@ -1575,19 +1588,6 @@ fn md_text_append(root: NodeRef, out: &mut String) -> anyhow::Result<()> {
     // one wrote.
     assert!(out.len() >= len_before);
     Ok(())
-}
-
-// Render markdown to plain text, for the places where markup is not allowed:
-// `<title>`, or an Atom feed entry title.
-fn md_to_text(md_content: &str) -> anyhow::Result<String> {
-    let mut res = String::with_capacity(md_content.len());
-    md_parse(md_content, |root| md_text_append(root, &mut res))?;
-
-    // Markup is dropped, never expanded: every byte of the output comes from a
-    // byte of the source, except that a NUL byte becomes the 3 bytes of U+FFFD.
-    assert!(res.len() <= md_content.len() || md_content.contains('\0'));
-
-    Ok(res)
 }
 
 fn md_html_append(md_content: &str, html_content: &mut Vec<u8>) -> anyhow::Result<()> {
@@ -2069,13 +2069,11 @@ fn md_render_article(
     // The title is parsed, and done with, before the body is: only one
     // document can be alive at a time.
     let mut sb: Vec<u8> = Vec::with_capacity(md_content_bytes_len * 8);
-    let html_root_title = String::from_utf8(md_to_html(md_root_title)?).with_context(|| {
-        format!(
-            "failed to validate utf8 for root title: path={}",
-            &git_stat.path_from_git_root
-        )
-    })?;
-    let text_root_title = md_to_text(md_root_title)?;
+    let MdTitle {
+        html: html_root_title,
+        text: text_root_title,
+    } = md_title_render(md_root_title)
+        .with_context(|| format!("root title: path={}", &git_stat.path_from_git_root))?;
 
     writeln!(
         sb,
@@ -3234,8 +3232,8 @@ mod tests {
                 modification_date: modified.to_owned(),
                 path_from_git_root: html_path.replace(".html", ".md"),
             },
-            html_title: String::from_utf8(md_to_html(title_md).unwrap()).unwrap(),
-            text_title: md_to_text(title_md).unwrap(),
+            html_title: md_title_render(title_md).unwrap().html,
+            text_title: md_title_render(title_md).unwrap().text,
             html_path: PathBuf::from(html_path),
             tags: Vec::new(),
             html_output: Vec::new(),
@@ -3443,8 +3441,9 @@ mod tests {
     #[test]
     fn the_document_title_is_escaped_plain_text() {
         // Exactly what `md_render_article` writes into `<head><title>`.
-        let title_of =
-            |md: &str| text_sanitize_for_html(&md_to_text(md).unwrap(), false).into_owned();
+        let title_of = |md: &str| {
+            text_sanitize_for_html(&md_title_render(md).unwrap().text, false).into_owned()
+        };
 
         // Markdown syntax does not belong in a browser tab.
         assert_eq!(
@@ -3460,7 +3459,9 @@ mod tests {
         // Dropping the tildes leaves a title that reads as nonsense.
         assert_eq!(
             "Making my blog ~11~ 33 times faster",
-            md_to_text("Making my blog ~11~ 33 times faster").unwrap()
+            md_title_render("Making my blog ~11~ 33 times faster")
+                .unwrap()
+                .text
         );
     }
 
