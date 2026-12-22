@@ -17,11 +17,12 @@ __attribute__((warn_unused_result)) static bool test_contains(Bytes haystack,
       .found;
 }
 
-// `md_html_append` into a fresh buffer.
+// `md_body_append` into a fresh buffer, as for `index.md`.
 __attribute__((warn_unused_result)) static Error test_render_md(const char *md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
-  const Error err = md_html_append(bytes_from_cstr(md), &sb, test_scratch);
+  const Error err = md_body_append(bytes_from_cstr(md), S("test.md"), false,
+                                   &sb, test_scratch);
   *dst = sb_bytes(&sb);
   return err;
 }

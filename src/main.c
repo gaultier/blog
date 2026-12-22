@@ -2084,10 +2084,13 @@ static void md_render_toc(Sb *sb, const Titles *titles) {
   assert(sb->len > len_before);
 }
 
-// Append the rendered `md` to `sb`, headings anchored and footnotes at the end.
+// Append the rendered body `md` to `sb`: headings anchored, footnotes at the
+// end. An article is linted first and opens with its table of contents.
 __attribute__((warn_unused_result)) static Error
-md_html_append(Bytes md, Sb *sb, Arena *scratch) {
+md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch) {
+  assert(bytes_ends_with(md_path, S(".md")));
   assert(sb);
+  assert(scratch);
   const usize len_before = sb->len;
 
   MdDoc doc = {0};
@@ -2097,8 +2100,11 @@ md_html_append(Bytes md, Sb *sb, Arena *scratch) {
   }
 
   Titles titles = titles_make(scratch);
-  err = md_scan(doc.root, S("index.md"), false, &titles, scratch);
+  err = md_scan(doc.root, md_path, article, &titles, scratch);
   if (ErrKindNone == err.kind) {
+    if (article) {
+      md_render_toc(sb, &titles);
+    }
     FootnoteDefs defs = footnote_defs_make(scratch);
     MdRender r = {.sb = sb,
                   .footnote_defs = &defs,
@@ -2614,26 +2620,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   const Bytes text_title = title.text;
 
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
-  MdDoc doc = {0};
-  err = md_parse(body, ctx->scratch, &doc);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-  Titles titles = titles_make(ctx->scratch);
-  err = md_scan(doc.root, path, true, &titles, ctx->scratch);
-  if (ErrKindNone == err.kind) {
-    md_render_toc(&sb, &titles);
-    FootnoteDefs defs = footnote_defs_make(ctx->scratch);
-    MdRender r = {.sb = &sb,
-                  .footnote_defs = &defs,
-                  .titles = &titles,
-                  .scratch = ctx->scratch};
-    err = md_html_render(&r, doc.root, false);
-    if (ErrKindNone == err.kind) {
-      err = md_render_footnote_definitions(&sb, &defs, ctx->scratch);
-    }
-  }
-  md_close(&doc);
+  err = md_body_append(body, path, true, &sb, ctx->scratch);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
   }
@@ -3040,7 +3027,7 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   if (!utf8_is_valid(index_md)) {
     return blog_error("failed to read index.md: invalid utf8");
   }
-  err = md_html_append(index_md, &sb, ctx->scratch);
+  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch);
   if (ErrKindNone != err.kind) {
     return err;
   }
