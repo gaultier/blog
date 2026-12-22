@@ -53,6 +53,8 @@ static const char *const INCORRECT_SPELLINGS[] = {
 #define MD_DEPTH_MAX 256
 #define MD_TITLES_MAX 1024
 #define MD_FOOTNOTES_MAX 1024
+// Never reached: the scratch arena cannot hold that many nodes.
+#define MD_CHILDREN_MAX (1u << 24)
 // Bounds on the inputs.
 #define GIT_OUTPUT_MAX (256 * MiB)
 #define ARTICLES_MAX 4096
@@ -89,6 +91,9 @@ static Error blog_error(const char *fmt, ...) {
 __attribute__((warn_unused_result)) static u64 now_ns(void) {
   struct timespec ts = {0};
   assert(0 == clock_gettime(CLOCK_MONOTONIC, &ts));
+  assert(ts.tv_sec >= 0);
+  assert(ts.tv_nsec >= 0);
+  assert(ts.tv_nsec < 1000 * 1000 * 1000);
   return (u64)ts.tv_sec * Second + (u64)ts.tv_nsec;
 }
 
@@ -145,8 +150,12 @@ static void sb_append_html_escaped(Sb *sb, Bytes s, bool escape_single_quote) {
 
 __attribute__((warn_unused_result)) static Bytes
 html_escape(Bytes s, bool escape_single_quote, Arena *arena) {
+  assert(arena);
+
   Sb sb = sb_make(arena, s.len + s.len / 8 + 1);
   sb_append_html_escaped(&sb, s, escape_single_quote);
+
+  assert(sb.len >= s.len);
   return sb_bytes(&sb);
 }
 
@@ -158,19 +167,27 @@ __attribute__((warn_unused_result)) static Bytes html_slug(Bytes s,
 
   // `sharp` is the longest replacement, plus one so that the size is not 0.
   Sb sb = sb_make(arena, s.len * 5 + 1);
+  Bytes rest = s;
+  Utf8Char c = {0};
+  // Each turn takes one character.
   for (usize i = 0; i < s.len; i++) {
-    const u8 c = s.data[i];
-    if ('+' == c) {
+    if (!utf8_next(&rest, &c)) {
+      break;
+    }
+    if ('+' == c.codepoint) {
       sb_append(&sb, S("plus"));
-    } else if ('#' == c) {
+    } else if ('#' == c.codepoint) {
       sb_append(&sb, S("sharp"));
-    } else if (char_is_ascii_alphabetic(c) || char_is_digit_ascii(c)) {
-      sb_append_byte(&sb, char_ascii_to_lower(c));
+    } else if (c.codepoint < 0x80 &&
+               (char_is_ascii_alphabetic((u8)c.codepoint) ||
+                char_is_digit_ascii((u8)c.codepoint))) {
+      sb_append_byte(&sb, char_ascii_to_lower((u8)c.codepoint));
     } else if (0 == sb.len || '-' != sb.data[sb.len - 1]) {
-      // A multi-byte character is one `-` either way, since they collapse.
+      // Any other character, never two `-` in a row.
       sb_append_byte(&sb, '-');
     }
   }
+  assert(0 == rest.len);
 
   Bytes res = sb_bytes(&sb);
   if (res.len > 0 && '-' == res.data[0]) {
@@ -185,27 +202,8 @@ __attribute__((warn_unused_result)) static Bytes html_slug(Bytes s,
   assert(0 == res.len || '-' != res.data[res.len - 1]);
   assert(!bytes_find(res, S("--"), FindOptionsIndexAtNeedleStart).found);
   for (usize i = 0; i < res.len; i++) {
-    const u8 c = res.data[i];
-    assert(('a' <= c && c <= 'z') || char_is_digit_ascii(c) || '-' == c);
-  }
-  return res;
-}
-
-// Decode the UTF-8 character at `s[i]`. `s` is valid UTF-8.
-__attribute__((warn_unused_result)) static u32 utf8_decode_at(Bytes s,
-                                                              usize i) {
-  assert(i < s.len);
-
-  const u8 c = s.data[i];
-  if (c < 0x80) {
-    return c;
-  }
-  usize len = c >= 0xf0 ? 4 : c >= 0xe0 ? 3 : 2;
-  assert(i + len <= s.len);
-  u32 res = c & (0xff >> (len + 1));
-  for (usize j = 1; j < len; j++) {
-    assert(0x80 == (s.data[i + j] & 0xc0));
-    res = (res << 6) | (s.data[i + j] & 0x3f);
+    const u8 b = res.data[i];
+    assert(('a' <= b && b <= 'z') || char_is_digit_ascii(b) || '-' == b);
   }
   return res;
 }
@@ -215,6 +213,8 @@ __attribute__((warn_unused_result)) static u32 utf8_decode_at(Bytes s,
 // emoji are not.
 __attribute__((warn_unused_result)) static bool
 codepoint_is_alphabetic(u32 cp) {
+  assert(cp <= UNICODE_MAX);
+
   if (cp < 0x80) {
     return char_is_ascii_alphabetic((u8)cp);
   }
@@ -266,25 +266,11 @@ codepoint_is_alphabetic(u32 cp) {
   return cp >= 0x10000;
 }
 
-// The character before `s[end]`, decoded. `end` is on a character boundary.
-__attribute__((warn_unused_result)) static u32 utf8_decode_before(Bytes s,
-                                                                  usize end) {
-  assert(end > 0);
-  assert(end <= s.len);
-
-  usize start = end - 1;
-  for (usize i = 0; i < 3 && start > 0; i++) {
-    if (0x80 != (s.data[start] & 0xc0)) {
-      break;
-    }
-    start -= 1;
-  }
-  return utf8_decode_at(s, start);
-}
-
 // The first incorrectly spelled word in `text`, or nothing. A word is a run of
 // letters: `workbench` never matches `kb`, but the `KB` of `100KB` does.
 __attribute__((warn_unused_result)) static Bytes md_lint_spelling(Bytes text) {
+  assert(text.data || 0 == text.len);
+
   // Every incorrect spelling is ASCII and starts with one of these.
   static const u8 starts[] = {'d', 'D', 'k', 'K'};
 
@@ -312,30 +298,41 @@ __attribute__((warn_unused_result)) static Bytes md_lint_spelling(Bytes text) {
       if (!bytes_eq_cstr(word, INCORRECT_SPELLINGS[i])) {
         continue;
       }
+      // Malformed input decodes to U+FFFD, which is not a letter.
       const bool letter_before =
-          start > 0 && codepoint_is_alphabetic(utf8_decode_before(text, start));
+          start > 0 &&
+          codepoint_is_alphabetic(
+              utf8_decode_last(bytes_subslice(text, 0, start)).codepoint);
       const bool letter_after =
-          end < text.len && codepoint_is_alphabetic(utf8_decode_at(text, end));
+          end < text.len &&
+          codepoint_is_alphabetic(
+              utf8_decode(bytes_subslice(text, end, text.len)).codepoint);
       if (!letter_before && !letter_after) {
+        // A run of ASCII letters inside `text`.
+        assert(word.data >= text.data);
+        assert(word.data + word.len <= text.data + text.len);
+        assert(word.len > 0);
         return word;
       }
     }
   }
+  assert(pos <= text.len);
   return (Bytes){0};
 }
 
 __attribute__((warn_unused_result)) static bool lang_is_known(Bytes lang) {
+  bool res = false;
   for (usize i = 0; i < ARRAY_LEN(STANDARD_LANGS); i++) {
-    if (bytes_eq_cstr(lang, STANDARD_LANGS[i])) {
-      return true;
-    }
+    res = res || bytes_eq_cstr(lang, STANDARD_LANGS[i]);
   }
   for (usize i = 0; i < ARRAY_LEN(CUSTOM_LANGS); i++) {
-    if (bytes_eq_cstr(lang, CUSTOM_LANGS[i])) {
-      return true;
-    }
+    res = res || bytes_eq_cstr(lang, CUSTOM_LANGS[i]);
   }
-  return false;
+
+  // Every known language is a non-empty ASCII word.
+  assert(!res || lang.len > 0);
+  assert(!res || lang.data[0] < 0x80);
+  return res;
 }
 
 // ---------- Git ----------
@@ -410,15 +407,24 @@ typedef struct {
 // The slot of `path` among the live entries, or `len` if absent.
 __attribute__((warn_unused_result)) static usize
 git_stats_find(const GitStat *stats, usize len, Bytes path) {
+  assert(stats || 0 == len);
+  assert(path.len > 0);
+
+  usize res = len;
   for (usize i = 0; i < len; i++) {
     if (bytes_eq(stats[i].path_from_git_root, path)) {
-      return i;
+      res = i;
+      break;
     }
   }
-  return len;
+
+  assert(res <= len);
+  assert(res == len || bytes_eq(stats[res].path_from_git_root, path));
+  return res;
 }
 
 static void git_stats_remove(GitStat *stats, usize *len, usize idx) {
+  assert(stats);
   assert(len);
   assert(idx < *len);
   // A struct copy onto itself is a `memcpy` with overlap.
@@ -430,18 +436,28 @@ static void git_stats_remove(GitStat *stats, usize *len, usize idx) {
 
 // Insert or replace.
 static void git_stats_put(GitStat *stats, usize *len, usize cap, GitStat gs) {
+  assert(stats);
   assert(len);
+  assert(*len <= cap);
+  const usize len_before = *len;
+
   const usize idx = git_stats_find(stats, *len, gs.path_from_git_root);
   if (idx < *len) {
     stats[idx] = gs;
-    return;
+  } else {
+    assert(*len < cap);
+    stats[*len] = gs;
+    *len += 1;
   }
-  assert(*len < cap);
-  stats[*len] = gs;
-  *len += 1;
+
+  // At most one more entry, and the path is in.
+  assert(*len == len_before || *len == len_before + 1);
+  assert(git_stats_find(stats, *len, gs.path_from_git_root) < *len);
 }
 
 static void git_stats_sort_by_path(GitStat *stats, usize len) {
+  assert(stats || 0 == len);
+
   // Insertion sort: stable, and there are only a few hundred.
   for (usize i = 1; i < len; i++) {
     const GitStat x = stats[i];
@@ -455,6 +471,11 @@ static void git_stats_sort_by_path(GitStat *stats, usize len) {
     }
     stats[j] = x;
   }
+
+  for (usize i = 1; i < len; i++) {
+    assert(bytes_order(stats[i - 1].path_from_git_root,
+                       stats[i].path_from_git_root) <= 0);
+  }
 }
 
 // Split `line` on tabs, into at most 3 parts like Rust's `splitn(3, '\t')`.
@@ -465,16 +486,27 @@ git_split_tabs(Bytes line, Bytes parts[3]) {
 
   usize count = 0;
   Bytes rest = line;
-  for (; count < 2; count++) {
+  bool split_found = true;
+  for (; count < 2 && split_found; count++) {
     const Split split = bytes_split(rest, S("\t"));
     parts[count] = split.left;
-    if (!split.found) {
-      return count + 1;
-    }
+    split_found = split.found;
     rest = split.right;
   }
-  parts[2] = rest;
-  return 3;
+  if (split_found) {
+    parts[2] = rest;
+    count = 3;
+  }
+
+  // The parts and the tabs between them are the whole line.
+  assert(count >= 1);
+  assert(count <= 3);
+  usize total = count - 1;
+  for (usize i = 0; i < count; i++) {
+    total += parts[i].len;
+  }
+  assert(total == line.len);
+  return count;
 }
 
 // Sample:
@@ -637,7 +669,10 @@ git_parse_log(Bytes output, Arena *arena, GitStats *dst) {
 __attribute__((warn_unused_result)) static Error
 git_run_wait(UnixProcess *process, const char *what, Arena *arena, Bytes *dst) {
   assert(process);
+  assert(process->pid > 0);
   assert(what);
+  assert(arena);
+  assert(dst);
 
   i32 status = 0;
   const Error err =
@@ -649,16 +684,28 @@ git_run_wait(UnixProcess *process, const char *what, Arena *arena, Bytes *dst) {
   if (0 != status) {
     return blog_error("%s failed: status=%d", what, status);
   }
+
+  // Reaped.
+  assert(0 == process->pid);
+  assert(dst->len <= GIT_OUTPUT_MAX);
   return (Error){.kind = ErrKindNone};
 }
 
 __attribute__((warn_unused_result)) static Error
 git_spawn(char *const argv[], const char *what, UnixProcess *dst) {
+  assert(argv);
+  assert(argv[0]);
+  assert(what);
+  assert(dst);
+
   const Error err = unix_process_spawn(argv, dst);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to run %s: %s", what,
                       error_kind_to_cstr(err.kind));
   }
+
+  assert(dst->pid > 0);
+  assert(dst->stdout_fd >= 0);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -681,6 +728,8 @@ static char *const GIT_LS_FILES_ARGV[] = {(char *)"git", (char *)"ls-files",
 __attribute__((warn_unused_result)) static Error
 ensure_each_md_file_has_corresponding_html_file(GitStats git_stats,
                                                 Bytes ls_files) {
+  assert(git_stats.data || 0 == git_stats.len);
+
   for (usize i = 0; i < git_stats.len; i++) {
     const Bytes md_path = git_stats.data[i].path_from_git_root;
     if (is_ignored_markdown_file(md_path)) {
@@ -736,11 +785,16 @@ static void *md_arena_calloc(size_t count, size_t size) {
   memcpy(p, &data_size, sizeof(data_size));
   // The scratch arena is reused, so its memory is not zero.
   memset(p + MD_ALLOC_HEADER, 0, data_size);
+
+  // Aligned for anything the parser stores.
+  assert(0 == (usize)(p + MD_ALLOC_HEADER) % 8);
+  assert(data_size == count * size);
   return p + MD_ALLOC_HEADER;
 }
 
 static void *md_arena_realloc(void *ptr, size_t new_size) {
   assert(md_arena);
+  assert(new_size > 0);
 
   if (!ptr) {
     return md_arena_calloc(1, new_size);
@@ -762,11 +816,13 @@ static void *md_arena_realloc(void *ptr, size_t new_size) {
   if (!res) {
     return NULL;
   }
+  assert(res != ptr);
   memcpy(res, ptr, old_size);
   return res;
 }
 
 static void md_arena_free(void *ptr) {
+  assert(md_arena);
   // The whole arena goes at once.
   (void)ptr;
 }
@@ -823,6 +879,9 @@ md_parse(Bytes md, Arena *scratch, MdDoc *dst) {
   dst->root = cmark_parser_finish(parser);
   assert(dst->root);
   assert(CMARK_NODE_DOCUMENT == cmark_node_get_type(dst->root));
+  // The document is alive until `md_close`.
+  assert(md_arena == scratch);
+  assert(dst->arena == scratch);
 
   return (Error){.kind = ErrKindNone};
 }
@@ -832,9 +891,14 @@ static void md_close(MdDoc *doc) {
   assert(doc->arena);
   assert(md_arena == doc->arena);
 
+  // Only allocated from since the parse, never freed below it.
+  assert(doc->arena->start >= doc->arena_saved.start);
+  assert(doc->arena->end == doc->arena_saved.end);
+
   *doc->arena = doc->arena_saved;
   md_arena = NULL;
   *doc = (MdDoc){0};
+  assert(!md_arena);
 }
 
 typedef enum {
@@ -931,11 +995,17 @@ __attribute__((warn_unused_result)) static MdKind md_kind(cmark_node *node) {
 }
 
 __attribute__((warn_unused_result)) static i32 md_line(cmark_node *node) {
-  return cmark_node_get_start_line(node);
+  assert(node);
+  const i32 res = cmark_node_get_start_line(node);
+  assert(res >= 0);
+  return res;
 }
 
 __attribute__((warn_unused_result)) static i32 md_column(cmark_node *node) {
-  return cmark_node_get_start_column(node);
+  assert(node);
+  const i32 res = cmark_node_get_start_column(node);
+  assert(res >= 0);
+  return res;
 }
 
 // The literal of a node, borrowed from the document; empty if none.
@@ -947,25 +1017,36 @@ __attribute__((warn_unused_result)) static Bytes md_literal(cmark_node *node) {
   if (!ptr) {
     return (Bytes){0};
   }
-  return bytes_make((u8 *)ptr, len);
+  const Bytes res = bytes_make((u8 *)ptr, len);
+  // libcmark-gfm writes UTF-8 only, from validated input.
+  assert(res.len == len);
+  return res;
 }
 
 __attribute__((warn_unused_result)) static Bytes md_strip_newline(Bytes s) {
+  const usize len_before = s.len;
   if (s.len > 0 && '\n' == s.data[s.len - 1]) {
     s.len -= 1;
   }
+  assert(s.len == len_before || s.len + 1 == len_before);
   return s;
 }
 
 // The literal of a code or HTML block, without its last line ending.
 __attribute__((warn_unused_result)) static Bytes
 md_block_value(cmark_node *node) {
+  assert(node);
+  const cmark_node_type type = cmark_node_get_type(node);
+  assert(CMARK_NODE_CODE_BLOCK == type || CMARK_NODE_HTML_BLOCK == type);
   return md_strip_newline(md_literal(node));
 }
 
 // The first word of the info string of a code block, or nothing.
 __attribute__((warn_unused_result)) static Bytes
 md_code_lang(cmark_node *node) {
+  assert(node);
+  assert(CMARK_NODE_CODE_BLOCK == cmark_node_get_type(node));
+
   const char *const info = cmark_node_get_fence_info(node);
   if (!info) {
     return (Bytes){0};
@@ -984,10 +1065,20 @@ md_code_lang(cmark_node *node) {
       break;
     }
   }
-  return bytes_take(s, len);
+  const Bytes res = bytes_take(s, len);
+
+  // One word.
+  for (usize i = 0; i < res.len; i++) {
+    assert(!char_is_ascii_whitespace(res.data[i]));
+  }
+  return res;
 }
 
 __attribute__((warn_unused_result)) static Bytes md_url(cmark_node *node) {
+  assert(node);
+  assert(CMARK_NODE_LINK == cmark_node_get_type(node) ||
+         CMARK_NODE_IMAGE == cmark_node_get_type(node));
+
   const char *const url = cmark_node_get_url(node);
   return url ? bytes_from_cstr(url) : (Bytes){0};
 }
@@ -995,6 +1086,8 @@ __attribute__((warn_unused_result)) static Bytes md_url(cmark_node *node) {
 // The only child of this node, if it is a paragraph.
 __attribute__((warn_unused_result)) static cmark_node *
 md_only_paragraph(cmark_node *node) {
+  assert(node);
+
   cmark_node *const child = cmark_node_first_child(node);
   if (!child) {
     return NULL;
@@ -1005,11 +1098,17 @@ md_only_paragraph(cmark_node *node) {
   if (cmark_node_next(child)) {
     return NULL;
   }
+
+  assert(cmark_node_parent(child) == node);
+  assert(!cmark_node_previous(child));
   return child;
 }
 
 __attribute__((warn_unused_result)) static Error
 md_unsupported(cmark_node *node) {
+  assert(node);
+  assert(MdKindUnsupported == md_kind(node));
+
   const cmark_node_type type = cmark_node_get_type(node);
   return blog_error("unsupported markdown node: type=%d position=%d:%d",
                     (i32)type, md_line(node), md_column(node));
@@ -1018,16 +1117,25 @@ md_unsupported(cmark_node *node) {
 // `label` lowercased, with its whitespace collapsed to single spaces.
 __attribute__((warn_unused_result)) static Error
 md_footnote_identifier(Bytes label, Arena *arena, Bytes *dst) {
+  assert(arena);
+  assert(dst);
+
   Sb sb = sb_make(arena, label.len + 1);
   bool pending_space = false;
+  Bytes rest = label;
+  Utf8Char c = {0};
+  // Each turn takes one character.
   for (usize i = 0; i < label.len; i++) {
-    const u8 c = label.data[i];
-    if (c >= 0x80) {
+    if (!utf8_next(&rest, &c)) {
+      break;
+    }
+    if (c.codepoint >= 0x80) {
       // Lowercasing other scripts is not something this does.
       return blog_error("unsupported non-ASCII footnote label: %.*s",
                         BYTES_FMT(label));
     }
-    if (char_is_ascii_whitespace(c)) {
+    const u8 ascii = (u8)c.codepoint;
+    if (char_is_ascii_whitespace(ascii)) {
       pending_space = sb.len > 0;
       continue;
     }
@@ -1035,9 +1143,19 @@ md_footnote_identifier(Bytes label, Arena *arena, Bytes *dst) {
       sb_append_byte(&sb, ' ');
       pending_space = false;
     }
-    sb_append_byte(&sb, char_ascii_to_lower(c));
+    sb_append_byte(&sb, char_ascii_to_lower(ascii));
   }
+  assert(0 == rest.len);
   *dst = sb_bytes(&sb);
+
+  // Lowercase, single spaces, none at either end.
+  assert(dst->len <= label.len);
+  assert(0 == dst->len || ' ' != dst->data[0]);
+  assert(0 == dst->len || ' ' != dst->data[dst->len - 1]);
+  assert(!bytes_find(*dst, S("  "), FindOptionsIndexAtNeedleStart).found);
+  for (usize i = 0; i < dst->len; i++) {
+    assert(!('A' <= dst->data[i] && dst->data[i] <= 'Z'));
+  }
   return (Error){.kind = ErrKindNone};
 }
 
@@ -1063,6 +1181,7 @@ typedef struct {
 
 __attribute__((warn_unused_result)) static FootnoteDefs
 footnote_defs_make(Arena *arena) {
+  assert(arena);
   cmark_node **const data =
       arena_alloc(arena, 8, sizeof(cmark_node *), MD_FOOTNOTES_MAX);
   assert(data && "oom");
@@ -1095,13 +1214,16 @@ md_to_text_rec(cmark_node *node, Sb *out, usize depth) {
   case MdKindDelete:
     // Keep the markers: `~11~ 33 times faster` means something.
     sb_append_byte(out, '~');
-    for (cmark_node *c = cmark_node_first_child(node); c;
-         c = cmark_node_next(c)) {
+    cmark_node *c = cmark_node_first_child(node);
+    for (usize child = 0; child < MD_CHILDREN_MAX && c;
+         child++, c = cmark_node_next(c)) {
       const Error err = md_to_text_rec(c, out, depth + 1);
       if (ErrKindNone != err.kind) {
         return err;
       }
     }
+    // Every child was seen.
+    assert(!c);
     sb_append_byte(out, '~');
     break;
   case MdKindUnsupported:
@@ -1130,13 +1252,16 @@ md_to_text_rec(cmark_node *node, Sb *out, usize depth) {
   }
 
   if (children) {
-    for (cmark_node *c = cmark_node_first_child(node); c;
-         c = cmark_node_next(c)) {
+    cmark_node *c = cmark_node_first_child(node);
+    for (usize child = 0; child < MD_CHILDREN_MAX && c;
+         child++, c = cmark_node_next(c)) {
       const Error err = md_to_text_rec(c, out, depth + 1);
       if (ErrKindNone != err.kind) {
         return err;
       }
     }
+    // Every child was seen.
+    assert(!c);
   }
 
   // Only ever appends.
@@ -1165,13 +1290,16 @@ md_alt_text_rec(cmark_node *node, Sb *out, usize depth) {
     sb_append_byte(out, '\n');
     return (Error){.kind = ErrKindNone};
   }
-  for (cmark_node *c = cmark_node_first_child(node); c;
-       c = cmark_node_next(c)) {
+  cmark_node *c = cmark_node_first_child(node);
+  for (usize child = 0; child < MD_CHILDREN_MAX && c;
+       child++, c = cmark_node_next(c)) {
     const Error err = md_alt_text_rec(c, out, depth + 1);
     if (ErrKindNone != err.kind) {
       return err;
     }
   }
+  // Every child was seen.
+  assert(!c);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -1191,13 +1319,16 @@ md_collect_titles(cmark_node *node, Titles *titles, Arena *arena, usize depth) {
     return md_unsupported(node);
   }
   if (MdKindRoot == kind || MdKindParagraph == kind) {
-    for (cmark_node *c = cmark_node_first_child(node); c;
-         c = cmark_node_next(c)) {
+    cmark_node *c = cmark_node_first_child(node);
+    for (usize child = 0; child < MD_CHILDREN_MAX && c;
+         child++, c = cmark_node_next(c)) {
       const Error err = md_collect_titles(c, titles, arena, depth + 1);
       if (ErrKindNone != err.kind) {
         return err;
       }
     }
+    // Every child was seen.
+    assert(!c);
     return (Error){.kind = ErrKindNone};
   }
   if (MdKindHeading != kind) {
@@ -1210,13 +1341,16 @@ md_collect_titles(cmark_node *node, Titles *titles, Arena *arena, usize depth) {
 
   // A heading can hold inline code, a link, or emphasis.
   Sb content = sb_make(arena, 64);
-  for (cmark_node *c = cmark_node_first_child(node); c;
-       c = cmark_node_next(c)) {
+  cmark_node *c = cmark_node_first_child(node);
+  for (usize child = 0; child < MD_CHILDREN_MAX && c;
+       child++, c = cmark_node_next(c)) {
     const Error err = md_to_text_rec(c, &content, depth + 1);
     if (ErrKindNone != err.kind) {
       return err;
     }
   }
+  // Every child was seen.
+  assert(!c);
   if (0 == content.len) {
     return blog_error("heading has no text content: position=%d:%d",
                       md_line(node), md_column(node));
@@ -1373,14 +1507,17 @@ md_lint_rec(cmark_node *node, Bytes md_path, u8 *previous_heading_depth,
     break;
   }
 
-  for (cmark_node *c = cmark_node_first_child(node); c;
-       c = cmark_node_next(c)) {
+  cmark_node *c = cmark_node_first_child(node);
+  for (usize child = 0; child < MD_CHILDREN_MAX && c;
+       child++, c = cmark_node_next(c)) {
     const Error err =
         md_lint_rec(c, md_path, previous_heading_depth, depth + 1);
     if (ErrKindNone != err.kind) {
       return err;
     }
   }
+  // Every child was seen.
+  assert(!c);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -1431,13 +1568,16 @@ md_to_html_rec(MdRender *r, cmark_node *node, bool inside_thead, usize depth);
 __attribute__((warn_unused_result)) static Error
 md_to_html_children(MdRender *r, cmark_node *parent, bool inside_thead,
                     usize depth) {
-  for (cmark_node *c = cmark_node_first_child(parent); c;
-       c = cmark_node_next(c)) {
+  cmark_node *c = cmark_node_first_child(parent);
+  for (usize child = 0; child < MD_CHILDREN_MAX && c;
+       child++, c = cmark_node_next(c)) {
     const Error err = md_to_html_rec(r, c, inside_thead, depth + 1);
     if (ErrKindNone != err.kind) {
       return err;
     }
   }
+  // Every child was seen.
+  assert(!c);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -1691,12 +1831,16 @@ md_to_html_rec(MdRender *r, cmark_node *node, bool inside_thead, usize depth) {
       return err;
     }
     sb_append(sb, S("</thead>\n<tbody>\n"));
-    for (cmark_node *c = cmark_node_next(thead); c; c = cmark_node_next(c)) {
+    cmark_node *c = cmark_node_next(thead);
+    for (usize child = 0; child < MD_CHILDREN_MAX && c;
+         child++, c = cmark_node_next(c)) {
       err = md_to_html_rec(r, c, false, depth + 1);
       if (ErrKindNone != err.kind) {
         return err;
       }
     }
+    // Every child was seen.
+    assert(!c);
     sb_append(sb, S("</tbody>\n</table>\n\n\n"));
     break;
   }
@@ -2494,6 +2638,12 @@ rss_build(Article *articles, usize articles_len, Arena *arena, Bytes *dst) {
 
 __attribute__((warn_unused_result)) static Error
 write_file(Ctx *ctx, Bytes path, Bytes data) {
+  assert(ctx);
+  assert(ctx->platform);
+  assert(path.len > 0);
+  // Every page and the feed are UTF-8.
+  assert(utf8_is_valid(data));
+
   const Error err = platform_write_file_sync(ctx->platform, path, data);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to write %.*s: %s", BYTES_FMT(path),
@@ -2504,6 +2654,9 @@ write_file(Ctx *ctx, Bytes path, Bytes data) {
 
 __attribute__((warn_unused_result)) static Error
 generate_home_page(Ctx *ctx, Article *articles, usize articles_len) {
+  assert(ctx);
+  assert(articles || 0 == articles_len);
+  assert(articles_len <= ARTICLES_MAX);
   const u64 start = now_ns();
   assert(ctx->html_header.len > 0);
   assert(ctx->html_footer.len > 0);
@@ -2575,6 +2728,9 @@ generate_home_page(Ctx *ctx, Article *articles, usize articles_len) {
 
 __attribute__((warn_unused_result)) static Error
 generate_tags_page(Ctx *ctx, const Article *articles, usize articles_len) {
+  assert(ctx);
+  assert(articles || 0 == articles_len);
+  assert(articles_len <= ARTICLES_MAX);
   const u64 start = now_ns();
 
   Bytes page = {0};
@@ -2597,6 +2753,9 @@ generate_tags_page(Ctx *ctx, const Article *articles, usize articles_len) {
 
 __attribute__((warn_unused_result)) static Error
 generate_rss(Ctx *ctx, Article *articles, usize articles_len) {
+  assert(ctx);
+  assert(articles || 0 == articles_len);
+  assert(articles_len <= ARTICLES_MAX);
   const u64 start = now_ns();
 
   Bytes feed = {0};
@@ -2604,6 +2763,7 @@ generate_rss(Ctx *ctx, Article *articles, usize articles_len) {
   if (ErrKindNone != err.kind) {
     return err;
   }
+  assert(feed.len > 0);
   err = write_file(ctx, S("feed.xml"), feed);
   if (ErrKindNone != err.kind) {
     return err;

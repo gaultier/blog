@@ -256,6 +256,35 @@ static void test_html_slug(void) {
   assert(bytes_eq_cstr(html_slug(S("caf\xc3\xa9 au lait"), test_arena),
                        "caf-au-lait"));
   assert(bytes_eq_cstr(html_slug(S(""), test_arena), ""));
+  // One `-` per character, not per byte, and none for a malformed byte run.
+  assert(bytes_eq_cstr(html_slug(S("a\xf0\x9f\x98\x80"
+                                   "b"),
+                                 test_arena),
+                       "a-b"));
+  assert(bytes_eq_cstr(html_slug(S("a\xff\xfe"
+                                   "b"),
+                                 test_arena),
+                       "a-b"));
+}
+
+static void test_spelling_sees_characters_around_words(void) {
+  // A letter of another script makes the word longer: not a match.
+  assert(0 == md_lint_spelling(S("caf\xc3\xa9KB")).len);
+  assert(0 == md_lint_spelling(S("KB\xc3\xa9t\xc3\xa9")).len);
+  // Punctuation, emoji and malformed bytes do not.
+  assert(
+      bytes_eq_cstr(md_lint_spelling(S("\xe2\x80\x9cKB\xe2\x80\x9d")), "KB"));
+  assert(bytes_eq_cstr(md_lint_spelling(S("\xf0\x9f\x98\x80KB")), "KB"));
+  assert(bytes_eq_cstr(md_lint_spelling(S("\xffKB\xc3")), "KB"));
+}
+
+static void test_footnote_identifier_is_ascii_lowercase(void) {
+  Bytes id = {0};
+  assert(ErrKindNone ==
+         md_footnote_identifier(S("  Foo \t BAR "), test_arena, &id).kind);
+  assert(bytes_eq_cstr(id, "foo bar"));
+  assert(ErrKindNone !=
+         md_footnote_identifier(S("caf\xc3\xa9"), test_arena, &id).kind);
 }
 
 static void test_feed_titles_are_plain_text_escaped_once(void) {
@@ -807,7 +836,8 @@ static void test_render_article_end_to_end(void) {
 static void test_text_can_be_longer_than_its_markdown(void) {
   // An entity decodes to more bytes than it is spelled with.
   Bytes text = {0};
-  assert(ErrKindNone == md_to_text(S("a &nGt; b"), test_arena, test_scratch, &text).kind);
+  assert(ErrKindNone ==
+         md_to_text(S("a &nGt; b"), test_arena, test_scratch, &text).kind);
   assert(bytes_eq_cstr(text, "a \xe2\x89\xab\xe2\x83\x92 b"));
 }
 
@@ -867,6 +897,10 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"trim_ascii_whitespace", test_trim_ascii_whitespace},
       {"md_arena_realloc", test_md_arena_realloc},
       {"html_slug", test_html_slug},
+      {"spelling_sees_characters_around_words",
+       test_spelling_sees_characters_around_words},
+      {"footnote_identifier_is_ascii_lowercase",
+       test_footnote_identifier_is_ascii_lowercase},
       {"feed_titles_are_plain_text_escaped_once",
        test_feed_titles_are_plain_text_escaped_once},
       {"toc_escapes_heading_text", test_toc_escapes_heading_text},
