@@ -90,7 +90,6 @@ p {
 
 
 #banner li a {
-  text-decoration: none;
   border-radius: 8px;
   display: inline-block;
   padding: .2rem;
@@ -153,7 +152,6 @@ p {
   background-color: var(--color-banner-bg);
   padding: 0.1rem 0.5rem;
   color: var(--color-on-banner);
-  text-decoration: none;
   margin: .2rem;
 }
 
@@ -325,18 +323,33 @@ h2, h3, h4, h5, h6 {
 }
 
 a {
-  text-decoration: none !important;
   color: var(--color-link);
+  text-underline-offset: .2em;
 }
 
-a:hover {
-  text-decoration: underline !important;
+/* Lists of links are set apart already: no underline but on hover. */
+:is(#banner, .tags, .articles, .toc) a,
+:is(h1, h2, h3, h4, h5, h6) > a {
+  text-decoration: none;
+}
+
+:is(#banner, .tags, .articles, .toc) a:hover {
+  text-decoration: underline;
+}
+
+/* Low specificity: colored links, as on orange, keep their color. */
+a:where(:hover),
+summary:where(:hover) {
   color: var(--color-link-hover);
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
 
-summary:hover {
-  color: var(--color-link-hover) !important;
+:is(#banner, .code-header) :focus-visible {
+  outline-color: var(--color-on-banner);
 }
 
 
