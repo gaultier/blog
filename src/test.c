@@ -1395,6 +1395,24 @@ static void test_search_text_and_json(void) {
       bytes_eq(sb_bytes(&text), S("Title\nSome code and more.\na\nb\n1\n2\n")));
 }
 
+static void test_watch_action_by_name(void) {
+  assert(WatchActionGenerate == watch_action(S("an_article.md")));
+  assert(WatchActionGenerate == watch_action(S("index.md")));
+  assert(WatchActionGenerate == watch_action(S("header.html")));
+  assert(WatchActionGenerate == watch_action(S("footer.html")));
+  assert(WatchActionReload == watch_action(S("main.css")));
+  assert(WatchActionReload == watch_action(S("a.png")));
+  // Ours, or not the blog's: editors' files, and what a build writes.
+  assert(WatchActionNone == watch_action(S("README.md")));
+  assert(WatchActionNone == watch_action(S("an_article.html")));
+  assert(WatchActionNone == watch_action(S("feed.xml")));
+  assert(WatchActionNone == watch_action(S("search.json")));
+  assert(WatchActionNone == watch_action(S(".blog-git-cache.tmp")));
+  assert(WatchActionNone == watch_action(S(".an_article.md.swp")));
+  assert(WatchActionNone == watch_action(S("an_article.md~")));
+  assert(WatchActionNone == watch_action(S("4913")));
+}
+
 static void test(Bytes filter, Arena *arena, Arena *scratch) {
   assert(arena);
   assert(scratch);
@@ -1494,6 +1512,7 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
       {S_INIT("image_sizes_are_read_from_headers"),
        test_image_sizes_are_read_from_headers},
       {S_INIT("search_text_and_json"), test_search_text_and_json},
+      {S_INIT("watch_action_by_name"), test_watch_action_by_name},
   };
 
   // Failures are what many tests are after.

@@ -12,6 +12,13 @@
 
 #include "lib.c"
 #include "unix.c"
+// The event loop, for `watch`.
+#ifdef PLATFORM_DARWIN
+#include "darwin.c"
+#endif
+#ifdef PLATFORM_LINUX
+#include "linux.c"
+#endif
 #include "unix_process.c"
 #include "uuid.c"
 
@@ -2530,8 +2537,9 @@ typedef struct {
   Arena *scratch;
   Bytes html_header;
   Bytes html_footer;
-  // `FileSyncKeepOpen` for the program, which raised its limit of open files,
-  // and `FileSyncClose` for the tests, which render again and again.
+  // `FileSyncKeepOpen` for one build, which raised its limit of open files,
+  // and `FileSyncClose` for the watch and the tests, which build again and
+  // again.
   FileSyncOptions file_sync;
 } Ctx;
 
@@ -3769,6 +3777,174 @@ static void check_langs(Arena *scratch) {
   }
 }
 
+// ---------- Watch ----------
+
+// What a changed file asks for.
+typedef enum {
+  WatchActionNone,
+  // Shown by the pages as it is: a reload, once the blog is served.
+  WatchActionReload,
+  WatchActionGenerate,
+} WatchAction;
+
+static const Bytes WATCH_ASSET_EXTENSIONS[] = {
+    S_INIT(".js"),   S_INIT(".css"),  S_INIT(".svg"),
+    S_INIT(".png"),  S_INIT(".webm"), S_INIT(".mp4"),
+    S_INIT(".jpeg"), S_INIT(".ico"),  S_INIT(".gif")};
+
+// The pages, `feed.xml`, `search.json` and the git cache are ours: a build
+// reacting to them would start the next one.
+__attribute__((warn_unused_result)) static WatchAction
+watch_action(Bytes name) {
+  assert(name.len > 0);
+
+  // No article, but the home page is made from it.
+  if (bytes_eq(name, S("index.md")) || bytes_eq(name, S("header.html")) ||
+      bytes_eq(name, S("footer.html"))) {
+    return WatchActionGenerate;
+  }
+  if (bytes_ends_with(name, S(".md"))) {
+    return is_ignored_markdown_file(name) ? WatchActionNone
+                                          : WatchActionGenerate;
+  }
+  const Bytes ext = path_get_ext(name, PATH_SEPARATOR_UNIX);
+  for (usize i = 0; i < ARRAY_LEN(WATCH_ASSET_EXTENSIONS); i++) {
+    if (bytes_eq(ext, WATCH_ASSET_EXTENSIONS[i])) {
+      return WatchActionReload;
+    }
+  }
+  return WatchActionNone;
+}
+
+#define WATCH_NAMES_MAX 64
+// One save is several changes: build once they stop for this long.
+#define WATCH_QUIET_NS (20 * Millisecond)
+// Bounded, as every loop, by a time no session reaches: decades.
+#define WATCH_TURNS_MAX (1ULL << 40)
+// The event loop and the names of the files: never reset, unlike the arena of
+// the builds.
+#define WATCH_ARENA_SIZE (8 * MiB)
+
+typedef struct {
+  Platform *platform;
+  PlatformWatch *watch;
+  PlatformCompletion completion;
+  // Filled by each batch of changes.
+  Bytes names[WATCH_NAMES_MAX];
+  bool generate;
+  bool reload;
+  u64 last_change_ns;
+  // Of the watch itself: it stops.
+  Error err;
+} Watcher;
+
+static void watcher_on_change(PlatformCompletion *completion, Error err,
+                              usize res);
+
+static void watcher_submit(Watcher *watcher) {
+  assert(watcher);
+  assert(watcher->watch);
+
+  const Error err = watcher->platform->watch_async(
+      watcher->platform, &watcher->completion, watcher->watch, watcher->names,
+      WATCH_NAMES_MAX, watcher_on_change);
+  if (ErrKindNone != err.kind) {
+    watcher->err = err;
+  }
+}
+
+static void watcher_on_change(PlatformCompletion *completion, Error err,
+                              usize res) {
+  assert(completion);
+  Watcher *const watcher = completion->ctx;
+  assert(watcher);
+
+  if (ErrKindNone != err.kind) {
+    watcher->err = err;
+    return;
+  }
+  assert(res <= WATCH_NAMES_MAX);
+  if (completion->action.v.watch.overflow) {
+    watcher->generate = true;
+  }
+  for (usize i = 0; i < res; i++) {
+    const Bytes name = watcher->names[i];
+    switch (watch_action(name)) {
+    case WatchActionNone:
+      break;
+    case WatchActionReload:
+      printf("\xf0\x9f\x94\x84 asset changed: %.*s\n", BYTES_FMT(name));
+      watcher->reload = true;
+      break;
+    case WatchActionGenerate:
+      printf("\xf0\x9f\x94\x84 changed: %.*s\n", BYTES_FMT(name));
+      watcher->generate = true;
+      break;
+    }
+  }
+  watcher->last_change_ns = now_ns();
+  watcher_submit(watcher);
+}
+
+// Build again after each change, until the watch itself fails.
+__attribute__((warn_unused_result)) static Error watch(Ctx *ctx) {
+  assert(ctx);
+  assert(FileSyncClose == ctx->file_sync);
+
+  Arena arena = {0};
+  Error err = arena_init_valloc(ctx->platform, WATCH_ARENA_SIZE,
+                                ARENA_OPTS_NONE, &arena);
+  if (ErrKindNone != err.kind) {
+    return blog_error("failed to allocate for the watch: %.*s",
+                      BYTES_FMT(error_kind_to_bytes(err.kind)));
+  }
+  Watcher watcher = {0};
+  err = platform_init(&arena, PlatformBackendDefault, &watcher.platform);
+  if (ErrKindNone != err.kind) {
+    return blog_error("failed to start the event loop: %.*s",
+                      BYTES_FMT(error_kind_to_bytes(err.kind)));
+  }
+  err = watcher.platform->watch_open(watcher.platform, S("."), &arena,
+                                     &watcher.watch);
+  if (ErrKindNone != err.kind) {
+    return blog_error("failed to watch the directory: %.*s",
+                      BYTES_FMT(error_kind_to_bytes(err.kind)));
+  }
+  watcher.completion.ctx = &watcher;
+  watcher_submit(&watcher);
+
+  // Each build allocates afresh: it all goes back after.
+  const Arena arena_saved = *ctx->arena;
+  const Arena scratch_saved = *ctx->scratch;
+  printf("\xf0\x9f\x91\x80 watching for changes\n");
+  for (u64 turn = 0; turn < WATCH_TURNS_MAX; turn++) {
+    err = watcher.platform->run_for_ns(watcher.platform, WATCH_QUIET_NS);
+    if (ErrKindNone != err.kind) {
+      return blog_error("the event loop failed: %.*s",
+                        BYTES_FMT(error_kind_to_bytes(err.kind)));
+    }
+    if (ErrKindNone != watcher.err.kind) {
+      return blog_error("the watch failed: %.*s",
+                        BYTES_FMT(error_kind_to_bytes(watcher.err.kind)));
+    }
+    if (!watcher.generate && !watcher.reload) {
+      continue;
+    }
+    if (now_ns() - watcher.last_change_ns < WATCH_QUIET_NS) {
+      continue;
+    }
+    if (watcher.generate) {
+      // It reports its own errors, and the next change may fix them.
+      (void)generate_all(ctx);
+      *ctx->arena = arena_saved;
+      *ctx->scratch = scratch_saved;
+    }
+    watcher.generate = false;
+    watcher.reload = false;
+  }
+  return (Error){.kind = ErrKindNone};
+}
+
 #ifdef WITH_TESTS
 #include "test.c"
 #endif
@@ -3792,20 +3968,28 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 #endif
+  const bool watching =
+      2 == argc && bytes_eq(bytes_from_cstr(argv[1]), S("watch"));
   // Silently ignoring an unknown argument would look like a success.
-  if (argc != 1) {
-    fprintf(stderr, "usage: blog\n");
+  if (argc != 1 && !watching) {
+    fprintf(stderr, "usage: blog [watch]\n");
     return 1;
   }
 
   check_langs(&scratch);
 
+  // The limit is raised for the watch too, which follows every file of the
+  // directory; but a session builds many times, so nothing is left open.
+  const FileSyncOptions file_sync = file_sync_options();
   Ctx ctx = {
       .platform = platform,
       .arena = &arena,
       .scratch = &scratch,
-      .file_sync = file_sync_options(),
+      .file_sync = watching ? FileSyncClose : file_sync,
   };
   const Error err = generate_all(&ctx);
-  return ErrKindNone == err.kind ? 0 : 1;
+  if (!watching) {
+    return ErrKindNone == err.kind ? 0 : 1;
+  }
+  return ErrKindNone == watch(&ctx).kind ? 0 : 1;
 }
