@@ -1,0 +1,3 @@
+[submodule "vendor/file_send_c"]
+	path = vendor/file_send_c
+	url = git@github.com:gaultier/file_send.git

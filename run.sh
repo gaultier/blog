@@ -5,8 +5,9 @@ set -e
 #
 #   ./run.sh debug|debug_asan|release [test [filter]]
 #
-# `lib.c` and the other shared files come from `LIBC_DIR`. libcmark-gfm is
-# built from `vendor/cmark-gfm` into `target/c/<mode>/`, once.
+# `lib.c` and the other shared files come from `LIBC_DIR`, by default the
+# `vendor/file_send_c` submodule (`git submodule update --init`). libcmark-gfm
+# is built from `vendor/cmark-gfm` into `target/c/<mode>/`, once.
 
 usage() {
   echo "usage: $0 debug|debug_asan|release [test [filter]]" >&2
@@ -22,7 +23,7 @@ shift
 CMD="${1:-}"
 
 CC="${CC:-clang}"
-LIBC_DIR="${LIBC_DIR:-../file_send_c}"
+LIBC_DIR="${LIBC_DIR:-vendor/file_send_c}"
 CMARK_DIR="vendor/cmark-gfm"
 OUT="target/c/$MODE"
 

@@ -2,7 +2,7 @@
 -D_POSIX_C_SOURCE=200809L
 -D_DARWIN_C_SOURCE
 -DWITH_TESTS
--I../file_send_c
+-Ivendor/file_send_c
 -Isrc
 -isystem
 vendor/cmark-gfm/src
