@@ -363,7 +363,7 @@ typedef struct {
   // The same title, as plain text, for non-HTML contexts.
   Bytes text_title;
   Bytes html_path;
-  Bytes *tags;
+  const Bytes *tags;
   usize tags_len;
   Bytes html_output;
 } Article;
@@ -401,7 +401,7 @@ is_ignored_markdown_file(Bytes path) {
 }
 
 typedef struct {
-  GitStat *data;
+  const GitStat *data;
   usize len;
 } GitStats;
 
@@ -2133,7 +2133,7 @@ md_html_append(Bytes md, Sb *sb, Arena *scratch) {
 
 typedef struct {
   Bytes title;
-  Bytes *tags;
+  const Bytes *tags;
   usize tags_len;
 } Metadata;
 
@@ -2366,7 +2366,7 @@ git_cache_parse(Bytes data, Arena *arena, Bytes *head, GitStats *dst) {
 
 // Replace the cache in one step: a reader never sees half of it.
 __attribute__((warn_unused_result)) static Error
-git_cache_write(Ctx *ctx, Bytes head, GitStats stats) {
+git_cache_write(const Ctx *ctx, Bytes head, GitStats stats) {
   assert(ctx);
   assert(git_is_commit_id(head));
 
@@ -2425,7 +2425,7 @@ __attribute__((warn_unused_result)) static bool git_is_ref_name(Bytes ref) {
 // `.git/HEAD`, then the ref file it names, then `.git/packed-refs`. False for
 // a layout this does not read, such as a worktree whose `.git` is a file: run
 // `git rev-parse HEAD` then.
-__attribute__((warn_unused_result)) static bool git_head_read(Ctx *ctx,
+__attribute__((warn_unused_result)) static bool git_head_read(const Ctx *ctx,
                                                               Bytes *dst) {
   assert(ctx);
   assert(dst);
@@ -2490,7 +2490,7 @@ __attribute__((warn_unused_result)) static bool git_head_read(Ctx *ctx,
 }
 
 // `HEAD`'s commit id, from `.git` if possible, from git otherwise.
-__attribute__((warn_unused_result)) static Error git_head(Ctx *ctx,
+__attribute__((warn_unused_result)) static Error git_head(const Ctx *ctx,
                                                           Bytes *dst) {
   assert(ctx);
   assert(dst);
@@ -2582,7 +2582,7 @@ typedef struct {
 } ArticleDraft;
 
 __attribute__((warn_unused_result)) static Error
-article_draft(Ctx *ctx, Bytes path, ArticleDraft *dst) {
+article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   const u64 start = now_ns();
   assert(ctx);
   assert(dst);
@@ -2677,7 +2677,7 @@ article_draft(Ctx *ctx, Bytes path, ArticleDraft *dst) {
 }
 
 // The page around a draft, now that its dates are known. Cannot fail.
-static void article_finish(Ctx *ctx, const ArticleDraft *draft,
+static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
                            GitStat git_stat, Article *dst) {
   const u64 start = now_ns();
   assert(ctx);
@@ -2749,7 +2749,7 @@ static void article_finish(Ctx *ctx, const ArticleDraft *draft,
 }
 
 __attribute__((warn_unused_result)) static Error
-md_render_article(Ctx *ctx, GitStat git_stat, Article *dst) {
+md_render_article(const Ctx *ctx, GitStat git_stat, Article *dst) {
   git_stat_assert_invariants(&git_stat);
 
   ArticleDraft draft = {0};
@@ -2986,7 +2986,7 @@ rss_build(Article *articles, usize articles_len, Arena *arena, Bytes *dst) {
 }
 
 __attribute__((warn_unused_result)) static Error
-write_file(Ctx *ctx, Bytes path, Bytes data) {
+write_file(const Ctx *ctx, Bytes path, Bytes data) {
   assert(ctx);
   assert(ctx->platform);
   assert(path.len > 0);
@@ -3003,7 +3003,7 @@ write_file(Ctx *ctx, Bytes path, Bytes data) {
 }
 
 __attribute__((warn_unused_result)) static Error
-generate_home_page(Ctx *ctx, Article *articles, usize articles_len) {
+generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   assert(ctx);
   assert(articles || 0 == articles_len);
   assert(articles_len <= ARTICLES_MAX);
@@ -3077,7 +3077,8 @@ generate_home_page(Ctx *ctx, Article *articles, usize articles_len) {
 }
 
 __attribute__((warn_unused_result)) static Error
-generate_tags_page(Ctx *ctx, const Article *articles, usize articles_len) {
+generate_tags_page(const Ctx *ctx, const Article *articles,
+                   usize articles_len) {
   assert(ctx);
   assert(articles || 0 == articles_len);
   assert(articles_len <= ARTICLES_MAX);
@@ -3102,7 +3103,7 @@ generate_tags_page(Ctx *ctx, const Article *articles, usize articles_len) {
 }
 
 __attribute__((warn_unused_result)) static Error
-generate_rss(Ctx *ctx, Article *articles, usize articles_len) {
+generate_rss(const Ctx *ctx, Article *articles, usize articles_len) {
   assert(ctx);
   assert(articles || 0 == articles_len);
   assert(articles_len <= ARTICLES_MAX);

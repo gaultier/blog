@@ -783,7 +783,7 @@ static void test_image_url_and_alt_are_escaped(void) {
 static void test_tag_names_are_escaped(void) {
   Article article = test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
                                  "2024-01-01T00:00:00+00:00");
-  Bytes tags[] = {S("C & C++")};
+  const Bytes tags[] = {S("C & C++")};
   article.tags = tags;
   article.tags_len = 1;
 
@@ -802,8 +802,8 @@ static void test_tags_differing_only_in_case_are_rejected(void) {
       test_article("b.html", "B", "2024-01-02T00:00:00+00:00",
                    "2024-01-02T00:00:00+00:00"),
   };
-  Bytes lower[] = {S("rust")};
-  Bytes upper[] = {S("Rust")};
+  const Bytes lower[] = {S("rust")};
+  const Bytes upper[] = {S("Rust")};
   articles[0].tags = lower;
   articles[0].tags_len = 1;
   articles[1].tags = upper;
@@ -822,8 +822,8 @@ static void test_tags_page_groups_and_orders(void) {
       test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
                    "2024-01-01T00:00:00+00:00"),
   };
-  Bytes tags_b[] = {S("Zig"), S("C")};
-  Bytes tags_a[] = {S("C")};
+  const Bytes tags_b[] = {S("Zig"), S("C")};
+  const Bytes tags_a[] = {S("C")};
   articles[0].tags = tags_b;
   articles[0].tags_len = 2;
   articles[1].tags = tags_a;
@@ -967,7 +967,7 @@ static void test_git_head_read(void) {
   char cwd[4096] = {0};
   assert(getcwd(cwd, sizeof(cwd)));
   assert(0 == chdir(dir));
-  Ctx ctx = {
+  const Ctx ctx = {
       .platform = env_platform_make(),
       .arena = test_arena,
       .scratch = test_scratch,
@@ -1041,11 +1041,11 @@ static void test_render_article_end_to_end(void) {
                             platform, bytes_from_cstr(path), md, FileSyncClose)
                             .kind);
 
-  Ctx ctx = {.platform = platform,
-             .arena = test_arena,
-             .scratch = test_scratch,
-             .html_header = S("<header>"),
-             .html_footer = S("<footer>")};
+  const Ctx ctx = {.platform = platform,
+                   .arena = test_arena,
+                   .scratch = test_scratch,
+                   .html_header = S("<header>"),
+                   .html_footer = S("<footer>")};
   const GitStat gs = {.creation_date = S("2024-01-01T00:00:00+00:00"),
                       .modification_date = S("2024-02-01T00:00:00+00:00"),
                       .path_from_git_root = bytes_from_cstr(path)};
@@ -1088,11 +1088,11 @@ static void test_render_article_errors(void) {
   char path[256] = {0};
   assert(snprintf(path, sizeof(path), "%s/a.md", dir) > 0);
   Platform *const platform = env_platform_make();
-  Ctx ctx = {.platform = platform,
-             .arena = test_arena,
-             .scratch = test_scratch,
-             .html_header = S("<header>"),
-             .html_footer = S("<footer>")};
+  const Ctx ctx = {.platform = platform,
+                   .arena = test_arena,
+                   .scratch = test_scratch,
+                   .html_header = S("<header>"),
+                   .html_footer = S("<footer>")};
   const GitStat gs = {.creation_date = S("2024-01-01T00:00:00+00:00"),
                       .modification_date = S("2024-02-01T00:00:00+00:00"),
                       .path_from_git_root = bytes_from_cstr(path)};
