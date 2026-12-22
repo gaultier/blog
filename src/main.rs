@@ -384,6 +384,8 @@ struct Article {
     html_path: PathBuf,
     tags: Vec<String>,
     html_output: Vec<u8>,
+    // The body as plain text, for the search index.
+    search_text: String,
 }
 
 impl GitStat {
@@ -1207,7 +1209,7 @@ fn md_title_add(
     // code, a link, or emphasis. Flatten it to plain text for the slug
     // and the table of contents.
     let mut content = String::new();
-    md_text_append(node, false, &mut content)?;
+    md_text_append(node, MdText::Title, &mut content)?;
     if content.is_empty() {
         bail!(
             "heading has no text content: position={:?}",
@@ -1546,7 +1548,7 @@ fn md_title_render(md_content: &str) -> anyhow::Result<MdTitle> {
             Some(p) => md_html_render(&mut html, &mut footnote_defs, p, true, &[])?,
             None => md_html_render(&mut html, &mut footnote_defs, root, false, &[])?,
         }
-        md_text_append(root, false, &mut text)
+        md_text_append(root, MdText::Title, &mut text)
     })?;
 
     // Markup is dropped, never expanded: every byte of the text comes from a
@@ -1561,19 +1563,34 @@ fn md_title_render(md_content: &str) -> anyhow::Result<MdTitle> {
 
 // Flatten `root` and what it holds to plain text, for `<title>` or a feed entry
 // title. For an image's `alt`, the strikethrough markers and code blocks go.
-fn md_text_append(root: NodeRef, alt: bool, out: &mut String) -> anyhow::Result<()> {
+#[derive(Clone, Copy, PartialEq)]
+enum MdText {
+    // For `<title>` or a feed entry title.
+    Title,
+    // For an image's `alt`: no strikethrough markers, no code blocks.
+    Alt,
+    // For the search index: as for `alt`, with a line ending after each block.
+    Search,
+}
+
+fn md_text_append(root: NodeRef, mode: MdText, out: &mut String) -> anyhow::Result<()> {
     let len_before = out.len();
 
-    for (node, _enter) in MdWalk::new(root) {
+    for (node, enter) in MdWalk::new(root) {
         match node.get()? {
             Node::Text(text) => out.push_str(text),
             Node::SoftBreak => out.push('\n'),
             // Keep the strikethrough markers, on enter and exit: the title
             // `Making my static blog generator ~11~ 33 times faster` turns into
             // the meaningless `... 11 33 times faster` without them.
-            Node::Delete if !alt => out.push('~'),
+            Node::Delete if mode == MdText::Title => out.push('~'),
             Node::InlineCode(value) => out.push_str(value),
-            Node::Code { value, .. } if !alt => out.push_str(value),
+            Node::Code { value, .. } if mode == MdText::Title => out.push_str(value),
+            Node::Paragraph | Node::Heading { .. } | Node::TableCell
+                if mode == MdText::Search && !enter =>
+            {
+                out.push('\n')
+            }
             _ => {}
         }
     }
@@ -1591,6 +1608,7 @@ fn md_body_append(
     md_path: &Path,
     article: bool,
     html_content: &mut Vec<u8>,
+    search_text: Option<&mut String>,
 ) -> anyhow::Result<()> {
     let len_before = html_content.len();
 
@@ -1603,7 +1621,11 @@ fn md_body_append(
 
         let mut footnote_defs = Vec::with_capacity(8);
         md_html_render(html_content, &mut footnote_defs, root, false, &md_titles)?;
-        md_render_footnote_definitions(html_content, &footnote_defs)
+        md_render_footnote_definitions(html_content, &footnote_defs)?;
+        if let Some(search_text) = search_text {
+            md_text_append(root, MdText::Search, search_text)?;
+        }
+        Ok(())
     })?;
 
     // Appended to, never truncated, and the appended part is text.
@@ -1827,7 +1849,7 @@ fn md_html_render<'a>(
             Node::Image { url } => {
                 walk.skip_inside(node);
                 let mut alt = String::new();
-                md_text_append(node, true, &mut alt)?;
+                md_text_append(node, MdText::Alt, &mut alt)?;
                 content.extend_from_slice(br#"<img src=""#);
                 text_sanitize_for_html_into(content, url, false);
                 content.extend_from_slice(br#"" alt=""#);
@@ -2263,8 +2285,15 @@ fn md_render_article(
     writeln!(sb, r#"</div>"#)?;
     writeln!(sb, r#"</div>"#)?;
 
-    md_body_append(md_content_article, &md_path, true, &mut sb)
-        .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
+    let mut search_text = String::with_capacity(md_content_article.len());
+    md_body_append(
+        md_content_article,
+        &md_path,
+        true,
+        &mut sb,
+        Some(&mut search_text),
+    )
+    .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
 
     writeln!(sb, "{}", BACK_LINK)?;
     sb.extend(html_footer);
@@ -2277,6 +2306,7 @@ fn md_render_article(
         html_path,
         tags: tags.iter().map(|t| t.to_string()).collect(),
         html_output: sb,
+        search_text,
     };
 
     cache.insert(hash, article.clone());
@@ -2659,7 +2689,13 @@ fn generate_home_page(
     sb.extend(b"  </ul>\n</div>\n");
 
     let markdown_content = file_read_to_string("index.md").context("failed to read index.md")?;
-    md_body_append(&markdown_content, Path::new("index.md"), false, &mut sb)?;
+    md_body_append(
+        &markdown_content,
+        Path::new("index.md"),
+        false,
+        &mut sb,
+        None,
+    )?;
 
     sb.extend(html_footer);
     assert!(sb.len() > html_header.len() + html_footer.len());
@@ -2758,6 +2794,70 @@ fn html_expand_integrity(template: &[u8]) -> anyhow::Result<Vec<u8>> {
     Ok(res)
 }
 
+// A JSON string: quotes, backslashes and control characters escaped.
+fn json_string_append(out: &mut Vec<u8>, s: &str) {
+    out.push(b'"');
+    let mut run_start = 0;
+    for (i, c) in s.bytes().enumerate() {
+        if c >= 0x20 && c != b'"' && c != b'\\' {
+            continue;
+        }
+        out.extend_from_slice(&s.as_bytes()[run_start..i]);
+        run_start = i + 1;
+        match c {
+            b'"' => out.extend_from_slice(b"\\\""),
+            b'\\' => out.extend_from_slice(b"\\\\"),
+            b'\n' => out.extend_from_slice(b"\\n"),
+            b'\r' => out.extend_from_slice(b"\\r"),
+            b'\t' => out.extend_from_slice(b"\\t"),
+            _ => {
+                write!(out, "\\u{:04x}", c).unwrap();
+            }
+        }
+    }
+    out.extend_from_slice(&s.as_bytes()[run_start..]);
+    out.push(b'"');
+}
+
+// The articles' titles and text, newest first, for search.js: one small file
+// rather than every page.
+fn generate_search_index(articles: &mut [Article]) -> anyhow::Result<()> {
+    let start = Instant::now();
+    articles.sort_by(|a, b| {
+        b.git_stat
+            .creation_date
+            .as_str()
+            .cmp(&a.git_stat.creation_date)
+    });
+    let text_len: usize = articles
+        .iter()
+        .map(|a| a.search_text.len() + a.text_title.len())
+        .sum();
+    let mut out = Vec::with_capacity(text_len + text_len / 8 + 4096);
+    out.push(b'[');
+    for (i, a) in articles.iter().enumerate() {
+        out.extend_from_slice(if i > 0 {
+            b",\n{\"path\":"
+        } else {
+            b"\n{\"path\":"
+        });
+        json_string_append(&mut out, &a.html_path.to_string_lossy());
+        out.extend_from_slice(b",\"title\":");
+        json_string_append(&mut out, &a.text_title);
+        out.extend_from_slice(b",\"text\":");
+        json_string_append(&mut out, &a.search_text);
+        out.push(b'}');
+    }
+    out.extend_from_slice(b"\n]\n");
+
+    file_write("search.json", &out).context("failed to write search.json")?;
+    println!(
+        "⚙️ generated search.json: {} us",
+        Instant::now().duration_since(start).as_micros()
+    );
+    Ok(())
+}
+
 fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     let start = std::time::Instant::now();
     let html_header =
@@ -2814,6 +2914,7 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     generate_home_page(&mut articles, &html_header, &html_footer)?;
     generate_tags_page(&articles, &html_header, &html_footer)?;
     generate_rss(&mut articles)?;
+    generate_search_index(&mut articles)?;
     let articles_count = articles.len();
 
     println!(
@@ -3366,7 +3467,7 @@ mod tests {
 
     fn render_md(md: &str) -> anyhow::Result<String> {
         let mut out = Vec::new();
-        md_body_append(md, Path::new("test.md"), false, &mut out)?;
+        md_body_append(md, Path::new("test.md"), false, &mut out, None)?;
         Ok(String::from_utf8(out).unwrap())
     }
 
@@ -3413,6 +3514,7 @@ mod tests {
             html_path: PathBuf::from(html_path),
             tags: Vec::new(),
             html_output: Vec::new(),
+            search_text: String::new(),
         }
     }
 
@@ -4247,6 +4349,20 @@ mod tests {
             );
         }
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn search_text_and_json() {
+        let mut json = Vec::new();
+        json_string_append(&mut json, "a\"b\\c\nd\x01é");
+        assert_eq!(r#""a\"b\\c\nd\u0001é""#.as_bytes(), json);
+
+        // Code blocks go, blocks end with a line.
+        let md = "# Title\n\nSome `code` and *more*.\n\n```c\nint x;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n";
+        let mut html = Vec::new();
+        let mut text = String::new();
+        md_body_append(md, Path::new("test.md"), false, &mut html, Some(&mut text)).unwrap();
+        assert_eq!("Title\nSome code and more.\na\nb\n1\n2\n", text);
     }
 
     #[test]

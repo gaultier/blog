@@ -22,7 +22,7 @@ __attribute__((warn_unused_result)) static Error test_render_md(const char *md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
   const Error err = md_body_append(bytes_from_cstr(md), S("test.md"), false,
-                                   &sb, test_scratch, FileSyncClose);
+                                   &sb, test_scratch, FileSyncClose, NULL);
   *dst = sb_bytes(&sb);
   return err;
 }
@@ -1334,6 +1334,25 @@ static void test_image_sizes_are_read_from_headers(void) {
                      &size));
 }
 
+static void test_search_text_and_json(void) {
+  Sb json = sb_make(test_scratch, 64);
+  sb_append_json_string(&json, S("a\"b\\c\nd\x01"
+                                 "\xc3\xa9"));
+  assert(bytes_eq(sb_bytes(&json), S("\"a\\\"b\\\\c\\nd\\u0001\xc3\xa9\"")));
+
+  // Code blocks go, blocks end with a line.
+  const Bytes md =
+      S("# Title\n\nSome `code` and *more*.\n\n```c\nint x;\n```\n\n"
+        "| a | b |\n|---|---|\n| 1 | 2 |\n");
+  Sb html = sb_make(test_scratch, 1024);
+  Sb text = sb_make(test_scratch, 64);
+  const Error err = md_body_append(md, S("test.md"), false, &html, test_scratch,
+                                   FileSyncClose, &text);
+  assert(ErrKindNone == err.kind);
+  assert(
+      bytes_eq(sb_bytes(&text), S("Title\nSome code and more.\na\nb\n1\n2\n")));
+}
+
 static void test(const char *filter, Arena *arena, Arena *scratch) {
   assert(arena);
   assert(scratch);
@@ -1428,6 +1447,7 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
        test_integrity_is_expanded_in_the_header},
       {"image_sizes_are_read_from_headers",
        test_image_sizes_are_read_from_headers},
+      {"search_text_and_json", test_search_text_and_json},
   };
 
   // Failures are what many tests are after.

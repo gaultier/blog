@@ -368,6 +368,8 @@ typedef struct {
   const Bytes *tags;
   usize tags_len;
   Bytes html_output;
+  // The body as plain text, for the search index.
+  Bytes search_text;
 } Article;
 
 // `html_output` is checked separately once it has content.
@@ -1253,10 +1255,18 @@ footnote_defs_make(Arena *arena) {
   return (FootnoteDefs){.data = data};
 }
 
-// Flatten `root` and what it holds to plain text, for `<title>` or a feed entry
-// title. For an image's `alt`, the strikethrough markers and code blocks go.
+typedef enum {
+  // For `<title>` or a feed entry title.
+  MdTextTitle,
+  // For an image's `alt`: no strikethrough markers, no code blocks.
+  MdTextAlt,
+  // For the search index: as for `alt`, with a line ending after each block.
+  MdTextSearch,
+} MdText;
+
+// Flatten `root` and what it holds to plain text.
 __attribute__((warn_unused_result)) static Error
-md_text_append(cmark_node *root, bool alt, Sb *out) {
+md_text_append(cmark_node *root, MdText mode, Sb *out) {
   assert(root);
   assert(out);
   const usize len_before = out->len;
@@ -1276,7 +1286,7 @@ md_text_append(cmark_node *root, bool alt, Sb *out) {
       sb_append(out, md_literal(node));
       break;
     case MdKindCode:
-      if (!alt) {
+      if (MdTextTitle == mode) {
         sb_append(out, md_block_value(node));
       }
       break;
@@ -1285,21 +1295,25 @@ md_text_append(cmark_node *root, bool alt, Sb *out) {
       break;
     case MdKindDelete:
       // Keep the markers: `~11~ 33 times faster` means something.
-      if (!alt) {
+      if (MdTextTitle == mode) {
         sb_append_byte(out, '~');
+      }
+      break;
+    case MdKindParagraph:
+    case MdKindHeading:
+    case MdKindTableCell:
+      if (MdTextSearch == mode && !enter) {
+        sb_append_byte(out, '\n');
       }
       break;
     case MdKindRoot:
     case MdKindBlockquote:
     case MdKindList:
     case MdKindListItem:
-    case MdKindParagraph:
-    case MdKindHeading:
     case MdKindHtmlBlock:
     case MdKindThematicBreak:
     case MdKindTable:
     case MdKindTableRow:
-    case MdKindTableCell:
     case MdKindFootnoteDefinition:
     case MdKindBreak:
     case MdKindHtmlInline:
@@ -1343,7 +1357,7 @@ md_title_add(cmark_node *node, Titles *titles, Arena *arena) {
 
   // A heading can hold inline code, a link, or emphasis.
   Sb content = sb_make(arena, 64);
-  const Error err = md_text_append(node, false, &content);
+  const Error err = md_text_append(node, MdTextTitle, &content);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -1870,7 +1884,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
     case MdKindImage: {
       md_walk_skip(&walk, node);
       Sb alt = sb_make(r->scratch, 64);
-      const Error err = md_text_append(node, true, &alt);
+      const Error err = md_text_append(node, MdTextAlt, &alt);
       if (ErrKindNone != err.kind) {
         return err;
       }
@@ -2148,7 +2162,7 @@ md_title_render(Bytes md, Arena *arena, Arena *scratch, MdTitle *dst) {
 
   Sb text = sb_make(arena, md.len + 1);
   if (ErrKindNone == err.kind) {
-    err = md_text_append(doc.root, false, &text);
+    err = md_text_append(doc.root, MdTextTitle, &text);
   }
   md_close(&doc);
   if (ErrKindNone != err.kind) {
@@ -2237,7 +2251,7 @@ static void md_render_toc(Sb *sb, const Titles *titles) {
 // end. An article is linted first and opens with its table of contents.
 __attribute__((warn_unused_result)) static Error
 md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
-               FileSyncOptions file_sync) {
+               FileSyncOptions file_sync, Sb *search_text) {
   assert(bytes_ends_with(md_path, S(".md")));
   assert(sb);
   assert(scratch);
@@ -2266,6 +2280,9 @@ md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
     assert(ErrKindNone != err.kind || r.titles_next == titles.len);
     if (ErrKindNone == err.kind) {
       err = md_render_footnote_definitions(sb, &defs, scratch);
+    }
+    if (ErrKindNone == err.kind && search_text) {
+      err = md_text_append(doc.root, MdTextSearch, search_text);
     }
   }
   md_close(&doc);
@@ -2725,6 +2742,7 @@ typedef struct {
   Bytes text_title;
   // The table of contents, the body and the footnotes.
   Bytes body_html;
+  Bytes search_text;
   u64 duration_ns;
 } ArticleDraft;
 
@@ -2773,7 +2791,9 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   const Bytes text_title = title.text;
 
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
-  err = md_body_append(body, path, true, &sb, ctx->scratch, ctx->file_sync);
+  Sb search_text = sb_make(ctx->arena, md.len);
+  err = md_body_append(body, path, true, &sb, ctx->scratch, ctx->file_sync,
+                       &search_text);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
   }
@@ -2790,6 +2810,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
       .html_title = html_title,
       .text_title = text_title,
       .body_html = sb_bytes(&sb),
+      .search_text = sb_bytes(&search_text),
       .duration_ns = now_ns() - start,
   };
   assert(html_title.len > 0);
@@ -2857,6 +2878,7 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
       .tags = draft->metadata.tags,
       .tags_len = draft->metadata.tags_len,
       .html_output = sb_bytes(&sb),
+      .search_text = draft->search_text,
   };
 
   // A complete article, with a page that is not empty.
@@ -3183,7 +3205,7 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
     return blog_error("failed to read index.md: invalid utf8");
   }
   err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch,
-                       ctx->file_sync);
+                       ctx->file_sync, NULL);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -3245,6 +3267,87 @@ generate_rss(const Ctx *ctx, Article *articles, usize articles_len) {
   }
 
   printf("\xe2\x9a\x99\xef\xb8\x8f generated feed.xml: %" PRIu64 " us\n",
+         (now_ns() - start) / Microsecond);
+  return (Error){.kind = ErrKindNone};
+}
+
+// A JSON string: quotes, backslashes and control characters escaped.
+static void sb_append_json_string(Sb *sb, Bytes s) {
+  assert(sb);
+  assert(utf8_is_valid(s));
+  const usize len_before = sb->len;
+
+  sb_append_byte(sb, '"');
+  usize run_start = 0;
+  for (usize i = 0; i < s.len; i++) {
+    const u8 c = s.data[i];
+    if (c >= 0x20 && '"' != c && '\\' != c) {
+      continue;
+    }
+    sb_append(sb, bytes_subslice(s, run_start, i));
+    run_start = i + 1;
+    switch (c) {
+    case '"':
+      sb_append(sb, S("\\\""));
+      break;
+    case '\\':
+      sb_append(sb, S("\\\\"));
+      break;
+    case '\n':
+      sb_append(sb, S("\\n"));
+      break;
+    case '\r':
+      sb_append(sb, S("\\r"));
+      break;
+    case '\t':
+      sb_append(sb, S("\\t"));
+      break;
+    default: {
+      static const char hex[] = "0123456789abcdef";
+      sb_append(sb, S("\\u00"));
+      sb_append_byte(sb, (u8)hex[c >> 4]);
+      sb_append_byte(sb, (u8)hex[c & 15]);
+    }
+    }
+  }
+  sb_append(sb, bytes_subslice(s, run_start, s.len));
+  sb_append_byte(sb, '"');
+
+  assert(sb->len >= len_before + s.len + 2);
+}
+
+// The articles' titles and text, newest first, for search.js: one small file
+// rather than every page.
+__attribute__((warn_unused_result)) static Error
+generate_search_index(const Ctx *ctx, Article *articles, usize articles_len) {
+  assert(ctx);
+  assert(articles || 0 == articles_len);
+  const u64 start = now_ns();
+
+  articles_sort_by_creation_date(articles, articles_len, true);
+  usize text_len = 0;
+  for (usize i = 0; i < articles_len; i++) {
+    text_len += articles[i].search_text.len + articles[i].text_title.len;
+  }
+  Sb sb = sb_make(ctx->arena, text_len + text_len / 8 + 4096);
+  sb_append(&sb, S("["));
+  for (usize i = 0; i < articles_len; i++) {
+    const Article *const a = &articles[i];
+    sb_append(&sb, i > 0 ? S(",\n{\"path\":") : S("\n{\"path\":"));
+    sb_append_json_string(&sb, a->html_path);
+    sb_append(&sb, S(",\"title\":"));
+    sb_append_json_string(&sb, a->text_title);
+    sb_append(&sb, S(",\"text\":"));
+    sb_append_json_string(&sb, a->search_text);
+    sb_append_byte(&sb, '}');
+  }
+  sb_append(&sb, S("\n]\n"));
+
+  const Error err = write_file(ctx, S("search.json"), sb_bytes(&sb));
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  printf("\xe2\x9a\x99\xef\xb8\x8f generated search.json: %" PRIu64 " us\n",
          (now_ns() - start) / Microsecond);
   return (Error){.kind = ErrKindNone};
 }
@@ -3508,6 +3611,11 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     return err;
   }
   err = generate_rss(ctx, articles, articles_len);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+
+  err = generate_search_index(ctx, articles, articles_len);
   if (ErrKindNone != err.kind) {
     return err;
   }
