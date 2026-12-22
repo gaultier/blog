@@ -1,5 +1,5 @@
 // The blog generator: markdown articles in, HTML pages, a tag index and an Atom
-// feed out. A unity build: `lib.c` and friends come from `file_send_c`.
+// feed out. A unity build: `lib.c` and friends come from `vendor/pg_std`.
 //
 // Memory: everything lives in one arena that is never freed, except the
 // markdown documents, which live in a scratch arena that is reset after each.
@@ -33,11 +33,10 @@ static const Uuid FEED_UUID = {{0x9c, 0x06, 0x5c, 0x53, 0x31, 0xbc, 0x40, 0x49,
 
 // Kept sorted and disjoint from `CUSTOM_LANGS`; `check_langs` asserts both.
 static const char *const STANDARD_LANGS[] = {
-    "c",          "cmake",    "cpp",       "css",      "diff",
-    "dockerfile", "go",       "html",      "javascript", "json",
-    "kotlin",     "lua",      "makefile",  "markdown", "plaintext",
-    "rust",       "scheme",   "shell",     "sql",      "x86asm",
-    "yaml",
+    "c",        "cmake",    "cpp",        "css",  "diff",   "dockerfile",
+    "go",       "html",     "javascript", "json", "kotlin", "lua",
+    "makefile", "markdown", "plaintext",  "rust", "scheme", "shell",
+    "sql",      "x86asm",   "yaml",
 };
 static const char *const CUSTOM_LANGS[] = {"awk", "dtrace", "gnuplot", "odin",
                                            "toml"};
@@ -91,95 +90,6 @@ __attribute__((warn_unused_result)) static u64 now_ns(void) {
   struct timespec ts = {0};
   assert(0 == clock_gettime(CLOCK_MONOTONIC, &ts));
   return (u64)ts.tv_sec * Second + (u64)ts.tv_nsec;
-}
-
-// ---------- String builder ----------
-
-// Grows inside its arena: in place when it is the last allocation, by copy
-// otherwise. Running out of memory is fatal.
-typedef struct {
-  u8 *data;
-  usize len;
-  usize cap;
-  Arena *arena;
-} Sb;
-
-__attribute__((warn_unused_result)) static Sb sb_make(Arena *arena,
-                                                      usize cap) {
-  assert(arena);
-  assert(cap > 0);
-
-  u8 *const data = arena_alloc(arena, 1, 1, cap);
-  assert(data && "oom");
-  return (Sb){.data = data, .cap = cap, .arena = arena};
-}
-
-static void sb_reserve(Sb *sb, usize extra) {
-  assert(sb);
-  assert(sb->data);
-  assert(sb->len <= sb->cap);
-
-  usize needed = 0;
-  assert(!__builtin_add_overflow(sb->len, extra, &needed));
-  if (needed <= sb->cap) {
-    return;
-  }
-
-  usize new_cap = sb->cap * 2;
-  if (new_cap < needed) {
-    new_cap = needed;
-  }
-  if (arena_extend_last(sb->arena, sb->data, sb->cap, new_cap)) {
-    sb->cap = new_cap;
-    return;
-  }
-
-  u8 *const data = arena_alloc(sb->arena, 1, 1, new_cap);
-  assert(data && "oom");
-  memcpy(data, sb->data, sb->len);
-  sb->data = data;
-  sb->cap = new_cap;
-  assert(sb->len + extra <= sb->cap);
-}
-
-static void sb_append(Sb *sb, Bytes s) {
-  assert(sb);
-
-  if (0 == s.len) {
-    return;
-  }
-  assert(s.data);
-
-  sb_reserve(sb, s.len);
-  memcpy(sb->data + sb->len, s.data, s.len);
-  sb->len += s.len;
-}
-
-static void sb_append_cstr(Sb *sb, const char *s) {
-  assert(s);
-  sb_append(sb, bytes_from_cstr(s));
-}
-
-static void sb_append_byte(Sb *sb, u8 c) {
-  assert(sb);
-  sb_reserve(sb, 1);
-  sb->data[sb->len] = c;
-  sb->len += 1;
-}
-
-static void sb_append_usize(Sb *sb, usize n) {
-  assert(sb);
-  const usize digits = usize_digits_base_10(n);
-  sb_reserve(sb, digits);
-  assert(digits ==
-         encode_usize_base_10(n, bytes_make(sb->data + sb->len, digits)));
-  sb->len += digits;
-}
-
-__attribute__((warn_unused_result)) static Bytes sb_bytes(const Sb *sb) {
-  assert(sb);
-  assert(sb->len <= sb->cap);
-  return bytes_make(sb->data, sb->len);
 }
 
 // ---------- Text ----------
@@ -467,8 +377,8 @@ static void article_assert_invariants(const Article *a) {
 
   assert(a->html_title.len > 0);
   assert(a->text_title.len > 0);
-  assert(bytes_eq_cstr(path_get_ext(a->html_path, PATH_SEPARATOR_UNIX),
-                       ".html"));
+  assert(
+      bytes_eq_cstr(path_get_ext(a->html_path, PATH_SEPARATOR_UNIX), ".html"));
   // The page is named after its markdown, so that the links to it resolve.
   const Bytes stem = bytes_take(a->html_path, a->html_path.len - 4);
   assert(stem.len + 2 == a->git_stat.path_from_git_root.len);
@@ -549,8 +459,8 @@ static void git_stats_sort_by_path(GitStat *stats, usize len) {
 
 // Split `line` on tabs, into at most 3 parts like Rust's `splitn(3, '\t')`.
 // Returns how many parts there are.
-__attribute__((warn_unused_result)) static usize git_split_tabs(Bytes line,
-                                                                Bytes parts[3]) {
+__attribute__((warn_unused_result)) static usize
+git_split_tabs(Bytes line, Bytes parts[3]) {
   assert(parts);
 
   usize count = 0;
@@ -604,9 +514,8 @@ git_parse_log(Bytes output, Arena *arena, GitStats *dst) {
          i++) {
       bytes_advance(&date, 1);
     }
-    for (usize i = 0; i < line.len && date.len > 0 &&
-                      '\'' == date.data[date.len - 1];
-         i++) {
+    for (usize i = 0;
+         i < line.len && date.len > 0 && '\'' == date.data[date.len - 1]; i++) {
       date.len -= 1;
     }
     if (0 == date.len) {
@@ -726,8 +635,7 @@ git_parse_log(Bytes output, Arena *arena, GitStats *dst) {
 
 // Run `argv` and collect its stdout. Its stderr is ours.
 __attribute__((warn_unused_result)) static Error
-git_run_wait(UnixProcess *process, const char *what, Arena *arena,
-             Bytes *dst) {
+git_run_wait(UnixProcess *process, const char *what, Arena *arena, Bytes *dst) {
   assert(process);
   assert(what);
 
@@ -1042,8 +950,7 @@ __attribute__((warn_unused_result)) static Bytes md_literal(cmark_node *node) {
   return bytes_make((u8 *)ptr, len);
 }
 
-__attribute__((warn_unused_result)) static Bytes
-md_strip_newline(Bytes s) {
+__attribute__((warn_unused_result)) static Bytes md_strip_newline(Bytes s) {
   if (s.len > 0 && '\n' == s.data[s.len - 1]) {
     s.len -= 1;
   }
@@ -1057,7 +964,8 @@ md_block_value(cmark_node *node) {
 }
 
 // The first word of the info string of a code block, or nothing.
-__attribute__((warn_unused_result)) static Bytes md_code_lang(cmark_node *node) {
+__attribute__((warn_unused_result)) static Bytes
+md_code_lang(cmark_node *node) {
   const char *const info = cmark_node_get_fence_info(node);
   if (!info) {
     return (Bytes){0};
@@ -1104,8 +1012,7 @@ __attribute__((warn_unused_result)) static Error
 md_unsupported(cmark_node *node) {
   const cmark_node_type type = cmark_node_get_type(node);
   return blog_error("unsupported markdown node: type=%d position=%d:%d",
-                    (i32)type, md_line(node),
-                    md_column(node));
+                    (i32)type, md_line(node), md_column(node));
 }
 
 // `label` lowercased, with its whitespace collapsed to single spaces.
@@ -1168,8 +1075,8 @@ md_to_text_rec(cmark_node *node, Sb *out, usize depth) {
   assert(node);
   assert(out);
   if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d",
-                      md_line(node), md_column(node));
+    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
+                      md_column(node));
   }
   const usize len_before = out->len;
 
@@ -1242,8 +1149,8 @@ __attribute__((warn_unused_result)) static Error
 md_alt_text_rec(cmark_node *node, Sb *out, usize depth) {
   assert(node);
   if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d",
-                      md_line(node), md_column(node));
+    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
+                      md_column(node));
   }
 
   const MdKind kind = md_kind(node);
@@ -1271,13 +1178,12 @@ md_alt_text_rec(cmark_node *node, Sb *out, usize depth) {
 // Collect the top level headings, with a unique slug each. The slugs are
 // counted per slug and not per text: `Foo!` and `Foo?` slug alike.
 __attribute__((warn_unused_result)) static Error
-md_collect_titles(cmark_node *node, Titles *titles, Arena *arena,
-                  usize depth) {
+md_collect_titles(cmark_node *node, Titles *titles, Arena *arena, usize depth) {
   assert(node);
   assert(titles);
   if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d",
-                      md_line(node), md_column(node));
+    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
+                      md_column(node));
   }
 
   const MdKind kind = md_kind(node);
@@ -1369,8 +1275,8 @@ md_lint_rec(cmark_node *node, Bytes md_path, u8 *previous_heading_depth,
   assert(*previous_heading_depth <= 6);
   assert(md_path.len > 0);
   if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d",
-                      md_line(node), md_column(node));
+    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
+                      md_column(node));
   }
 
   switch (md_kind(node)) {
@@ -1469,8 +1375,8 @@ md_lint_rec(cmark_node *node, Bytes md_path, u8 *previous_heading_depth,
 
   for (cmark_node *c = cmark_node_first_child(node); c;
        c = cmark_node_next(c)) {
-    const Error err = md_lint_rec(c, md_path, previous_heading_depth,
-                                  depth + 1);
+    const Error err =
+        md_lint_rec(c, md_path, previous_heading_depth, depth + 1);
     if (ErrKindNone != err.kind) {
       return err;
     }
@@ -1492,10 +1398,9 @@ __attribute__((warn_unused_result)) static Error md_lint(cmark_node *root,
   return err;
 }
 
-static const char CODE_BLOCK_HEADER_START[] =
-    "<pre>\n"
-    "  <div class=\"code-header\">\n"
-    "    <span>";
+static const char CODE_BLOCK_HEADER_START[] = "<pre>\n"
+                                              "  <div class=\"code-header\">\n"
+                                              "    <span>";
 static const char CODE_BLOCK_HEADER_END[] =
     "</span>\n"
     "    <button class=\"copy-code\" type=\"button\"><svg aria-hidden=\"true\" "
@@ -1544,8 +1449,8 @@ md_to_html_rec(MdRender *r, cmark_node *node, bool inside_thead, usize depth) {
   assert(r->titles);
   assert(node);
   if (depth > MD_DEPTH_MAX) {
-    return blog_error("markdown nested too deep: position=%d:%d",
-                      md_line(node), md_column(node));
+    return blog_error("markdown nested too deep: position=%d:%d", md_line(node),
+                      md_column(node));
   }
 
   const MdKind kind = md_kind(node);
@@ -1911,8 +1816,10 @@ md_to_html(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
   Sb sb = sb_make(arena, md.len * 2 + 16);
   FootnoteDefs defs = footnote_defs_make(scratch);
   const Titles no_titles = {0};
-  MdRender r = {
-      .sb = &sb, .footnote_defs = &defs, .titles = &no_titles, .scratch = scratch};
+  MdRender r = {.sb = &sb,
+                .footnote_defs = &defs,
+                .titles = &no_titles,
+                .scratch = scratch};
 
   cmark_node *const p = md_only_paragraph(doc.root);
   if (p) {
@@ -2041,8 +1948,10 @@ md_html_append(Bytes md, Sb *sb, Arena *scratch) {
   err = md_collect_titles(doc.root, &titles, scratch, 0);
   if (ErrKindNone == err.kind) {
     FootnoteDefs defs = footnote_defs_make(scratch);
-    MdRender r = {
-        .sb = sb, .footnote_defs = &defs, .titles = &titles, .scratch = scratch};
+    MdRender r = {.sb = sb,
+                  .footnote_defs = &defs,
+                  .titles = &titles,
+                  .scratch = scratch};
     err = md_to_html_rec(&r, doc.root, false, 0);
     if (ErrKindNone == err.kind) {
       err = md_render_footnote_definitions(sb, &defs, scratch);
@@ -2114,8 +2023,8 @@ md_parse_metadata(Bytes md, Arena *arena, Metadata *dst) {
 // Everything after the `---` line that closes the metadata. It is a line of
 // its own, after the `Title:` and `Tags:` lines: a `---` in the title or a
 // thematic break further down is not it.
-__attribute__((warn_unused_result)) static bool
-md_strip_metadata(Bytes md, Bytes *dst) {
+__attribute__((warn_unused_result)) static bool md_strip_metadata(Bytes md,
+                                                                  Bytes *dst) {
   assert(dst);
 
   usize offset = 0;
@@ -2398,8 +2307,8 @@ tags_page_build(const Article *articles, usize articles_len, Bytes html_header,
   usize k = 0;
   for (usize i = 0; i < articles_len; i++) {
     for (usize j = 0; j < articles[i].tags_len; j++) {
-      entries[k] = (TagEntry){.tag = articles[i].tags[j],
-                              .article = &articles[i]};
+      entries[k] =
+          (TagEntry){.tag = articles[i].tags[j], .article = &articles[i]};
       k += 1;
     }
   }
@@ -2441,9 +2350,8 @@ tags_page_build(const Article *articles, usize articles_len, Bytes html_header,
   }
 
   Sb sb = sb_make(arena, 64000);
-  sb_append(&sb,
-            S("<!DOCTYPE html>\n<html>\n<head>\n<title>Articles by "
-              "tag</title>\n"));
+  sb_append(&sb, S("<!DOCTYPE html>\n<html>\n<head>\n<title>Articles by "
+                   "tag</title>\n"));
   sb_append(&sb, html_header);
   sb_append(&sb, S(BACK_LINK));
   sb_append(&sb, S("\n<h1>Articles by tag</h1>\n<ul>\n"));
@@ -2628,8 +2536,8 @@ generate_home_page(Ctx *ctx, Article *articles, usize articles_len) {
   sb_append(&sb, S("  </ul>\n</div>\n"));
 
   Bytes index_md = {0};
-  Error err =
-      platform_read_file_sync(ctx->platform, S("index.md"), ctx->arena, &index_md);
+  Error err = platform_read_file_sync(ctx->platform, S("index.md"), ctx->arena,
+                                      &index_md);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to read index.md: %s",
                       error_kind_to_cstr(err.kind));
@@ -2893,12 +2801,11 @@ int main(int argc, char *argv[]) {
 
   Arena arena = {0};
   assert(ErrKindNone ==
-         arena_init_valloc(platform, 1ULL * GiB, ARENA_OPTS_NONE, &arena)
-             .kind);
+         arena_init_valloc(platform, 1ULL * GiB, ARENA_OPTS_NONE, &arena).kind);
   Arena scratch = {0};
-  assert(ErrKindNone ==
-         arena_init_valloc(platform, 256 * MiB, ARENA_OPTS_NONE, &scratch)
-             .kind);
+  assert(
+      ErrKindNone ==
+      arena_init_valloc(platform, 256 * MiB, ARENA_OPTS_NONE, &scratch).kind);
 
 #ifdef WITH_TESTS
   if (argc >= 2 && 0 == strcmp(argv[1], "test")) {

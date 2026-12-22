@@ -248,9 +248,10 @@ static void test_md_arena_realloc(void) {
 }
 
 static void test_html_slug(void) {
-  assert(bytes_eq_cstr(html_slug(S("Hello, World!"), test_arena),
-                       "hello-world"));
-  assert(bytes_eq_cstr(html_slug(S("C++ & C#"), test_arena), "cplusplus-csharp"));
+  assert(
+      bytes_eq_cstr(html_slug(S("Hello, World!"), test_arena), "hello-world"));
+  assert(
+      bytes_eq_cstr(html_slug(S("C++ & C#"), test_arena), "cplusplus-csharp"));
   assert(bytes_eq_cstr(html_slug(S("--a  b--"), test_arena), "a-b"));
   assert(bytes_eq_cstr(html_slug(S("caf\xc3\xa9 au lait"), test_arena),
                        "caf-au-lait"));
@@ -269,7 +270,8 @@ static void test_feed_titles_are_plain_text_escaped_once(void) {
          rss_build(articles, ARRAY_LEN(articles), test_arena, &xml).kind);
 
   // Escaped exactly once. `&amp;quot;` was the double escaped output.
-  assert(test_contains(xml, "<title>Perhaps Rust needs &quot;defer&quot;</title>"));
+  assert(test_contains(xml,
+                       "<title>Perhaps Rust needs &quot;defer&quot;</title>"));
   assert(!test_contains(xml, "&amp;quot;"));
   // An Atom title is `type="text"`: no markup.
   assert(test_contains(xml, "<title>In Rust, let _ = ... is special</title>"));
@@ -357,7 +359,8 @@ static void test_sanitizing_escapes_exactly_the_html_specials(void) {
     sb_append(&sb, S("prefix"));
     sb_append_html_escaped(&sb, s, false);
     assert(bytes_starts_with(sb_bytes(&sb), S("prefix")));
-    assert(bytes_eq_cstr(bytes_subslice(sb_bytes(&sb), 6, sb.len), cases[i][1]));
+    assert(
+        bytes_eq_cstr(bytes_subslice(sb_bytes(&sb), 6, sb.len), cases[i][1]));
   }
 }
 
@@ -382,12 +385,13 @@ static void test_task_list_markers_are_dropped(void) {
 
 static void test_a_footnote_reference_gets_the_id_of_its_definition(void) {
   // Labels are matched with Unicode case folding: `ß` and `SS`.
-  const Bytes html =
-      test_render_md_ok("x[^Stra\xc3\x9f" "e]\n\n[^STRASSE]: def\n");
+  const Bytes html = test_render_md_ok("x[^Stra\xc3\x9f"
+                                       "e]\n\n[^STRASSE]: def\n");
   assert(test_contains(html, "href=\"#fn-strasse\""));
   assert(test_contains(html, "<li id=\"fn-strasse\">"));
   // The reference shows its label as written.
-  assert(test_contains(html, ">Stra\xc3\x9f" "e</a></sup>"));
+  assert(test_contains(html, ">Stra\xc3\x9f"
+                             "e</a></sup>"));
 }
 
 static void test_heading_lint_rejects_a_top_level_heading(void) {
@@ -401,10 +405,12 @@ test_heading_lint_requires_headings_to_nest_one_level_at_a_time(void) {
   assert(ErrKindNone != test_lint_md("## Two\n\n#### Four\n").kind);
   // The first heading is one level below the title.
   assert(ErrKindNone != test_lint_md("### Three first\n").kind);
-  assert(ErrKindNone == test_lint_md("## Two\n\n### Three\n\n#### Four\n").kind);
-  // Coming back up may skip levels.
   assert(ErrKindNone ==
-         test_lint_md("## Two\n\n### Three\n\n#### Four\n\n## Two again\n").kind);
+         test_lint_md("## Two\n\n### Three\n\n#### Four\n").kind);
+  // Coming back up may skip levels.
+  assert(
+      ErrKindNone ==
+      test_lint_md("## Two\n\n### Three\n\n#### Four\n\n## Two again\n").kind);
 }
 
 static void test_toc_survives_headings_that_do_not_nest(void) {
@@ -470,7 +476,8 @@ static void test_a_rename_keeps_the_original_creation_date(void) {
   assert(1 == stats.len);
   assert(bytes_eq_cstr(stats.data[0].path_from_git_root,
                        "advent_of_code_2018_5.md"));
-  assert(bytes_eq_cstr(stats.data[0].creation_date, "2019-09-04T08:41:29+02:00"));
+  assert(
+      bytes_eq_cstr(stats.data[0].creation_date, "2019-09-04T08:41:29+02:00"));
   assert(bytes_eq_cstr(stats.data[0].modification_date,
                        "2019-09-05T11:45:48+02:00"));
 }
@@ -488,7 +495,8 @@ static void test_add_modify_and_delete_are_tracked(void) {
   assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
   assert(1 == stats.len);
   assert(bytes_eq_cstr(stats.data[0].path_from_git_root, "kept.md"));
-  assert(bytes_eq_cstr(stats.data[0].creation_date, "2024-01-01T00:00:00+00:00"));
+  assert(
+      bytes_eq_cstr(stats.data[0].creation_date, "2024-01-01T00:00:00+00:00"));
   assert(bytes_eq_cstr(stats.data[0].modification_date,
                        "2024-02-01T00:00:00+00:00"));
 }
@@ -519,10 +527,10 @@ static void test_footnotes_keep_their_labels_and_source_order(void) {
       html, "<a href=\"#fn-b\" id=\"fnref-b\" data-footnote-ref>b</a>"));
   assert(test_contains(
       html, "<a href=\"#fn-a\" id=\"fnref-a\" data-footnote-ref>a</a>"));
-  const Find a = bytes_find(html, S("<li id=\"fn-a\">"),
-                            FindOptionsIndexAtNeedleStart);
-  const Find b = bytes_find(html, S("<li id=\"fn-b\">"),
-                            FindOptionsIndexAtNeedleStart);
+  const Find a =
+      bytes_find(html, S("<li id=\"fn-a\">"), FindOptionsIndexAtNeedleStart);
+  const Find b =
+      bytes_find(html, S("<li id=\"fn-b\">"), FindOptionsIndexAtNeedleStart);
   assert(a.found && b.found);
   assert(a.idx < b.idx);
 }
@@ -534,9 +542,9 @@ static void test_unsupported_nodes_are_reported_not_panicked_on(void) {
 
   // A link reference definition is resolved into plain links.
   assert(bytes_eq_cstr(test_render_md_ok("[ref]: /blog/somewhere\n"), ""));
-  assert(bytes_eq_cstr(
-      test_render_md_ok("[x][ref]\n\n[ref]: /blog/somewhere\n"),
-      "<p><a href=\"/blog/somewhere\">x</a></p>\n"));
+  assert(
+      bytes_eq_cstr(test_render_md_ok("[x][ref]\n\n[ref]: /blog/somewhere\n"),
+                    "<p><a href=\"/blog/somewhere\">x</a></p>\n"));
 }
 
 static void test_the_metadata_delimiter_is_a_line_of_its_own(void) {
@@ -566,12 +574,12 @@ static void test_metadata_is_parsed_and_trimmed(void) {
 
   assert(ErrKindNone !=
          md_parse_metadata(S("Titl: A\nTags: b\n"), test_arena, &m).kind);
-  assert(ErrKindNone != md_parse_metadata(S("Title: A\n"), test_arena, &m).kind);
+  assert(ErrKindNone !=
+         md_parse_metadata(S("Title: A\n"), test_arena, &m).kind);
 }
 
 static void test_image_url_and_alt_are_escaped(void) {
-  const Bytes html =
-      test_render_md_ok("![a \"quoted\" alt](/img/a&b.png)\n");
+  const Bytes html = test_render_md_ok("![a \"quoted\" alt](/img/a&b.png)\n");
   assert(test_contains(html, "alt=\"a &quot;quoted&quot; alt\""));
   assert(test_contains(html, "src=\"/img/a&amp;b.png\""));
 }
@@ -630,10 +638,11 @@ static void test_tags_page_groups_and_orders(void) {
                                         S("<footer>"), test_arena, &html)
                             .kind);
   // Tags in order, articles oldest first.
-  const Find c = bytes_find(html, S("<li id=\"c\"><span class=\"tag\">C</span>: 2"),
-                            FindOptionsIndexAtNeedleStart);
-  const Find zig = bytes_find(html, S("<li id=\"zig\">"),
-                              FindOptionsIndexAtNeedleStart);
+  const Find c =
+      bytes_find(html, S("<li id=\"c\"><span class=\"tag\">C</span>: 2"),
+                 FindOptionsIndexAtNeedleStart);
+  const Find zig =
+      bytes_find(html, S("<li id=\"zig\">"), FindOptionsIndexAtNeedleStart);
   const Find a = bytes_find(html, S("a.html"), FindOptionsIndexAtNeedleStart);
   const Find b = bytes_find(html, S("b.html"), FindOptionsIndexAtNeedleStart);
   assert(c.found && zig.found && a.found && b.found);
@@ -684,7 +693,8 @@ static void test_anchors_are_deduplicated_on_the_slug(void) {
   assert(ErrKindNone ==
          md_parse(S("# Foo!\n\n# Foo?\n\n# Foo!\n"), test_scratch, &doc).kind);
   Titles titles = titles_make(test_scratch);
-  assert(ErrKindNone == md_collect_titles(doc.root, &titles, test_scratch, 0).kind);
+  assert(ErrKindNone ==
+         md_collect_titles(doc.root, &titles, test_scratch, 0).kind);
 
   assert(3 == titles.len);
   assert(bytes_eq_cstr(titles.data[0].slug, "foo"));

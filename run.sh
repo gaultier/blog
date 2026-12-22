@@ -6,7 +6,7 @@ set -e
 #   ./run.sh debug|debug_asan|release [test [filter]]
 #
 # `lib.c` and the other shared files come from `LIBC_DIR`, by default the
-# `vendor/file_send_c` submodule (`git submodule update --init`). libcmark-gfm
+# `vendor/pg_std` submodule (`git submodule update --init`). libcmark-gfm
 # is built from `vendor/cmark-gfm` into `target/c/<mode>/`, once.
 
 usage() {
@@ -23,11 +23,11 @@ shift
 CMD="${1:-}"
 
 CC="${CC:-clang}"
-LIBC_DIR="${LIBC_DIR:-vendor/file_send_c}"
+LIBC_DIR="${LIBC_DIR:-vendor/pg_std}"
 CMARK_DIR="vendor/cmark-gfm"
 OUT="target/c/$MODE"
 
-# The same warning set as `file_send_c`, minus unused functions: `lib.c` is a
+# The same warning set as `pg_std`, minus unused functions: `lib.c` is a
 # library of `static` functions and this program uses some of them.
 #
 # `_POSIX_C_SOURCE` for POSIX.1-2008 on glibc and musl, and `_DARWIN_C_SOURCE`
