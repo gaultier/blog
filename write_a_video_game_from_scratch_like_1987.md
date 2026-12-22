@@ -19,7 +19,7 @@ And I thought it would be fun to make with the same principles a full-fledged GU
 
 Will it be hundred of megabytes when we finish? How much work is it really? Can a hobbyist make this in a few hours? 
 
-![The game running on Linux (XWayland)](https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png)
+![The game running on Linux (XWayland)](write_a_video_game_from_scratch_like_1987_screenshot.png)
 
 ![The game executable running unmodified on FreeBSD (X11) through Linux binary compatibility](game-x11-freebsd.png)
 
@@ -1262,7 +1262,7 @@ uncover_cells_flood_fill :: proc(
 There are a few helpers here and there that are simple, but otherwise... that's it, that's the end. We're done! All under 1000 lines of code without any tricks or clever things.
 
 
-![Screenshot](https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png)
+![Screenshot](write_a_video_game_from_scratch_like_1987_screenshot.png)
 
 ## Conclusion
 
