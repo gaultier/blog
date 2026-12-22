@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -145,8 +145,8 @@ Do not edit it by hand.
 </blockquote>
 <p>And I thought it would be fun to make with the same principles a full-fledged GUI application: the cult video game Minesweeper.</p>
 <p>Will it be hundred of megabytes when we finish? How much work is it really? Can a hobbyist make this in a few hours?</p>
-<p><img src="https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png" alt="The game running on Linux (XWayland)" /></p>
-<p><img src="game-x11-freebsd.png" alt="The game executable running unmodified on FreeBSD (X11) through Linux binary compatibility" /></p>
+<p><img src="https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png" alt="The game running on Linux (XWayland)" loading="lazy" decoding="async" /></p>
+<p><img src="game-x11-freebsd.png" alt="The game executable running unmodified on FreeBSD (X11) through Linux binary compatibility" width="1443" height="785" loading="lazy" decoding="async" /></p>
 <figure>
     <video controls>
       <source src="screencast.mp4" type="video/mp4">
@@ -790,7 +790,7 @@ main :: proc() {
 }</code></pre>
 </div>
 <p>We now see:</p>
-<p><img src="game-x11-empty-background.png" alt="Empty yellow window" /></p>
+<p><img src="game-x11-empty-background.png" alt="Empty yellow window" width="452" height="491" loading="lazy" decoding="async" /></p>
 <p>Time to start programming the game itself!</p>
 <h2 id="loading-assets">
   <a class="title" href="#loading-assets">Loading assets</a>
@@ -798,7 +798,7 @@ main :: proc() {
 </h2>
 <p>What's a game without nice looking pictures <del>stolen from somewhere on the internet</del> ?</p>
 <p>Here is our sprite, the one image containing all our assets:</p>
-<p><img src="game-x11-sprite.png" alt="Our sprite" /></p>
+<p><img src="game-x11-sprite.png" alt="Our sprite" width="144" height="91" loading="lazy" decoding="async" /></p>
 <p>Odin has a nice feature to embed the image file in our executable which makes redistribution a breeze and startup a bit faster, so we'll do that:</p>
 <div class="code-block">
   <div class="code-header">
@@ -1044,7 +1044,7 @@ x11_copy_area :: proc(
 	)</code></pre>
 </div>
 <p>Result:</p>
-<p><img src="game-x11-first-image.png" alt="First images on the screen" /></p>
+<p><img src="game-x11-first-image.png" alt="First images on the screen" width="284" height="322" loading="lazy" decoding="async" /></p>
 <p>We are now ready to focus on the game entities.</p>
 <h2 id="the-game-entities">
   <a class="title" href="#the-game-entities">The game entities</a>
@@ -1164,7 +1164,7 @@ ASSET_COORDINATES: [Entity_kind]Position = {
 }</code></pre>
 </div>
 <p>And here is what we get:</p>
-<p><img src="game-x11-first-scene.png" alt="First scene" /></p>
+<p><img src="game-x11-first-scene.png" alt="First scene" width="284" height="322" loading="lazy" decoding="async" /></p>
 <p>The next step is to respond to events.</p>
 <h2 id="reacting-to-keyboard-and-mouse-events">
   <a class="title" href="#reacting-to-keyboard-and-mouse-events">Reacting to keyboard and mouse events</a>
@@ -1371,7 +1371,7 @@ locate_entity_by_coordinate :: proc(win_x: u16, win_y: u16) -&gt; (idx: int, row
 }</code></pre>
 </div>
 <p>There are a few helpers here and there that are simple, but otherwise... that's it, that's the end. We're done! All under 1000 lines of code without any tricks or clever things.</p>
-<p><img src="https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png" alt="Screenshot" /></p>
+<p><img src="https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png" alt="Screenshot" loading="lazy" decoding="async" /></p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
   <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>

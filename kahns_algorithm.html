@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -164,7 +164,7 @@ Do not edit it by hand.
 <p>Graphs are everywhere in Software Engineering, or so we are told by Computer Science teachers and interviewers. But sometimes, they do show up in real problems.</p>
 <p>Not too long ago, I was tasked to create a Web API to create and update a company's hierarchy of employee, and display that on a web page. Basically, who reports to whom.</p>
 <p>In the simple case, it's a tree, when an employee reports to exactly one manager.</p>
-<p><img src="kahns_algorithm_1.svg" alt="Employee hierarchy" /></p>
+<p><img src="kahns_algorithm_1.svg" alt="Employee hierarchy" width="1008" height="251" loading="lazy" decoding="async" /></p>
 <p>Here's the tree of employees in an organization. An employee reports to a manager, and this forms a tree. The root is the CEO since they report to no one and so they have no outgoing edge.</p>
 <p>An arrow (or 'edge') between two nodes means <code>&lt;source&gt; reports to &lt;destination&gt;</code>, for example: <code>Jane the CFO reports to Ellen the CEO</code>.</p>
 <p>But here is the twist: our API receives a list of <code>employee -&gt; manager</code> links, in any order:</p>
@@ -182,7 +182,7 @@ Miranda -&gt; Angela</code></pre>
 </div>
 <p>It opens the door to various invalid inputs: links that form a graph (an employee has multiple managers), multiple roots (e.g. multiple CEOs) or cycles.</p>
 <p>We have to detect those and reject them, such as this one:</p>
-<p><img src="kahns_algorithm_1_invalid.svg" alt="Invalid employee hierarchy" /></p>
+<p><img src="kahns_algorithm_1_invalid.svg" alt="Invalid employee hierarchy" width="1008" height="272" loading="lazy" decoding="async" /></p>
 <h2 id="the-database">
   <a class="title" href="#the-database">The database</a>
   <a class="hash-anchor" href="#the-database" aria-hidden="true" tabindex="-1"></a>
@@ -375,21 +375,21 @@ else
 <li>Line 5: We first pick a node with no incoming edge (it does not matter which one). For example, <code>Zoe</code>, and remove it from <code>S</code>. <code>S</code> is now: <code>[Bella, Miranda]</code>.</li>
 <li>Line 6: We add this node to the list of topologically sorted nodes, <code>L</code>. It now is: <code>[Zoe]</code>.</li>
 <li>Line 7: We then inspect each node that <code>Zoe</code> has an edge to. That means <code>Jane</code> and <code>Angela</code>. In terms of adjacency matrix, we simply read <code>Zoe's</code> row, and inspect cells with a <code>1</code> in it.</li>
-<li>Line 8: We remove such an edge, for example, <code>Zoe -&gt; Jane</code>. In terms of adjacency matrix, it means setting the cell on the row <code>Zoe</code> and column <code>Jane</code> to <code>0</code>. At this point, the graph looks like this: <img src="kahns_algorithm_2.svg" alt="Employee hierarchy, step 1" /></li>
+<li>Line 8: We remove such an edge, for example, <code>Zoe -&gt; Jane</code>. In terms of adjacency matrix, it means setting the cell on the row <code>Zoe</code> and column <code>Jane</code> to <code>0</code>. At this point, the graph looks like this: <img src="kahns_algorithm_2.svg" alt="Employee hierarchy, step 1" width="1008" height="272" loading="lazy" decoding="async" /></li>
 <li>Line 9: If <code>Jane</code> does not have another incoming edge, we add it to the set of all nodes with no incoming edge. That's the case here, so <code>S</code> now looks like: <code>[Bella, Miranda, Jane]</code>. We now loop to line 7 and handle the node <code>Angela</code> since <code>Jane</code> is taken care of.</li>
-<li>Line 7-10: We are now handling the node <code>Angela</code>. We remove the edge <code>Zoe -&gt; Angela</code>. We check whether the node <code>Angela</code> has incoming edges. It does, so we do <strong>not</strong> add it to <code>S</code>. The graph is now: <img src="kahns_algorithm_2_1.svg" alt="Employee hierarchy, step 2" /></li>
-<li>We are now done with the line 7 for loop, so go back to line 5 and pick this time <code>Bella</code>. And so on. The graph would now, to the algorithm, look like: <img src="kahns_algorithm_2_2.svg" alt="Employee hierarchy, step 3" /></li>
+<li>Line 7-10: We are now handling the node <code>Angela</code>. We remove the edge <code>Zoe -&gt; Angela</code>. We check whether the node <code>Angela</code> has incoming edges. It does, so we do <strong>not</strong> add it to <code>S</code>. The graph is now: <img src="kahns_algorithm_2_1.svg" alt="Employee hierarchy, step 2" width="1008" height="272" loading="lazy" decoding="async" /></li>
+<li>We are now done with the line 7 for loop, so go back to line 5 and pick this time <code>Bella</code>. And so on. The graph would now, to the algorithm, look like: <img src="kahns_algorithm_2_2.svg" alt="Employee hierarchy, step 3" width="755" height="251" loading="lazy" decoding="async" /></li>
 </ul>
 <hr />
 <p>And here are the next steps in images:</p>
 <ol>
-<li><img src="kahns_algorithm_2_3.svg" alt="Employee hierarchy, step 4" /></li>
-<li><img src="kahns_algorithm_2_4.svg" alt="Employee hierarchy, step 5" /></li>
-<li><img src="kahns_algorithm_2_5.svg" alt="Employee hierarchy, step 6" /></li>
-<li><img src="kahns_algorithm_2_6.svg" alt="Employee hierarchy, step 7" /></li>
-<li><img src="kahns_algorithm_2_7.svg" alt="Employee hierarchy, step 8" /></li>
-<li><img src="kahns_algorithm_2_8.svg" alt="Employee hierarchy, step 9" /></li>
-<li><img src="kahns_algorithm_2_9.svg" alt="Employee hierarchy, step 10" /></li>
+<li><img src="kahns_algorithm_2_3.svg" alt="Employee hierarchy, step 4" width="755" height="272" loading="lazy" decoding="async" /></li>
+<li><img src="kahns_algorithm_2_4.svg" alt="Employee hierarchy, step 5" width="468" height="251" loading="lazy" decoding="async" /></li>
+<li><img src="kahns_algorithm_2_5.svg" alt="Employee hierarchy, step 6" width="468" height="272" loading="lazy" decoding="async" /></li>
+<li><img src="kahns_algorithm_2_6.svg" alt="Employee hierarchy, step 7" width="368" height="155" loading="lazy" decoding="async" /></li>
+<li><img src="kahns_algorithm_2_7.svg" alt="Employee hierarchy, step 8" width="368" height="175" loading="lazy" decoding="async" /></li>
+<li><img src="kahns_algorithm_2_8.svg" alt="Employee hierarchy, step 9" width="175" height="155" loading="lazy" decoding="async" /></li>
+<li><img src="kahns_algorithm_2_9.svg" alt="Employee hierarchy, step 10" width="183" height="175" loading="lazy" decoding="async" /></li>
 </ol>
 <hr />
 <ul>
@@ -587,7 +587,7 @@ INSERT INTO people SELECT &quot;Zoe&quot;, rowid FROM people WHERE name = &quot;
   <a class="hash-anchor" href="#detecting-cycles" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>As we said earlier, we get that for free, so let's check our implementation against this invalid example:</p>
-<p><img src="kahns_algorithm_4.svg" alt="Employee hierarchy with cycle" /></p>
+<p><img src="kahns_algorithm_4.svg" alt="Employee hierarchy with cycle" width="755" height="467" loading="lazy" decoding="async" /></p>
 <p>We add the edge <code>Ellen -&gt; Zoe</code> to create a cycle:</p>
 <div class="code-block">
   <div class="code-header">
@@ -624,7 +624,7 @@ Error: Graph has at least one cycle</code></pre>
   <a class="hash-anchor" href="#detecting-multiple-roots" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>One thing that topological sorting does not do for us is to detect the case of multiple roots in the graph, for example:</p>
-<p><img src="kahns_algorithm_3.svg" alt="Employee hierarchy with multiple roots" /></p>
+<p><img src="kahns_algorithm_3.svg" alt="Employee hierarchy with multiple roots" width="1008" height="272" loading="lazy" decoding="async" /></p>
 <p>To do this, we simply scan the adjacency matrix and verify that there is only one row with only zeroes, that is, only one node that has no outgoing edges:</p>
 <div class="code-block">
   <div class="code-header">

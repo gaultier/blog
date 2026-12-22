@@ -1634,6 +1634,111 @@ fn capitalize_first(s: &str) -> Cow<'_, str> {
     res
 }
 
+// Enough for the header of a PNG, and the root element of an SVG.
+const IMAGE_HEADER_MAX: u64 = 4096;
+const IMAGE_SIDE_MAX: u64 = 100_000;
+
+fn image_size_png(data: &[u8]) -> Option<(u64, u64)> {
+    if data.len() < 24 || !data.starts_with(b"\x89PNG\r\n\x1a\n") || &data[12..16] != b"IHDR" {
+        return None;
+    }
+    let width = u32::from_be_bytes(data[16..20].try_into().unwrap()) as u64;
+    let height = u32::from_be_bytes(data[20..24].try_into().unwrap()) as u64;
+    ((1..=IMAGE_SIDE_MAX).contains(&width) && (1..=IMAGE_SIDE_MAX).contains(&height))
+        .then_some((width, height))
+}
+
+// A length of SVG, in thousandths of a pixel: a number, then `px`, `pt` or
+// nothing. Eats it from `s`.
+fn svg_length_milli_px(s: &mut &str) -> Option<u64> {
+    let digits = s.bytes().take_while(u8::is_ascii_digit).count();
+    if digits == 0 {
+        return None;
+    }
+    let mut milli: u64 = 0;
+    for b in s[..digits].bytes() {
+        if milli > IMAGE_SIDE_MAX * 1000 {
+            return None;
+        }
+        milli = milli * 10 + (b - b'0') as u64 * 1000;
+    }
+    *s = &s[digits..];
+    if let Some(rest) = s.strip_prefix('.') {
+        let fraction = rest.bytes().take_while(u8::is_ascii_digit).count();
+        let mut scale = 100;
+        for b in rest[..fraction].bytes() {
+            milli += (b - b'0') as u64 * scale;
+            scale /= 10;
+        }
+        *s = &rest[fraction..];
+    }
+    if let Some(rest) = s.strip_prefix("pt") {
+        // 1pt is 4/3 px.
+        milli = milli * 4 / 3;
+        *s = rest;
+    } else if let Some(rest) = s.strip_prefix("px") {
+        *s = rest;
+    }
+    Some(milli)
+}
+
+// The value of the attribute `name` (with its leading space) of `tag`.
+fn svg_attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let rest = &tag[tag.find(name)? + name.len()..];
+    Some(&rest[..rest.find('"')?])
+}
+
+// From the width and height of the root element, or else its viewBox.
+fn image_size_svg(data: &[u8]) -> Option<(u64, u64)> {
+    let data = String::from_utf8_lossy(data);
+    let tag = &data[data.find("<svg")?..];
+    let tag = &tag[..tag.find('>')?];
+
+    let both = || {
+        let mut w = svg_attribute(tag, " width=\"")?;
+        let mut h = svg_attribute(tag, " height=\"")?;
+        let width = svg_length_milli_px(&mut w)?;
+        let height = svg_length_milli_px(&mut h)?;
+        (w.is_empty() && h.is_empty()).then_some((width, height))
+    };
+    let view_box = || {
+        // `min-x min-y width height`.
+        let mut s = svg_attribute(tag, " viewBox=\"")?;
+        let mut numbers = [0u64; 4];
+        for n in &mut numbers {
+            s = s.trim_start_matches([' ', ',']);
+            *n = svg_length_milli_px(&mut s)?;
+        }
+        Some((numbers[2], numbers[3]))
+    };
+    let (width, height) = both().or_else(view_box)?;
+    // Rounded to the nearest pixel.
+    let (width, height) = ((width + 500) / 1000, (height + 500) / 1000);
+    ((1..=IMAGE_SIDE_MAX).contains(&width) && (1..=IMAGE_SIDE_MAX).contains(&height))
+        .then_some((width, height))
+}
+
+// The size of the local image at `url`, if it can be read.
+fn image_size(url: &str) -> Option<(u64, u64)> {
+    let path = url.strip_prefix("/blog/").unwrap_or(url);
+    if path.is_empty() || path.contains(':') || path.starts_with('/') {
+        return None;
+    }
+    let mut data = Vec::with_capacity(IMAGE_HEADER_MAX as usize);
+    let file = fs::File::open(path).ok()?;
+    (&file).take(IMAGE_HEADER_MAX).read_to_end(&mut data).ok()?;
+    if KEEP_FILES_OPEN.load(AtomicOrdering::Relaxed) {
+        std::mem::forget(file);
+    }
+    if path.ends_with(".png") {
+        image_size_png(&data)
+    } else if path.ends_with(".svg") {
+        image_size_svg(&data)
+    } else {
+        None
+    }
+}
+
 // A paragraph rendered without its `<p>`: the only one of a list item.
 fn md_paragraph_is_bare(paragraph: NodeRef) -> anyhow::Result<bool> {
     let Some(parent) = paragraph.parent() else {
@@ -1727,7 +1832,12 @@ fn md_html_render<'a>(
                 text_sanitize_for_html_into(content, url, false);
                 content.extend_from_slice(br#"" alt=""#);
                 text_sanitize_for_html_into(content, &alt, false);
-                content.extend_from_slice(br#"" />"#);
+                content.push(b'"');
+                // The size lets the page lay out before the image loads.
+                if let Some((width, height)) = image_size(url) {
+                    write!(content, r#" width="{}" height="{}""#, width, height)?;
+                }
+                content.extend_from_slice(br#" loading="lazy" decoding="async" />"#);
             }
             Node::Link { url } => {
                 if enter {
@@ -4137,6 +4247,36 @@ mod tests {
             );
         }
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn image_sizes_are_read_from_headers() {
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x02\x80\0\0\x01\x2c";
+        assert_eq!(Some((640, 300)), image_size_png(png));
+        assert_eq!(None, image_size_png(&png[..23]));
+
+        // Points are 4/3 of a pixel, rounded.
+        assert_eq!(
+            Some((1008, 251)),
+            image_size_svg(
+                br#"<?xml?><svg width="756pt" height="188pt" viewBox="0.00 0.00 755.78 188.00">"#
+            )
+        );
+        assert_eq!(
+            Some((100, 51)),
+            image_size_svg(br#"<svg stroke-width="2" width="100" height="50.5px">"#)
+        );
+        // A relative size: the viewBox.
+        assert_eq!(
+            Some((30, 20)),
+            image_size_svg(br#"<svg width="100%" height="100%" viewBox="0,0,30.4,20">"#)
+        );
+        assert_eq!(None, image_size_svg(br#"<svg width="100%">"#));
+        assert_eq!(None, image_size_svg(b"<html>"));
+
+        // Remote, or missing.
+        assert_eq!(None, image_size("https://example.com/a.png"));
+        assert_eq!(None, image_size("/blog/nonexistent.png"));
     }
 
     #[test]

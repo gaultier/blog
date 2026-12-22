@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -172,7 +172,7 @@ Do not edit it by hand.
 <p><em>Discussions: <a href="https://news.ycombinator.com/item?id=36153237">Hacker News</a>, <a href="https://old.reddit.com/r/programming/comments/13xgbk6/learn_x8664_assembly_by_writing_a_gui_from_scratch/">r/programming</a>, <a href="https://lobste.rs/s/dvtzfl/learn_x86_64_assembly_by_writing_gui_from">Lobsters</a>.</em></p>
 <p>Most people think assembly is only to be used to write toy programs for learning purposes, or to write a highly optimized version of a specific function inside a codebase written in a high-level language.</p>
 <p>Well, what if we wrote a whole program in assembly that opens a GUI window? It will be the hello world of the GUI world, but that still counts. Here is what we are working towards:</p>
-<p><img src="x11_x64_final.png" alt="Result" /></p>
+<p><img src="x11_x64_final.png" alt="Result" width="1179" height="775" loading="lazy" decoding="async" /></p>
 <p>I wanted to expand my knowledge of assembly and by doing something fun and motivating. It all originated from the observation that so many program binaries today are very big, often over 30 MiB (!), and I asked myself: How small a binary can be for a (very simplistic) GUI? Well, it turns out, very little. Spoiler alert: around 1 KiB!</p>
 <blockquote>
 <p>I am by no means an expert in assembly or in X11. I just hope to provide an entertaining, approachable article, something a beginner can understand. Something I wished I had found when I was learning those topics. If you spot an error, please open a <a href="https://github.com/gaultier/blog">Github issue</a>!</p>
@@ -1374,7 +1374,7 @@ static x11_map_window:function
   ret</code></pre>
 </div>
 <p>We now have a black window:</p>
-<p><img src="x11_x64_black_window.png" alt="Black window" /></p>
+<p><img src="x11_x64_black_window.png" alt="Black window" width="1179" height="775" loading="lazy" decoding="async" /></p>
 <p>Yay!</p>
 <h2 id="polling-for-server-messages">
   <a class="title" href="#polling-for-server-messages">Polling for server messages</a>
@@ -1619,7 +1619,7 @@ static x11_draw_text:function
       call x11_draw_text</code></pre>
 </div>
 <p>Finally, we see our <code>Hello, world!</code> text displayed inside the window:</p>
-<p><img src="x11_x64_final.png" alt="Result" /></p>
+<p><img src="x11_x64_final.png" alt="Result" width="1179" height="775" loading="lazy" decoding="async" /></p>
 <h2 id="the-end">
   <a class="title" href="#the-end">The end</a>
   <a class="hash-anchor" href="#the-end" aria-hidden="true" tabindex="-1"></a>

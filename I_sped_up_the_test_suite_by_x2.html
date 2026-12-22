@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -143,7 +143,7 @@ Do not edit it by hand.
 <p>In my case, here's what I wanted to see: let's assume that every test has access to a ready-made database, with an up-to-date database schema. What's the runtime of the test suite then? That's the upper-bound for this work, where I 'optimized' the database migration code to take no time at all.</p>
 <p>Thus I did something very simple: I put a breakpoint in one test, right after all database migrations ran. This means the test stopped at a point where a pristine SQLite database was present on disk. I then copied this file with <code>cp</code> to my home directory: this is now my golden (immutable) database. I finally modified the migration code (that all tests start with), to never apply any SQL migrations, and instead just copy (using <code>os.Copy</code>) the golden database file, and use that.</p>
 <p>And this is what I saw: a 7x speed-up!</p>
-<p><img src="golden_db_test.png" alt="Result" /></p>
+<p><img src="golden_db_test.png" alt="Result" width="1618" height="1246" loading="lazy" decoding="async" /></p>
 <p>Alright, it's confirmed that this optimization is worth it!</p>
 <h2 id="the-implementation">
   <a class="title" href="#the-implementation">The implementation</a>

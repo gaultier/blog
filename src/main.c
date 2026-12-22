@@ -17,6 +17,7 @@
 #include "uuid.c"
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <sys/resource.h>
 #include <time.h>
 #include <unistd.h>
@@ -1555,7 +1556,180 @@ typedef struct {
   const Titles *titles;
   usize titles_next;
   Arena *scratch;
+  // For the image files read for their size.
+  FileSyncOptions file_sync;
 } MdRender;
+
+typedef struct {
+  u32 width;
+  u32 height;
+} ImageSize;
+
+// Enough for the header of a PNG, and the root element of an SVG.
+#define IMAGE_HEADER_MAX 4096
+#define IMAGE_SIDE_MAX 100000
+
+__attribute__((warn_unused_result)) static bool image_size_png(Bytes data,
+                                                               ImageSize *dst) {
+  assert(dst);
+  if (data.len < 24 || !bytes_starts_with(data, S("\x89PNG\r\n\x1a\n")) ||
+      !bytes_eq(bytes_subslice(data, 12, 16), S("IHDR"))) {
+    return false;
+  }
+  const u8 *const p = data.data;
+  dst->width = (u32)p[16] << 24 | (u32)p[17] << 16 | (u32)p[18] << 8 | p[19];
+  dst->height = (u32)p[20] << 24 | (u32)p[21] << 16 | (u32)p[22] << 8 | p[23];
+  return dst->width > 0 && dst->width <= IMAGE_SIDE_MAX && dst->height > 0 &&
+         dst->height <= IMAGE_SIDE_MAX;
+}
+
+// A length of SVG, in thousandths of a pixel: a number, then `px`, `pt` or
+// nothing. Eats it from `s`.
+__attribute__((warn_unused_result)) static bool svg_length_milli_px(Bytes *s,
+                                                                    u64 *dst) {
+  assert(s);
+  assert(dst);
+  u64 milli = 0;
+  usize digits = 0;
+  const usize len_before = s->len;
+  for (; digits < len_before && char_is_digit_ascii(s->data[0]); digits++) {
+    if (milli > (u64)IMAGE_SIDE_MAX * 1000) {
+      return false;
+    }
+    milli = milli * 10 + (u64)(s->data[0] - '0') * 1000;
+    bytes_advance(s, 1);
+  }
+  if (0 == digits) {
+    return false;
+  }
+  if (s->len > 0 && '.' == s->data[0]) {
+    bytes_advance(s, 1);
+    u64 scale = 100;
+    const usize len = s->len;
+    for (usize i = 0; i < len && char_is_digit_ascii(s->data[0]); i++) {
+      milli += (u64)(s->data[0] - '0') * scale;
+      scale /= 10;
+      bytes_advance(s, 1);
+    }
+  }
+  if (bytes_eat(s, S("pt"))) {
+    // 1pt is 4/3 px.
+    milli = milli * 4 / 3;
+  } else {
+    (void)bytes_eat(s, S("px"));
+  }
+  *dst = milli;
+  return true;
+}
+
+// The value of the attribute `name` (with its leading space) of `tag`.
+__attribute__((warn_unused_result)) static bool
+svg_attribute(Bytes tag, Bytes name, Bytes *dst) {
+  assert(dst);
+  const Find find = bytes_find(tag, name, FindOptionsIndexAfterNeedleEnd);
+  if (!find.found) {
+    return false;
+  }
+  const Bytes rest = bytes_subslice(tag, find.idx, tag.len);
+  const Find end = bytes_find(rest, S("\""), FindOptionsIndexAtNeedleStart);
+  if (!end.found) {
+    return false;
+  }
+  *dst = bytes_take(rest, end.idx);
+  return true;
+}
+
+// From the width and height of the root element, or else its viewBox.
+__attribute__((warn_unused_result)) static bool image_size_svg(Bytes data,
+                                                               ImageSize *dst) {
+  assert(dst);
+  const Find start = bytes_find(data, S("<svg"), FindOptionsIndexAtNeedleStart);
+  if (!start.found) {
+    return false;
+  }
+  Bytes tag = bytes_subslice(data, start.idx, data.len);
+  const Find end = bytes_find(tag, S(">"), FindOptionsIndexAtNeedleStart);
+  if (!end.found) {
+    return false;
+  }
+  tag = bytes_take(tag, end.idx);
+
+  u64 width = 0;
+  u64 height = 0;
+  Bytes w = {0};
+  Bytes h = {0};
+  Bytes view_box = {0};
+  bool ok = false;
+  if (svg_attribute(tag, S(" width=\""), &w) &&
+      svg_attribute(tag, S(" height=\""), &h)) {
+    ok = svg_length_milli_px(&w, &width) && 0 == w.len &&
+         svg_length_milli_px(&h, &height) && 0 == h.len;
+  }
+  if (!ok && svg_attribute(tag, S(" viewBox=\""), &view_box)) {
+    // `min-x min-y width height`.
+    u64 numbers[4] = {0};
+    ok = true;
+    const usize view_box_len = view_box.len;
+    for (usize i = 0; i < 4 && ok; i++) {
+      for (usize j = 0; j < view_box_len && view_box.len > 0 &&
+                        (' ' == view_box.data[0] || ',' == view_box.data[0]);
+           j++) {
+        bytes_advance(&view_box, 1);
+      }
+      ok = svg_length_milli_px(&view_box, &numbers[i]);
+    }
+    width = numbers[2];
+    height = numbers[3];
+  }
+  if (!ok) {
+    return false;
+  }
+  // Rounded to the nearest pixel.
+  dst->width = (u32)((width + 500) / 1000);
+  dst->height = (u32)((height + 500) / 1000);
+  return dst->width > 0 && dst->width <= IMAGE_SIDE_MAX && dst->height > 0 &&
+         dst->height <= IMAGE_SIDE_MAX;
+}
+
+// The size of the local image at `url`, if it can be read.
+__attribute__((warn_unused_result)) static bool
+image_size(Bytes url, FileSyncOptions file_sync, Arena *scratch,
+           ImageSize *dst) {
+  assert(scratch);
+  assert(dst);
+  Bytes path = url;
+  (void)bytes_eat(&path, S("/blog/"));
+  if (0 == path.len ||
+      bytes_find(path, S(":"), FindOptionsIndexAtNeedleStart).found ||
+      '/' == path.data[0]) {
+    return false;
+  }
+  Sb path_z = sb_make(scratch, path.len + 1);
+  sb_append(&path_z, path);
+  sb_append_byte(&path_z, 0);
+
+  const int fd = open((const char *)path_z.data, O_RDONLY);
+  if (fd < 0) {
+    return false;
+  }
+  u8 *const buf = arena_alloc(scratch, 1, 1, IMAGE_HEADER_MAX);
+  assert(buf && "oom");
+  const ssize_t n = read(fd, buf, IMAGE_HEADER_MAX);
+  if (FileSyncClose == file_sync) {
+    (void)close(fd);
+  }
+  if (n <= 0) {
+    return false;
+  }
+  const Bytes data = bytes_make(buf, (usize)n);
+  if (bytes_ends_with(path, S(".png"))) {
+    return image_size_png(data, dst);
+  }
+  if (bytes_ends_with(path, S(".svg"))) {
+    return image_size_svg(data, dst);
+  }
+  return false;
+}
 
 // A paragraph rendered without its `<p>`: the only one of a list item.
 __attribute__((warn_unused_result)) static bool
@@ -1704,7 +1878,17 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append_html_escaped(sb, md_url(node), false);
       sb_append(sb, S("\" alt=\""));
       sb_append_html_escaped(sb, sb_bytes(&alt), false);
-      sb_append(sb, S("\" />"));
+      sb_append_byte(sb, '"');
+      // The size lets the page lay out before the image loads.
+      ImageSize size = {0};
+      if (image_size(md_url(node), r->file_sync, r->scratch, &size)) {
+        sb_append(sb, S(" width=\""));
+        sb_append_usize(sb, size.width);
+        sb_append(sb, S("\" height=\""));
+        sb_append_usize(sb, size.height);
+        sb_append_byte(sb, '"');
+      }
+      sb_append(sb, S(" loading=\"lazy\" decoding=\"async\" />"));
       break;
     }
 
@@ -2052,7 +2236,8 @@ static void md_render_toc(Sb *sb, const Titles *titles) {
 // Append the rendered body `md` to `sb`: headings anchored, footnotes at the
 // end. An article is linted first and opens with its table of contents.
 __attribute__((warn_unused_result)) static Error
-md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch) {
+md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
+               FileSyncOptions file_sync) {
   assert(bytes_ends_with(md_path, S(".md")));
   assert(sb);
   assert(scratch);
@@ -2074,7 +2259,8 @@ md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch) {
     MdRender r = {.sb = sb,
                   .footnote_defs = &defs,
                   .titles = &titles,
-                  .scratch = scratch};
+                  .scratch = scratch,
+                  .file_sync = file_sync};
     err = md_html_render(&r, doc.root, false);
     // Each title was met, in order.
     assert(ErrKindNone != err.kind || r.titles_next == titles.len);
@@ -2587,7 +2773,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   const Bytes text_title = title.text;
 
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
-  err = md_body_append(body, path, true, &sb, ctx->scratch);
+  err = md_body_append(body, path, true, &sb, ctx->scratch, ctx->file_sync);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
   }
@@ -2996,7 +3182,8 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   if (!utf8_is_valid(index_md)) {
     return blog_error("failed to read index.md: invalid utf8");
   }
-  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch);
+  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch,
+                       ctx->file_sync);
   if (ErrKindNone != err.kind) {
     return err;
   }

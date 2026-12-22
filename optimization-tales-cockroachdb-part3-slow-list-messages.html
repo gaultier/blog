@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -121,7 +121,7 @@ Do not edit it by hand.
 
 <p>After fixing <a href="/blog/optimization-tales-cockroachdb-part1.html">too many rows scanned</a> and <a href="/blog/optimization-tales-cockroachdb-part2-slow-logout.html">too many retries</a>, I came back to the list of slowest queries in the CockroachDB dashboard.</p>
 <p>This one piqued my curiosity: 12s runtime, 1.8 million rows read, SQL CPU time of 442 ms:</p>
-<p><img src="crdb_optimization_part3-1.png" alt="Problem" /></p>
+<p><img src="crdb_optimization_part3-1.png" alt="Problem" width="3435" height="1102" loading="lazy" decoding="async" /></p>
 <p>Which is weird given that there is a <code>LIMIT</code> there. I don't remember what the actual limit is in the code, I think it is <code>LIMIT 100</code>. In any case: we are reading millions of rows and throwing them nearly all away, in a very slow manner.</p>
 <p>The worst thing is: this query is doing pagination: reading one page of 100 entries in a table. It should take &lt; 0.5s tops.</p>
 <p>As always, the code is <a href="https://github.com/ory/kratos/commit/6a4842144492f41a8598629f16e63a1617257cc0">open-source</a>!</p>
@@ -180,11 +180,11 @@ spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-as
 <p>Wait wait wait. That means we are reading all the rows of the tenant in memory, and then doing some post-processing to apply the remaining filters? But that makes no sense, because the query provides <code>created_at</code>, but this field is not used at all in the index!</p>
 <p>Aaaah, I understand now: that is the same issue as in <a href="/blog/optimization-tales-cockroachdb-part1.html">part 1</a>. We use a multi-column index <code>(A, B, C)</code> and provide only <code>A</code> and <code>C</code>, which means the database can only really use <code>A</code> (i.e.: <code>nid</code>, the tenant id) in the index, and scans all of the remaining rows into memory. That explains why we read millions of rows.</p>
 <p>I'll re-use the diagrams from <a href="/blog/optimization-tales-cockroachdb-part1.html">part 1</a> to explain how the index looks like from the database perspective:</p>
-<p><img src="crdb_index.svg" alt="Index" /></p>
+<p><img src="crdb_index.svg" alt="Index" width="1557" height="379" loading="lazy" decoding="async" /></p>
 <p>The optimal use is a point lookup, where all fields of the index are provided by the query:</p>
-<p><img src="crdb_index2.svg" alt="Point lookup" /></p>
+<p><img src="crdb_index2.svg" alt="Point lookup" width="1557" height="379" loading="lazy" decoding="async" /></p>
 <p>But what we are doing is only providing the first one, effectively:</p>
-<p><img src="crdb_index4.svg" alt="Only one tuple field provided" /></p>
+<p><img src="crdb_index4.svg" alt="Only one tuple field provided" width="1557" height="379" loading="lazy" decoding="async" /></p>
 <p>Which is very inefficient.</p>
 <p>Even worse: due to the <code>ORDER BY</code> clause, we load these millions of rows into memory, then we sort them, then we filter them, and finally we apply the <code>LIMIT</code>. That explains the high SQL CPU time of 442 ms.</p>
 <p>These steps are visible in the plan:</p>
@@ -273,7 +273,7 @@ spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-as
 
 <p>Great success.</p>
 <p>We can also see that the degenerate cases (tenants with lots of rows which results in many seconds of latency - here filtering for <code>&gt; 500 ms</code>) are all gone:</p>
-<p><img src="crdb_optimization_part3_results.png" alt="Results" /></p>
+<p><img src="crdb_optimization_part3_results.png" alt="Results" width="1689" height="819" loading="lazy" decoding="async" /></p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
   <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>

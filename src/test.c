@@ -22,7 +22,7 @@ __attribute__((warn_unused_result)) static Error test_render_md(const char *md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
   const Error err = md_body_append(bytes_from_cstr(md), S("test.md"), false,
-                                   &sb, test_scratch);
+                                   &sb, test_scratch, FileSyncClose);
   *dst = sb_bytes(&sb);
   return err;
 }
@@ -1302,6 +1302,38 @@ static void test_integrity_is_expanded_in_the_header(void) {
   assert(0 == rmdir(dir));
 }
 
+static void test_image_sizes_are_read_from_headers(void) {
+  ImageSize size = {0};
+  const u8 png[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13,
+                    'I',  'H', 'D', 'R', 0,    0,    2,    0x80, 0, 0, 1, 0x2c};
+  assert(image_size_png(bytes_make((u8 *)png, sizeof(png)), &size));
+  assert(640 == size.width && 300 == size.height);
+  assert(!image_size_png(bytes_make((u8 *)png, sizeof(png) - 1), &size));
+
+  // Points are 4/3 of a pixel, rounded.
+  assert(image_size_svg(S("<?xml?><svg width=\"756pt\" height=\"188pt\" "
+                          "viewBox=\"0.00 0.00 755.78 188.00\">"),
+                        &size));
+  assert(1008 == size.width && 251 == size.height);
+  assert(image_size_svg(S("<svg stroke-width=\"2\" width=\"100\" "
+                          "height=\"50.5px\">"),
+                        &size));
+  assert(100 == size.width && 51 == size.height);
+  // A relative size: the viewBox.
+  assert(image_size_svg(
+      S("<svg width=\"100%\" height=\"100%\" viewBox=\"0,0,30.4,20\">"),
+      &size));
+  assert(30 == size.width && 20 == size.height);
+  assert(!image_size_svg(S("<svg width=\"100%\">"), &size));
+  assert(!image_size_svg(S("<html>"), &size));
+
+  // Remote, or missing.
+  assert(!image_size(S("https://example.com/a.png"), FileSyncClose,
+                     test_scratch, &size));
+  assert(!image_size(S("/blog/nonexistent.png"), FileSyncClose, test_scratch,
+                     &size));
+}
+
 static void test(const char *filter, Arena *arena, Arena *scratch) {
   assert(arena);
   assert(scratch);
@@ -1394,6 +1426,8 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"generate_all_builds_and_caches", test_generate_all_builds_and_caches},
       {"integrity_is_expanded_in_the_header",
        test_integrity_is_expanded_in_the_header},
+      {"image_sizes_are_read_from_headers",
+       test_image_sizes_are_read_from_headers},
   };
 
   // Failures are what many tests are after.

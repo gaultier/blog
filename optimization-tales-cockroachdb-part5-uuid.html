@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -170,9 +170,9 @@ So if the Europe region wants to insert the same UUID as the Asia region, the tw
   <a class="hash-anchor" href="#the-production-impact" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, the best example of this optimization taking place is this change, where a very frequent <code>INSERT</code> went from ~250 ms (typical latency between regions) to ~5ms, simply by moving the UUID generation from the application to the database:</p>
-<p><img src="crdb_opt_5.png" alt="Latency histogram" /></p>
+<p><img src="crdb_opt_5.png" alt="Latency histogram" width="3428" height="1584" loading="lazy" decoding="async" /></p>
 <p>And then I started using it everywhere, and every time, the <code>INSERT</code> went from a stable ~250ms to ~5ms, even when we insert several values at once:</p>
-<p><img src="crdb_opt_5_1.png" alt="Other case" /></p>
+<p><img src="crdb_opt_5_1.png" alt="Other case" width="2540" height="658" loading="lazy" decoding="async" /></p>
 <p>And more. Essentially, if a <code>REGIONAL BY ROW</code> table has no unique constraint, apart from the primary key, which is a UUID, it is eligible for this optimization.</p>
 <p>Pretty cool given that it's a trivial, and more importantly, trivially correct, change.</p>
 <p>There's one big caveat though: if any other column in the <code>INSERT</code> has a unique constraint, the cross-region check must happen, and this trick buys us nothing.</p>

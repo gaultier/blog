@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -158,9 +158,9 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#results" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>p95 goes from 1-10s to &lt;1s:</p>
-<p><img src="crdb_optimization_part4-1.png" alt="p95" /></p>
+<p><img src="crdb_optimization_part4-1.png" alt="p95" width="3435" height="845" loading="lazy" decoding="async" /></p>
 <p>In fact, all latencies &gt; 1s disappeared:</p>
-<p><img src="crdb_optimization_part4-2.png" alt="Latencies" /></p>
+<p><img src="crdb_optimization_part4-2.png" alt="Latencies" width="3399" height="893" loading="lazy" decoding="async" /></p>
 <p>x10 speed-up by simply omitting <code>DISTINCT</code>, just a few lines of <a href="https://github.com/ory/kratos/commit/3f4c8503e6ad990cb7515e332f24e8cf2c1fe99c">diff</a>. Not bad.</p>
 <p>Looking at what the query does now, it spends its time waiting on the network, so nothing easy to further optimize here.</p>
 <h2 id="conclusion">

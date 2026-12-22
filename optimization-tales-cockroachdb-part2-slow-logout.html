@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -141,7 +141,7 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#the-context" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>150K retries, 500 ms statement time:</p>
-<p><img src="crdb_slow_logout2.png" alt="Statement statistics" /></p>
+<p><img src="crdb_slow_logout2.png" alt="Statement statistics" width="1474" height="1201" loading="lazy" decoding="async" /></p>
 <p>Contrary to part 1, this time, rows scanned and CPU time are completely fine. But there are way too many retries.</p>
 <p>This query (and many variations of it, all suffering from the same issue), are executed when logging out a user. A user is logged out by setting <code>active</code> to false on their session row in the <code>sessions</code> table:</p>
 <div class="code-block">
@@ -274,11 +274,11 @@ FROM found</code></pre>
   <a class="hash-anchor" href="#final-results" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>p99 was halved (from ~2.2s to 1.1s)
-<img src="crdb_logout_result2.png" alt="p99" /></p>
+<img src="crdb_logout_result2.png" alt="p99" width="3397" height="1047" loading="lazy" decoding="async" /></p>
 <p>p95 went from ~1.6s to 1s:</p>
-<p><img src="crdb_logout_result1.png" alt="p95" /></p>
+<p><img src="crdb_logout_result1.png" alt="p95" width="3425" height="1055" loading="lazy" decoding="async" /></p>
 <p>Overall all latencies decreased and the extremes are less extreme (as expected):</p>
-<p><img src="crdb_logout_result3.png" alt="Latencies" /></p>
+<p><img src="crdb_logout_result3.png" alt="Latencies" width="3431" height="925" loading="lazy" decoding="async" /></p>
 <p>There are two interesting things on this histogram:</p>
 <ul>
 <li>The upper bucket essentially disappeared. We can conjecture that these high latencies were due to retries, and that fits the decrease of p99 and p95</li>

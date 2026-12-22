@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -177,7 +177,7 @@ Do not edit it by hand.
 </h2>
 <p>The software is <a href="https://github.com/ory/kratos">Kratos</a>, a widely used authentication and identity management service. Users of this software are humans. Humans often register with an email and password (Kratos also supports passwordless schemes such as passkeys, WebAuthn, etc, but the proverbial email+password approach remains very much in use). Humans also tend to forget their password. That's why Kratos like any identity management service worth its salt, supports password recovery.</p>
 <p>The user enters one of their addresses (email, phone number, etc), a list of their masked addresses is shown to them, they pick one, and a recovery link or code is sent to them on that address. Using that link or code, they can setup a new password. Pretty standard:</p>
-<p><img src="recovery.png" alt="Account recovery" /></p>
+<p><img src="recovery.png" alt="Account recovery" width="685" height="611" loading="lazy" decoding="async" /></p>
 <p>The table looks like this (showing only relevant fields):</p>
 <div class="code-block">
   <div class="code-header">
@@ -253,7 +253,7 @@ LIMIT 10</code></pre>
   <a class="hash-anchor" href="#statistics" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>The CTO actually included in their original message a link to the SQL statement in the CockroachDB dashboard, which shows very surprising statistics:</p>
-<p><img src="crdb_recovery_addresses_1.png" alt="Statement statistics" /></p>
+<p><img src="crdb_recovery_addresses_1.png" alt="Statement statistics" width="3402" height="1047" loading="lazy" decoding="async" /></p>
 <table>
 <thead>
 <tr>
@@ -306,7 +306,7 @@ LIMIT 10</code></pre>
 </table>
 
 
-<p><img src="crdb_recovery_addresses_2.png" alt="Statement charts" /></p>
+<p><img src="crdb_recovery_addresses_2.png" alt="Statement charts" width="3191" height="1180" loading="lazy" decoding="async" /></p>
 <table>
 <thead>
 <tr>
@@ -396,12 +396,12 @@ LIMIT 10</code></pre>
   <a class="hash-anchor" href="#why" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>In CockroachDB, standard indexes are a tuple, e.g. <code>(nid, via, value)</code>. Conceptually, this is how the index looks like, with two tenants, <code>1</code> and <code>2</code>:</p>
-<p><img src="crdb_index.svg" alt="Index" /></p>
+<p><img src="crdb_index.svg" alt="Index" width="1557" height="379" loading="lazy" decoding="async" /></p>
 <p>To use it the most efficiently, we specify all the fields, e.g.: <code>WHERE nid = '1' AND via = 'email' AND value = 'zzz@accounting.com'</code> (the order of the fields in the query actually does not matter, the optimizer will reorder them nicely). The database can then do a 'point lookup', meaning trace a path from the root of the index to a leaf (which points to a single row):</p>
-<p><img src="crdb_index2.svg" alt="Point lookup" /></p>
+<p><img src="crdb_index2.svg" alt="Point lookup" width="1557" height="379" loading="lazy" decoding="async" /></p>
 <p>Only one row maximum is scanned, this is optimal. To be more precise: if the fields needed by the query are all stored in the index, no row is scanned, only the index data is used. Otherwise, the index is used to find the row id, and then the row data is scanned in the table, using the primary index.</p>
 <p>What happens then when only the first field in the tuple is provided, for example, only the <code>nid</code>? Well, the path in the index is very short, and all nodes underneath (the whole subtree, shown here in red) must be scanned and inspected:</p>
-<p><img src="crdb_index4.svg" alt="Only one tuple field provided" /></p>
+<p><img src="crdb_index4.svg" alt="Only one tuple field provided" width="1557" height="379" loading="lazy" decoding="async" /></p>
 <p>This is what happens to us, and it is very wasteful.</p>
 <p>But wait, we <em>do</em> provide more than the <code>nid</code>: we provide the address! In fact, that's the only thing the user provides! So how come it was not used, and all rows for the tenant were loaded? Well, there's more: the order of the fields in the tuple also matters. So for a tuple <code>(A, B, C)</code>, if we only provide <code>A</code> and <code>C</code>, it is as if (to over-simplify) we only provided <code>A</code>, and then we load every element underneath <code>A</code>.</p>
 <p>So here it is, the root cause: we did provide the first and third field in the tuple, but not the second one, <code>via</code>.</p>
@@ -491,7 +491,7 @@ This is a big gain in terms of latency: at around 250ms network latency between 
   <a class="hash-anchor" href="#final-results" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Let's observe the latency of this query in production during the deployment of the fix as a histogram:</p>
-<p><img src="crdb_recovery_addresses_3.png" alt="Results" /></p>
+<p><img src="crdb_recovery_addresses_3.png" alt="Results" width="3381" height="610" loading="lazy" decoding="async" /></p>
 <p>It went from a consistent 1-2s to typically &lt; 0.5s. All of the time is spent waiting on the network (due to cross-region latency).</p>
 <p>More importantly, it completely disappeared from the top 10000 queries in terms of CPU time or rows scanned.</p>
 <p>By revamping the indexes and being very multi-region aware, we could reduce the latency further, but it's already 'good enough'. See the <a href="#conclusion">conclusion</a> for a discussion about what 'good enough' means.</p>

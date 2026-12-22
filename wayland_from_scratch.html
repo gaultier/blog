@@ -15,7 +15,7 @@ Do not edit it by hand.
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="alternate" type="application/atom+xml" href="/blog/feed.xml" title="Philippe Gaultier's blog">
 <link rel="shortcut icon" type="image/ico" href="/blog/favicon.ico">
-<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-2B1LPyAHSkHZ0X4qwvOue5M3DtcvuCT97ahL0/JIxbU=">
+<link rel="stylesheet" type="text/css" href="main.css" integrity="sha256-q+VOz2oRlWnbBvNHH5qPza15D8wW0d0nXzJbLeB2UtA=">
 <script type="importmap">
 {
   "integrity": {
@@ -160,7 +160,7 @@ Do not edit it by hand.
 <p><em>Discussions: <a href="https://news.ycombinator.com/item?id=37876896">Hacker News</a>, <a href="https://lobste.rs/s/385e2w/learn_wayland_by_writing_gui_from_scratch">Lobsters</a>.</em></p>
 <p><a href="https://wayland.freedesktop.org/">Wayland</a> is all the rage those days. Distributions left and right switch to it, many readers of my previous article on <a href="/blog/x11_x64.html">writing a X11 GUI from scratch in x86_64 assembly</a> asked for a follow-up article about Wayland, and I now run Wayland on my desktop. So here we go, let's write a (very simple) GUI program with Wayland, without any libraries, this time in C.</p>
 <p>Here is what we are working towards:</p>
-<p><img src="wayland-screenshot-tiled1.png" alt="Result" /></p>
+<p><img src="wayland-screenshot-tiled1.png" alt="Result" width="756" height="690" loading="lazy" decoding="async" /></p>
 <p>We display the Wayland logo in its own window (we can see the mountain wallpaper in the background since we use a fixed size buffer). It's not quite Visual Studio yet, I know, but it's a good foundation for more in future articles, perhaps.</p>
 <p>Why not in assembly again you ask? Well, the Wayland protocol has some peculiarities that necessitate the use of some C standard library macros to make it work reliably on different platforms (Linux, FreeBSD, etc): namely, sending a file descriptor over a UNIX socket. Maybe it could be done in assembly, but it would be much more tedious. Also, the Wayland protocol is completely asynchronous by nature, whereas the X11 protocol was more of a request-(maybe) response chatter, and as such, we have to keep track of some state in our program, and C makes it easier.</p>
 <p>Now, if you want to follow along and translate the C snippets into assembly, go for it, it is doable, just tedious.</p>
@@ -754,7 +754,7 @@ The compositor responds with a series of events, listing the available global ob
     }</code></pre>
 </div>
 <p>Result:</p>
-<p><img src="wayland-screenshot-red.png" alt="Result, red" /></p>
+<p><img src="wayland-screenshot-red.png" alt="Result, red" width="471" height="270" loading="lazy" decoding="async" /></p>
 <h3 id="rendering-a-frame-the-wayland-logo">
   <a class="title" href="#rendering-a-frame-the-wayland-logo">Rendering a frame: The Wayland logo</a>
   <a class="hash-anchor" href="#rendering-a-frame-the-wayland-logo" aria-hidden="true" tabindex="-1"></a>
@@ -793,8 +793,8 @@ $ sed -i 's/wayland_ppm/wayland_logo/g' wayland-logo.h</code></pre>
       }</code></pre>
 </div>
 <p>And finally we see the result.</p>
-<p>Tiled: <img src="wayland-screenshot-tiled1.png" alt="Result, tiled" /></p>
-<p>Floating: <img src="wayland-screenshot-floating.png" alt="Result, floating" /></p>
+<p>Tiled: <img src="wayland-screenshot-tiled1.png" alt="Result, tiled" width="756" height="690" loading="lazy" decoding="async" /></p>
+<p>Floating: <img src="wayland-screenshot-floating.png" alt="Result, floating" width="925" height="347" loading="lazy" decoding="async" /></p>
 <p><em>Note: We handle the absolute minimum set of events coming from the compositor to make it work in a simple way. If your particular compositor sends more events, they will have to be read (and possibly ignored). Since the Wayland protocol uses a Tag-Length-Value (TLV) encoding, one can simply skip over <code>&lt;length&gt;</code> bytes if the opcode is unknown. But some events will demand a reply (e.g. ping/pong)!</em></p>
 <h2 id="the-end">
   <a class="title" href="#the-end">The end</a>
