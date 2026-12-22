@@ -12,31 +12,29 @@ static Arena *test_arena = NULL;
 static Arena *test_scratch = NULL;
 
 __attribute__((warn_unused_result)) static bool test_contains(Bytes haystack,
-                                                              const char *s) {
-  return bytes_find(haystack, bytes_from_cstr(s), FindOptionsIndexAtNeedleStart)
-      .found;
+                                                              Bytes needle) {
+  return bytes_find(haystack, needle, FindOptionsIndexAtNeedleStart).found;
 }
 
 // `md_body_append` into a fresh buffer, as for `index.md`.
-__attribute__((warn_unused_result)) static Error test_render_md(const char *md,
+__attribute__((warn_unused_result)) static Error test_render_md(Bytes md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
-  const Error err = md_body_append(bytes_from_cstr(md), S("test.md"), false,
-                                   &sb, test_scratch, NULL, NULL);
+  const Error err =
+      md_body_append(md, S("test.md"), false, &sb, test_scratch, NULL, NULL);
   *dst = sb_bytes(&sb);
   return err;
 }
 
-__attribute__((warn_unused_result)) static Bytes
-test_render_md_ok(const char *md) {
+__attribute__((warn_unused_result)) static Bytes test_render_md_ok(Bytes md) {
   Bytes res = {0};
   assert(ErrKindNone == test_render_md(md, &res).kind);
   return res;
 }
 
-__attribute__((warn_unused_result)) static Error test_lint_md(const char *md) {
+__attribute__((warn_unused_result)) static Error test_lint_md(Bytes md) {
   MdDoc doc = {0};
-  Error err = md_parse(bytes_from_cstr(md), test_scratch, &doc);
+  Error err = md_parse(md, test_scratch, &doc);
   assert(ErrKindNone == err.kind);
   Titles titles = titles_make(test_scratch);
   err = md_scan(doc.root, S("test.md"), true, &titles, test_scratch);
@@ -44,11 +42,10 @@ __attribute__((warn_unused_result)) static Error test_lint_md(const char *md) {
   return err;
 }
 
-__attribute__((warn_unused_result)) static Title test_title(const char *text,
+__attribute__((warn_unused_result)) static Title test_title(Bytes text,
                                                             u8 depth) {
-  const Bytes t = bytes_from_cstr(text);
-  const Bytes slug = html_slug(t, test_arena);
-  return (Title){.text = t, .depth = depth, .slug = slug, .base_slug = slug};
+  const Bytes slug = html_slug(text, test_arena);
+  return (Title){.text = text, .depth = depth, .slug = slug, .base_slug = slug};
 }
 
 __attribute__((warn_unused_result)) static Bytes test_render_toc(Title *titles,
@@ -61,9 +58,7 @@ __attribute__((warn_unused_result)) static Bytes test_render_toc(Title *titles,
 
 // Built the way `md_render_article` builds one, with the real conversions.
 __attribute__((warn_unused_result)) static Article
-test_article(const char *html_path, const char *title_md, const char *created,
-             const char *modified) {
-  const Bytes html = bytes_from_cstr(html_path);
+test_article(Bytes html, Bytes title_md, Bytes created, Bytes modified) {
   Bytes md_path = {0};
   assert(ErrKindNone ==
          path_with_ext(html, S("md"), PATH_SEPARATOR_UNIX, &md_path, test_arena)
@@ -72,19 +67,59 @@ test_article(const char *html_path, const char *title_md, const char *created,
   Article a = {
       .git_stat =
           {
-              .creation_date = bytes_from_cstr(created),
-              .modification_date = bytes_from_cstr(modified),
+              .creation_date = created,
+              .modification_date = modified,
               .path_from_git_root = md_path,
           },
       .html_path = html,
   };
   MdTitle title = {0};
-  assert(ErrKindNone == md_title_render(bytes_from_cstr(title_md), test_arena,
-                                        test_scratch, &title)
-                            .kind);
+  assert(ErrKindNone ==
+         md_title_render(title_md, test_arena, test_scratch, &title).kind);
   a.html_title = title.html;
   a.text_title = title.text;
   return a;
+}
+
+// A new directory under /tmp. The name lives as long as `test_arena`.
+__attribute__((warn_unused_result)) static Bytes test_temp_dir(void) {
+  char *const dir = bytes_to_cstr(S("/tmp/blog_test_XXXXXX"), test_arena);
+  assert(mkdtemp(dir));
+  return bytes_from_cstr(dir);
+}
+
+// `dir/name`, in `test_arena`.
+__attribute__((warn_unused_result)) static Bytes test_path_join(Bytes dir,
+                                                                Bytes name) {
+  Sb sb = sb_make(test_arena, dir.len + 1 + name.len);
+  sb_append(&sb, dir);
+  sb_append_byte(&sb, '/');
+  sb_append(&sb, name);
+  return sb_bytes(&sb);
+}
+
+// The current directory, in `test_arena`.
+__attribute__((warn_unused_result)) static Bytes test_cwd(void) {
+  char *const buf = arena_alloc(test_arena, 1, 1, 4096);
+  assert(getcwd(buf, 4096));
+  return bytes_from_cstr(buf);
+}
+
+static void test_chdir(Bytes dir) {
+  assert(0 == chdir(bytes_to_cstr(dir, test_scratch)));
+}
+
+static void test_unlink(Bytes path) {
+  assert(0 == unlink(bytes_to_cstr(path, test_scratch)));
+}
+
+// A file of `content`, as raw bytes: no image header goes through a string.
+static void test_write_raw(Bytes path, Bytes content) {
+  const int fd = open(bytes_to_cstr(path, test_scratch),
+                      O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  assert(fd >= 0);
+  assert((ssize_t)content.len == write(fd, content.data, content.len));
+  assert(0 == close(fd));
 }
 
 // Every `<ul>` and `<li>` is closed, in order.
@@ -133,33 +168,35 @@ static void test_expect_crash(void (*fn)(void)) {
 
 static void test_sha1(void) {
   const struct {
-    const char *input;
+    Bytes input;
     usize repeat;
-    const char *hex;
+    Bytes hex;
   } cases[] = {
-      {"", 0, "da39a3ee5e6b4b0d3255bfef95601890afd80709"},
-      {"abc", 1, "a9993e364706816aba3e25717850c26c9cd0d89d"},
+      {S_INIT(""), 0, S_INIT("da39a3ee5e6b4b0d3255bfef95601890afd80709")},
+      {S_INIT("abc"), 1, S_INIT("a9993e364706816aba3e25717850c26c9cd0d89d")},
       // Around the padding boundary, and over several blocks.
-      {"a", 55, "c1c8bbdc22796e28c0e15163d20899b65621d65a"},
-      {"a", 56, "c2db330f6083854c99d4b5bfb6e8f29f201be699"},
-      {"a", 64, "0098ba824b5c16427bd7a1122a5a442a25ec644d"},
-      {"a", 1000, "291e9a6c66994949b57ba5e650361e98fc36b1ba"},
+      {S_INIT("a"), 55, S_INIT("c1c8bbdc22796e28c0e15163d20899b65621d65a")},
+      {S_INIT("a"), 56, S_INIT("c2db330f6083854c99d4b5bfb6e8f29f201be699")},
+      {S_INIT("a"), 64, S_INIT("0098ba824b5c16427bd7a1122a5a442a25ec644d")},
+      {S_INIT("a"), 1000, S_INIT("291e9a6c66994949b57ba5e650361e98fc36b1ba")},
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
     Sha1Ctx ctx = {0};
     sha1_init(&ctx);
     // Fed in pieces of every size, which must not matter.
     for (usize j = 0; j < cases[i].repeat; j++) {
-      sha1_update(&ctx, (const u8 *)cases[i].input, strlen(cases[i].input));
+      sha1_update(&ctx, cases[i].input.data, cases[i].input.len);
     }
     u8 digest[SHA1_DIGEST_LENGTH] = {0};
     sha1_final(&ctx, digest);
 
-    char hex[2 * SHA1_DIGEST_LENGTH + 1] = {0};
+    const Bytes digits = S("0123456789abcdef");
+    Sb hex = sb_make(test_arena, 2 * SHA1_DIGEST_LENGTH);
     for (usize j = 0; j < SHA1_DIGEST_LENGTH; j++) {
-      assert(2 == snprintf(hex + 2 * j, 3, "%02x", digest[j]));
+      sb_append_byte(&hex, digits.data[digest[j] >> 4]);
+      sb_append_byte(&hex, digits.data[digest[j] & 15]);
     }
-    assert(0 == strcmp(cases[i].hex, hex));
+    assert(bytes_eq(cases[i].hex, sb_bytes(&hex)));
   }
 }
 
@@ -167,16 +204,16 @@ static void test_uuid_v5(void) {
   u8 s[UUID_STRING_LEN] = {0};
 
   uuid_to_string(FEED_UUID, s);
-  assert(bytes_eq_cstr(bytes_make(s, UUID_STRING_LEN),
-                       "9c065c53-31bc-4049-a795-936802a6b1df"));
+  assert(bytes_eq(bytes_make(s, UUID_STRING_LEN),
+                  S("9c065c53-31bc-4049-a795-936802a6b1df")));
 
   // From Python's `uuid.uuid5`.
   uuid_to_string(uuid_v5(FEED_UUID, S("a.html")), s);
-  assert(bytes_eq_cstr(bytes_make(s, UUID_STRING_LEN),
-                       "5e334bf0-655c-5f3e-a4e4-a3d708fc36a1"));
+  assert(bytes_eq(bytes_make(s, UUID_STRING_LEN),
+                  S("5e334bf0-655c-5f3e-a4e4-a3d708fc36a1")));
   uuid_to_string(uuid_v5(FEED_UUID, (Bytes){0}), s);
-  assert(bytes_eq_cstr(bytes_make(s, UUID_STRING_LEN),
-                       "7e4655ac-974e-57a2-b1ea-1ad5a8851989"));
+  assert(bytes_eq(bytes_make(s, UUID_STRING_LEN),
+                  S("7e4655ac-974e-57a2-b1ea-1ad5a8851989")));
 }
 
 static void test_utf8_is_valid(void) {
@@ -198,23 +235,23 @@ static void test_next_line(void) {
   Bytes rest = S("a\r\n\nb\n");
   Bytes line = {0};
   assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq_cstr(line, "a"));
+  assert(bytes_eq(line, S("a")));
   assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq_cstr(line, ""));
+  assert(bytes_eq(line, S("")));
   assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq_cstr(line, "b"));
+  assert(bytes_eq(line, S("b")));
   assert(!bytes_next_line(&rest, &line));
 
   rest = S("no newline");
   assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq_cstr(line, "no newline"));
+  assert(bytes_eq(line, S("no newline")));
   assert(!bytes_next_line(&rest, &line));
 }
 
 static void test_trim_ascii_whitespace(void) {
-  assert(bytes_eq_cstr(bytes_trim_ascii_whitespace(S("   ")), ""));
-  assert(bytes_eq_cstr(bytes_trim_ascii_whitespace(S(" \t a b\r\n")), "a b"));
-  assert(bytes_eq_cstr(bytes_trim_ascii_whitespace(S("x")), "x"));
+  assert(bytes_eq(bytes_trim_ascii_whitespace(S("   ")), S("")));
+  assert(bytes_eq(bytes_trim_ascii_whitespace(S(" \t a b\r\n")), S("a b")));
+  assert(bytes_eq(bytes_trim_ascii_whitespace(S("x")), S("x")));
 }
 
 static void test_md_arena_realloc(void) {
@@ -246,23 +283,21 @@ static void test_md_arena_realloc(void) {
 }
 
 static void test_html_slug(void) {
-  assert(
-      bytes_eq_cstr(html_slug(S("Hello, World!"), test_arena), "hello-world"));
-  assert(
-      bytes_eq_cstr(html_slug(S("C++ & C#"), test_arena), "cplusplus-csharp"));
-  assert(bytes_eq_cstr(html_slug(S("--a  b--"), test_arena), "a-b"));
-  assert(bytes_eq_cstr(html_slug(S("caf\xc3\xa9 au lait"), test_arena),
-                       "caf-au-lait"));
-  assert(bytes_eq_cstr(html_slug(S(""), test_arena), ""));
+  assert(bytes_eq(html_slug(S("Hello, World!"), test_arena), S("hello-world")));
+  assert(bytes_eq(html_slug(S("C++ & C#"), test_arena), S("cplusplus-csharp")));
+  assert(bytes_eq(html_slug(S("--a  b--"), test_arena), S("a-b")));
+  assert(bytes_eq(html_slug(S("caf\xc3\xa9 au lait"), test_arena),
+                  S("caf-au-lait")));
+  assert(bytes_eq(html_slug(S(""), test_arena), S("")));
   // One `-` per character, not per byte, and none for a malformed byte run.
-  assert(bytes_eq_cstr(html_slug(S("a\xf0\x9f\x98\x80"
-                                   "b"),
-                                 test_arena),
-                       "a-b"));
-  assert(bytes_eq_cstr(html_slug(S("a\xff\xfe"
-                                   "b"),
-                                 test_arena),
-                       "a-b"));
+  assert(bytes_eq(html_slug(S("a\xf0\x9f\x98\x80"
+                              "b"),
+                            test_arena),
+                  S("a-b")));
+  assert(bytes_eq(html_slug(S("a\xff\xfe"
+                              "b"),
+                            test_arena),
+                  S("a-b")));
 }
 
 static void test_spelling_sees_characters_around_words(void) {
@@ -270,10 +305,9 @@ static void test_spelling_sees_characters_around_words(void) {
   assert(0 == md_lint_spelling(S("caf\xc3\xa9KB")).len);
   assert(0 == md_lint_spelling(S("KB\xc3\xa9t\xc3\xa9")).len);
   // Punctuation, emoji and malformed bytes do not.
-  assert(
-      bytes_eq_cstr(md_lint_spelling(S("\xe2\x80\x9cKB\xe2\x80\x9d")), "KB"));
-  assert(bytes_eq_cstr(md_lint_spelling(S("\xf0\x9f\x98\x80KB")), "KB"));
-  assert(bytes_eq_cstr(md_lint_spelling(S("\xffKB\xc3")), "KB"));
+  assert(bytes_eq(md_lint_spelling(S("\xe2\x80\x9cKB\xe2\x80\x9d")), S("KB")));
+  assert(bytes_eq(md_lint_spelling(S("\xf0\x9f\x98\x80KB")), S("KB")));
+  assert(bytes_eq(md_lint_spelling(S("\xffKB\xc3")), S("KB")));
 }
 
 // Large worst cases, so that anything quadratic would not finish: a slug of
@@ -305,52 +339,54 @@ static void test_footnote_identifier_is_ascii_lowercase(void) {
   Bytes id = {0};
   assert(ErrKindNone ==
          md_footnote_identifier(S("  Foo \t BAR "), test_arena, &id).kind);
-  assert(bytes_eq_cstr(id, "foo bar"));
+  assert(bytes_eq(id, S("foo bar")));
   assert(ErrKindNone !=
          md_footnote_identifier(S("caf\xc3\xa9"), test_arena, &id).kind);
 }
 
 static void test_feed_titles_are_plain_text_escaped_once(void) {
   Article articles[] = {
-      test_article("quotes.html", "Perhaps Rust needs \"defer\"",
-                   "2024-01-01T00:00:00+00:00", "2024-01-02T00:00:00+00:00"),
-      test_article("code.html", "In Rust, `let _ = ...` is special",
-                   "2024-01-03T00:00:00+00:00", "2024-01-04T00:00:00+00:00"),
+      test_article(S("quotes.html"), S("Perhaps Rust needs \"defer\""),
+                   S("2024-01-01T00:00:00+00:00"),
+                   S("2024-01-02T00:00:00+00:00")),
+      test_article(S("code.html"), S("In Rust, `let _ = ...` is special"),
+                   S("2024-01-03T00:00:00+00:00"),
+                   S("2024-01-04T00:00:00+00:00")),
   };
   Bytes xml = {0};
   assert(ErrKindNone ==
          rss_build(articles, ARRAY_LEN(articles), test_arena, &xml).kind);
 
   // Escaped exactly once. `&amp;quot;` was the double escaped output.
-  assert(test_contains(xml,
-                       "<title>Perhaps Rust needs &quot;defer&quot;</title>"));
-  assert(!test_contains(xml, "&amp;quot;"));
+  assert(test_contains(
+      xml, S("<title>Perhaps Rust needs &quot;defer&quot;</title>")));
+  assert(!test_contains(xml, S("&amp;quot;")));
   // An Atom title is `type="text"`: no markup.
-  assert(test_contains(xml, "<title>In Rust, let _ = ... is special</title>"));
-  assert(!test_contains(xml, "&lt;code&gt;"));
+  assert(
+      test_contains(xml, S("<title>In Rust, let _ = ... is special</title>")));
+  assert(!test_contains(xml, S("&lt;code&gt;")));
 }
 
 static void test_toc_escapes_heading_text(void) {
-  Title titles[] = {test_title("Light & Dark mode", 2)};
+  Title titles[] = {test_title(S("Light & Dark mode"), 2)};
   const Bytes html = test_render_toc(titles, ARRAY_LEN(titles));
-  assert(test_contains(html, "Light &amp; Dark mode"));
-  assert(!test_contains(html, "Light & Dark mode"));
+  assert(test_contains(html, S("Light &amp; Dark mode")));
+  assert(!test_contains(html, S("Light & Dark mode")));
 }
 
 static void test_the_document_title_is_escaped_plain_text(void) {
   // What `md_render_article` writes into `<head><title>`.
-  const char *const cases[][2] = {
+  const Bytes cases[][2] = {
       // No markdown in a browser tab, and no unescaped `&`.
-      {"In Rust, `let _ = ...` is special", "In Rust, let _ = ... is special"},
-      {"Tom & Jerry", "Tom &amp; Jerry"},
+      {S_INIT("In Rust, `let _ = ...` is special"),
+       S_INIT("In Rust, let _ = ... is special")},
+      {S_INIT("Tom & Jerry"), S_INIT("Tom &amp; Jerry")},
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
     MdTitle title = {0};
-    assert(ErrKindNone == md_title_render(bytes_from_cstr(cases[i][0]),
-                                          test_arena, test_scratch, &title)
-                              .kind);
-    assert(
-        bytes_eq_cstr(html_escape(title.text, false, test_arena), cases[i][1]));
+    assert(ErrKindNone ==
+           md_title_render(cases[i][0], test_arena, test_scratch, &title).kind);
+    assert(bytes_eq(html_escape(title.text, false, test_arena), cases[i][1]));
   }
 }
 
@@ -360,7 +396,7 @@ static void test_strikethrough_survives_flattening_to_text(void) {
          md_title_render(S("Making my blog ~11~ 33 times faster"), test_arena,
                          test_scratch, &title)
              .kind);
-  assert(bytes_eq_cstr(title.text, "Making my blog ~11~ 33 times faster"));
+  assert(bytes_eq(title.text, S("Making my blog ~11~ 33 times faster")));
 }
 
 static void test_find_any_byte_finds_the_first_needle(void) {
@@ -391,85 +427,84 @@ static void test_find_any_byte_finds_the_first_needle(void) {
 }
 
 static void test_sanitizing_escapes_exactly_the_html_specials(void) {
-  const char *const cases[][3] = {
-      {"", "", ""},
-      {"plain", "plain", "plain"},
-      {"a<b>&\"c\"'d", "a&lt;b&gt;&amp;&quot;c&quot;'d",
-       "a&lt;b&gt;&amp;&quot;c&quot;&#39;d"},
-      {"<<<<<<<<<<", "&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;",
-       "&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;"},
-      {"\xc3\xa9<\xe2\x82\xac>\xf0\x9f\x98\x80&",
-       "\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;",
-       "\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;"},
-      {"0123456789'", "0123456789'", "0123456789&#39;"},
+  const Bytes cases[][3] = {
+      {S_INIT(""), S_INIT(""), S_INIT("")},
+      {S_INIT("plain"), S_INIT("plain"), S_INIT("plain")},
+      {S_INIT("a<b>&\"c\"'d"), S_INIT("a&lt;b&gt;&amp;&quot;c&quot;'d"),
+       S_INIT("a&lt;b&gt;&amp;&quot;c&quot;&#39;d")},
+      {S_INIT("<<<<<<<<<<"), S_INIT("&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;"),
+       S_INIT("&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;")},
+      {S_INIT("\xc3\xa9<\xe2\x82\xac>\xf0\x9f\x98\x80&"),
+       S_INIT("\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;"),
+       S_INIT("\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;")},
+      {S_INIT("0123456789'"), S_INIT("0123456789'"), S_INIT("0123456789&#39;")},
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
-    const Bytes s = bytes_from_cstr(cases[i][0]);
-    assert(bytes_eq_cstr(html_escape(s, false, test_arena), cases[i][1]));
-    assert(bytes_eq_cstr(html_escape(s, true, test_arena), cases[i][2]));
+    const Bytes s = cases[i][0];
+    assert(bytes_eq(html_escape(s, false, test_arena), cases[i][1]));
+    assert(bytes_eq(html_escape(s, true, test_arena), cases[i][2]));
 
     // Appended after what is there.
     Sb sb = sb_make(test_arena, 1);
     sb_append(&sb, S("prefix"));
     sb_append_html_escaped(&sb, s, false);
     assert(bytes_starts_with(sb_bytes(&sb), S("prefix")));
-    assert(
-        bytes_eq_cstr(bytes_subslice(sb_bytes(&sb), 6, sb.len), cases[i][1]));
+    assert(bytes_eq(bytes_subslice(sb_bytes(&sb), 6, sb.len), cases[i][1]));
   }
 }
 
 static void test_task_list_markers_are_dropped(void) {
-  assert(bytes_eq_cstr(test_render_md_ok("- [ ] todo\n- [x] done\n"),
-                       "<ul>\n<li>todo</li>\n<li>done</li>\n</ul>\n"));
+  assert(bytes_eq(test_render_md_ok(S("- [ ] todo\n- [x] done\n")),
+                  S("<ul>\n<li>todo</li>\n<li>done</li>\n</ul>\n")));
 }
 
 static void test_a_footnote_reference_gets_the_id_of_its_definition(void) {
   // Labels are matched with Unicode case folding: `ß` and `SS`.
-  const Bytes html = test_render_md_ok("x[^Stra\xc3\x9f"
-                                       "e]\n\n[^STRASSE]: def\n");
-  assert(test_contains(html, "href=\"#fn-strasse\""));
-  assert(test_contains(html, "<li id=\"fn-strasse\">"));
+  const Bytes html = test_render_md_ok(S("x[^Stra\xc3\x9f"
+                                         "e]\n\n[^STRASSE]: def\n"));
+  assert(test_contains(html, S("href=\"#fn-strasse\"")));
+  assert(test_contains(html, S("<li id=\"fn-strasse\">")));
   // The reference shows its label as written.
-  assert(test_contains(html, ">Stra\xc3\x9f"
-                             "e</a></sup>"));
+  assert(test_contains(html, S(">Stra\xc3\x9f"
+                               "e</a></sup>")));
 }
 
 static void
 test_heading_lint_requires_headings_to_nest_one_level_at_a_time(void) {
   // The `<h1>` comes from the `Title:` metadata.
-  assert(ErrKindNone != test_lint_md("# Not allowed\n").kind);
-  assert(ErrKindNone != test_lint_md("## Two\n\n#### Four\n").kind);
+  assert(ErrKindNone != test_lint_md(S("# Not allowed\n")).kind);
+  assert(ErrKindNone != test_lint_md(S("## Two\n\n#### Four\n")).kind);
   // The first heading is one level below the title.
-  assert(ErrKindNone != test_lint_md("### Three first\n").kind);
+  assert(ErrKindNone != test_lint_md(S("### Three first\n")).kind);
   assert(ErrKindNone ==
-         test_lint_md("## Two\n\n### Three\n\n#### Four\n").kind);
+         test_lint_md(S("## Two\n\n### Three\n\n#### Four\n")).kind);
   // Coming back up may skip levels.
-  assert(
-      ErrKindNone ==
-      test_lint_md("## Two\n\n### Three\n\n#### Four\n\n## Two again\n").kind);
+  assert(ErrKindNone ==
+         test_lint_md(S("## Two\n\n### Three\n\n#### Four\n\n## Two again\n"))
+             .kind);
 }
 
 static void test_toc_survives_headings_that_do_not_nest(void) {
   // `md_scan` rejects these; the renderer still must not misnest.
-  Title deep_first[] = {test_title("Deep first", 2),
-                        test_title("Shallow after", 1)};
+  Title deep_first[] = {test_title(S("Deep first"), 2),
+                        test_title(S("Shallow after"), 1)};
   test_assert_tags_balanced(test_render_toc(deep_first, 2));
 
   // A skipped level does not open a `<ul>` outside of any `<li>`.
-  Title skipped[] = {test_title("Two", 2), test_title("Four", 4)};
+  Title skipped[] = {test_title(S("Two"), 2), test_title(S("Four"), 4)};
   Bytes html = test_render_toc(skipped, 2);
   test_assert_tags_balanced(html);
-  assert(!test_contains(html, "<ul>\n<ul>"));
+  assert(!test_contains(html, S("<ul>\n<ul>")));
 
-  Title down_up[] = {test_title("A", 2), test_title("B", 5),
-                     test_title("C", 2)};
+  Title down_up[] = {test_title(S("A"), 2), test_title(S("B"), 5),
+                     test_title(S("C"), 2)};
   test_assert_tags_balanced(test_render_toc(down_up, 3));
 
-  Title ordinary[] = {test_title("A", 2), test_title("B", 3),
-                      test_title("C", 3), test_title("D", 2)};
+  Title ordinary[] = {test_title(S("A"), 2), test_title(S("B"), 3),
+                      test_title(S("C"), 3), test_title(S("D"), 2)};
   html = test_render_toc(ordinary, 4);
   test_assert_tags_balanced(html);
-  assert(test_contains(html, "<ul>"));
+  assert(test_contains(html, S("<ul>")));
 }
 
 static void test_an_empty_toc_renders_nothing(void) {
@@ -479,11 +514,11 @@ static void test_an_empty_toc_renders_nothing(void) {
 static void test_the_feed_updated_is_the_latest_modification(void) {
   Article articles[] = {
       // Published first, edited last.
-      test_article("old.html", "Old", "2024-01-01T00:00:00+00:00",
-                   "2026-06-01T00:00:00+00:00"),
+      test_article(S("old.html"), S("Old"), S("2024-01-01T00:00:00+00:00"),
+                   S("2026-06-01T00:00:00+00:00")),
       // Published last, edited long ago.
-      test_article("new.html", "New", "2025-01-01T00:00:00+00:00",
-                   "2025-01-02T00:00:00+00:00"),
+      test_article(S("new.html"), S("New"), S("2025-01-01T00:00:00+00:00"),
+                   S("2025-01-02T00:00:00+00:00")),
   };
   Bytes xml = {0};
   assert(ErrKindNone ==
@@ -497,7 +532,7 @@ static void test_the_feed_updated_is_the_latest_modification(void) {
     found = bytes_starts_with(line, S("<updated>"));
   }
   assert(found);
-  assert(bytes_eq_cstr(line, "<updated>2026-06-01T00:00:00+00:00</updated>"));
+  assert(bytes_eq(line, S("<updated>2026-06-01T00:00:00+00:00</updated>")));
 }
 
 __attribute__((warn_unused_result)) static bool test_git_stats_eq(GitStats a,
@@ -516,18 +551,18 @@ __attribute__((warn_unused_result)) static bool test_git_stats_eq(GitStats a,
 }
 
 // Commit by commit, a history with every kind of change.
-static const char *const TEST_GIT_COMMITS[] = {
-    "'2024-01-01T00:00:00+00:00'\n\nA\ta.md\nA\tgone.md\n",
-    "'2024-02-01T00:00:00+00:00'\n\nM\ta.md\nA\told.md\n",
-    "'2024-03-01T00:00:00+00:00'\n\nD\tgone.md\n",
-    "'2024-04-01T00:00:00+00:00'\n\nR100\told.md\tnew.md\nA\tc.md\n",
-    "'2024-05-01T00:00:00+00:00'\n\nM\tc.md\n",
+static const Bytes TEST_GIT_COMMITS[] = {
+    S_INIT("'2024-01-01T00:00:00+00:00'\n\nA\ta.md\nA\tgone.md\n"),
+    S_INIT("'2024-02-01T00:00:00+00:00'\n\nM\ta.md\nA\told.md\n"),
+    S_INIT("'2024-03-01T00:00:00+00:00'\n\nD\tgone.md\n"),
+    S_INIT("'2024-04-01T00:00:00+00:00'\n\nR100\told.md\tnew.md\nA\tc.md\n"),
+    S_INIT("'2024-05-01T00:00:00+00:00'\n\nM\tc.md\n"),
 };
 
 static void test_git_apply_log_since_any_commit_is_the_full_log(void) {
   Sb full_log = sb_make(test_arena, 1024);
   for (usize i = 0; i < ARRAY_LEN(TEST_GIT_COMMITS); i++) {
-    sb_append_cstr(&full_log, TEST_GIT_COMMITS[i]);
+    sb_append(&full_log, TEST_GIT_COMMITS[i]);
   }
   GitStats full = {0};
   assert(ErrKindNone ==
@@ -539,7 +574,7 @@ static void test_git_apply_log_since_any_commit_is_the_full_log(void) {
     Sb before = sb_make(test_arena, 1024);
     Sb after = sb_make(test_arena, 1024);
     for (usize i = 0; i < ARRAY_LEN(TEST_GIT_COMMITS); i++) {
-      sb_append_cstr(i < split ? &before : &after, TEST_GIT_COMMITS[i]);
+      sb_append(i < split ? &before : &after, TEST_GIT_COMMITS[i]);
     }
     GitStats base = {0};
     assert(ErrKindNone ==
@@ -565,21 +600,21 @@ static void test_git_is_commit_id(void) {
 static void test_git_cache_round_trips(void) {
   Sb log = sb_make(test_arena, 1024);
   for (usize i = 0; i < ARRAY_LEN(TEST_GIT_COMMITS); i++) {
-    sb_append_cstr(&log, TEST_GIT_COMMITS[i]);
+    sb_append(&log, TEST_GIT_COMMITS[i]);
   }
   GitStats stats = {0};
   assert(ErrKindNone == git_parse_log(sb_bytes(&log), test_arena, &stats).kind);
   const Bytes head = S("829dda3a375670b6375ff17cb4bcc2f96a4db293");
 
   const Bytes data = git_cache_serialize(head, stats, test_arena);
-  assert(bytes_eq_cstr(data, "blog-git-cache 1\n"
-                             "829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
-                             "2024-01-01T00:00:00+00:00\t2024-02-01T00:00:00+"
-                             "00:00\ta.md\n"
-                             "2024-04-01T00:00:00+00:00\t2024-05-01T00:00:00+"
-                             "00:00\tc.md\n"
-                             "2024-02-01T00:00:00+00:00\t2024-04-01T00:00:00+"
-                             "00:00\tnew.md\n"));
+  assert(bytes_eq(data, S("blog-git-cache 1\n"
+                          "829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+                          "2024-01-01T00:00:00+00:00\t2024-02-01T00:00:00+"
+                          "00:00\ta.md\n"
+                          "2024-04-01T00:00:00+00:00\t2024-05-01T00:00:00+"
+                          "00:00\tc.md\n"
+                          "2024-02-01T00:00:00+00:00\t2024-04-01T00:00:00+"
+                          "00:00\tnew.md\n")));
 
   Bytes parsed_head = {0};
   GitStats parsed = {0};
@@ -594,31 +629,30 @@ static void test_git_cache_round_trips(void) {
 }
 
 static void test_git_cache_rejects_what_it_did_not_write(void) {
-  static const char *const invalid[] = {
-      "",
-      "blog-git-cache 2\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n",
-      "blog-git-cache 1\n",
-      "blog-git-cache 1\nHEAD\n",
+  static const Bytes invalid[] = {
+      S_INIT(""),
+      S_INIT("blog-git-cache 2\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"),
+      S_INIT("blog-git-cache 1\n"),
+      S_INIT("blog-git-cache 1\nHEAD\n"),
       // Two fields, a path that is no article, dates the wrong way around.
-      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
-      "2024-01-01T00:00:00+00:00\ta.md\n",
-      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
-      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.txt\n",
-      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
-      "2024-02-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n",
+      S_INIT("blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+             "2024-01-01T00:00:00+00:00\ta.md\n"),
+      S_INIT("blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+             "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.txt\n"),
+      S_INIT("blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+             "2024-02-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n"),
       // Out of order, and twice the same path.
-      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
-      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\tb.md\n"
-      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n",
-      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
-      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n"
-      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n",
+      S_INIT("blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+             "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\tb.md\n"
+             "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n"),
+      S_INIT("blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+             "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n"
+             "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
     Bytes head = {0};
     GitStats stats = {0};
-    assert(!git_cache_parse(bytes_from_cstr(invalid[i]), test_arena, &head,
-                            &stats));
+    assert(!git_cache_parse(invalid[i], test_arena, &head, &stats));
   }
 }
 
@@ -631,15 +665,15 @@ static void test_git_log_argv(void) {
   for (; argc < 16 && argv[argc]; argc++) {
   }
   assert(ARRAY_LEN(GIT_LOG_ARGV) == argc);
-  assert(0 == strcmp(argv[1], "log"));
-  assert(0 == strcmp(argv[argc - 2],
-                     "1111111111111111111111111111111111111111.."
-                     "2222222222222222222222222222222222222222"));
-  assert(0 == strcmp(argv[argc - 1], "*.md"));
+  assert(bytes_eq(bytes_from_cstr(argv[1]), S("log")));
+  assert(bytes_eq(bytes_from_cstr(argv[argc - 2]),
+                  S("1111111111111111111111111111111111111111.."
+                    "2222222222222222222222222222222222222222")));
+  assert(bytes_eq(bytes_from_cstr(argv[argc - 1]), S("*.md")));
 
   argv = git_log_argv((Bytes){0}, head, test_arena);
-  assert(0 ==
-         strcmp(argv[argc - 2], "2222222222222222222222222222222222222222"));
+  assert(bytes_eq(bytes_from_cstr(argv[argc - 2]),
+                  S("2222222222222222222222222222222222222222")));
   assert(NULL == argv[argc]);
 }
 
@@ -652,23 +686,23 @@ static void test_git_stats_are_sorted_by_path(void) {
   GitStats stats = {0};
   assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
   assert(3 == stats.len);
-  assert(bytes_eq_cstr(stats.data[0].path_from_git_root, "a.md"));
-  assert(bytes_eq_cstr(stats.data[1].path_from_git_root, "b.md"));
-  assert(bytes_eq_cstr(stats.data[2].path_from_git_root, "c.md"));
+  assert(bytes_eq(stats.data[0].path_from_git_root, S("a.md")));
+  assert(bytes_eq(stats.data[1].path_from_git_root, S("b.md")));
+  assert(bytes_eq(stats.data[2].path_from_git_root, S("c.md")));
 }
 
 static void test_a_heading_with_inline_markup_renders(void) {
-  assert(test_contains(test_render_md_ok("# Using `foo` here\n"),
-                       "<code>foo</code>"));
+  assert(test_contains(test_render_md_ok(S("# Using `foo` here\n")),
+                       S("<code>foo</code>")));
 }
 
 static void test_footnotes_keep_their_labels_and_source_order(void) {
   // Not renumbered, and the definitions stay in source order.
-  const Bytes html = test_render_md_ok("x[^b] y[^a]\n\n[^a]: A\n[^b]: B\n");
+  const Bytes html = test_render_md_ok(S("x[^b] y[^a]\n\n[^a]: A\n[^b]: B\n"));
   assert(test_contains(
-      html, "<a href=\"#fn-b\" id=\"fnref-b\" data-footnote-ref>b</a>"));
+      html, S("<a href=\"#fn-b\" id=\"fnref-b\" data-footnote-ref>b</a>")));
   assert(test_contains(
-      html, "<a href=\"#fn-a\" id=\"fnref-a\" data-footnote-ref>a</a>"));
+      html, S("<a href=\"#fn-a\" id=\"fnref-a\" data-footnote-ref>a</a>")));
   const Find a =
       bytes_find(html, S("<li id=\"fn-a\">"), FindOptionsIndexAtNeedleStart);
   const Find b =
@@ -676,31 +710,30 @@ static void test_footnotes_keep_their_labels_and_source_order(void) {
   assert(a.found && b.found);
 
   // The label is text.
-  const Bytes escaped = test_render_md_ok("x[^a<b]\n\n[^a<b]: A\n");
-  assert(test_contains(escaped, "data-footnote-ref>a&lt;b</a>"));
+  const Bytes escaped = test_render_md_ok(S("x[^a<b]\n\n[^a<b]: A\n"));
+  assert(test_contains(escaped, S("data-footnote-ref>a&lt;b</a>")));
   assert(a.idx < b.idx);
 }
 
 static void test_unsupported_nodes_are_reported_not_panicked_on(void) {
   // A hard line break.
   Bytes html = {0};
-  assert(ErrKindNone != test_render_md("one  \ntwo\n", &html).kind);
+  assert(ErrKindNone != test_render_md(S("one  \ntwo\n"), &html).kind);
 
   // A link reference definition is resolved into plain links.
-  assert(bytes_eq_cstr(test_render_md_ok("[ref]: /blog/somewhere\n"), ""));
-  assert(
-      bytes_eq_cstr(test_render_md_ok("[x][ref]\n\n[ref]: /blog/somewhere\n"),
-                    "<p><a href=\"/blog/somewhere\">x</a></p>\n"));
+  assert(bytes_eq(test_render_md_ok(S("[ref]: /blog/somewhere\n")), S("")));
+  assert(bytes_eq(test_render_md_ok(S("[x][ref]\n\n[ref]: /blog/somewhere\n")),
+                  S("<p><a href=\"/blog/somewhere\">x</a></p>\n")));
 }
 
 static void test_the_metadata_delimiter_is_a_line_of_its_own(void) {
   Bytes body = {0};
   assert(md_strip_metadata(S("Title: A\nTags: b\n---\n\nBody\n"), &body));
-  assert(bytes_eq_cstr(body, "\nBody\n"));
+  assert(bytes_eq(body, S("\nBody\n")));
 
   // A `---` in the title is not it.
   assert(md_strip_metadata(S("Title: A --- B\nTags: c\n---\n\nBody\n"), &body));
-  assert(bytes_eq_cstr(body, "\nBody\n"));
+  assert(bytes_eq(body, S("\nBody\n")));
 
   // No delimiter is reported, not guessed at.
   assert(!md_strip_metadata(S("Title: A\nTags: b\n\nBody\n"), &body));
@@ -712,11 +745,11 @@ static void test_metadata_is_parsed_and_trimmed(void) {
          md_parse_metadata(S("Title:  A title \r\nTags: Go,C ,  Rust \n"),
                            test_arena, &m)
              .kind);
-  assert(bytes_eq_cstr(m.title, "A title"));
+  assert(bytes_eq(m.title, S("A title")));
   // Only `, ` separates, and each tag is trimmed.
   assert(2 == m.tags_len);
-  assert(bytes_eq_cstr(m.tags[0], "Go,C"));
-  assert(bytes_eq_cstr(m.tags[1], "Rust"));
+  assert(bytes_eq(m.tags[0], S("Go,C")));
+  assert(bytes_eq(m.tags[1], S("Rust")));
 
   assert(ErrKindNone !=
          md_parse_metadata(S("Titl: A\nTags: b\n"), test_arena, &m).kind);
@@ -739,24 +772,22 @@ static void test_image_url_and_alt_are_escaped(void) {
   // A real image, with a `&` in its name.
   const u8 png[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13,
                     'I',  'H', 'D', 'R', 0,    0,    0,    1,    0, 0, 0, 1};
-  const char tmp[] = "test-a&b.tmp.png";
-  const int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-  assert(fd >= 0);
-  assert((ssize_t)sizeof(png) == write(fd, png, sizeof(png)));
-  assert(0 == close(fd));
+  const Bytes tmp = S("test-a&b.tmp.png");
+  test_write_raw(tmp, bytes_make((u8 *)png, sizeof(png)));
   Bytes html = {0};
   // No markup in `alt`, not even the strikethrough markers.
   const Error err = test_render_md(
-      "![a \"quoted\" ~b~ `c` *d*](/blog/test-a&b.tmp.png)\n", &html);
-  assert(0 == unlink(tmp));
+      S("![a \"quoted\" ~b~ `c` *d*](/blog/test-a&b.tmp.png)\n"), &html);
+  test_unlink(tmp);
   assert(ErrKindNone == err.kind);
-  assert(test_contains(html, "alt=\"a &quot;quoted&quot; b c d\""));
-  assert(test_contains(html, "src=\"/blog/test-a&amp;b.tmp.png\""));
+  assert(test_contains(html, S("alt=\"a &quot;quoted&quot; b c d\"")));
+  assert(test_contains(html, S("src=\"/blog/test-a&amp;b.tmp.png\"")));
 }
 
 static void test_tag_names_are_escaped(void) {
-  Article article = test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
-                                 "2024-01-01T00:00:00+00:00");
+  Article article =
+      test_article(S("a.html"), S("A"), S("2024-01-01T00:00:00+00:00"),
+                   S("2024-01-01T00:00:00+00:00"));
   const Bytes tags[] = {S("C & C++")};
   article.tags = tags;
   article.tags_len = 1;
@@ -765,16 +796,16 @@ static void test_tag_names_are_escaped(void) {
   assert(ErrKindNone == tags_page_build(&article, 1, S("<header>"),
                                         S("<footer>"), test_arena, &html)
                             .kind);
-  assert(test_contains(html, "C &amp; C++"));
-  assert(!test_contains(html, ">C & C++<"));
+  assert(test_contains(html, S("C &amp; C++")));
+  assert(!test_contains(html, S(">C & C++<")));
 }
 
 static void test_tags_differing_only_in_case_are_rejected(void) {
   Article articles[] = {
-      test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
-                   "2024-01-01T00:00:00+00:00"),
-      test_article("b.html", "B", "2024-01-02T00:00:00+00:00",
-                   "2024-01-02T00:00:00+00:00"),
+      test_article(S("a.html"), S("A"), S("2024-01-01T00:00:00+00:00"),
+                   S("2024-01-01T00:00:00+00:00")),
+      test_article(S("b.html"), S("B"), S("2024-01-02T00:00:00+00:00"),
+                   S("2024-01-02T00:00:00+00:00")),
   };
   const Bytes lower[] = {S("rust")};
   const Bytes upper[] = {S("Rust")};
@@ -791,10 +822,10 @@ static void test_tags_differing_only_in_case_are_rejected(void) {
 
 static void test_tags_page_groups_and_orders(void) {
   Article articles[] = {
-      test_article("b.html", "B", "2024-01-02T00:00:00+00:00",
-                   "2024-01-02T00:00:00+00:00"),
-      test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
-                   "2024-01-01T00:00:00+00:00"),
+      test_article(S("b.html"), S("B"), S("2024-01-02T00:00:00+00:00"),
+                   S("2024-01-02T00:00:00+00:00")),
+      test_article(S("a.html"), S("A"), S("2024-01-01T00:00:00+00:00"),
+                   S("2024-01-01T00:00:00+00:00")),
   };
   const Bytes tags_b[] = {S("Zig"), S("C")};
   const Bytes tags_a[] = {S("C")};
@@ -820,43 +851,44 @@ static void test_tags_page_groups_and_orders(void) {
 }
 
 static void test_the_spelling_lint_matches_whole_words(void) {
-  assert(ErrKindNone != test_lint_md("It uses dtrace here.").kind);
-  assert(ErrKindNone != test_lint_md("A 100KB file.").kind);
-  assert(ErrKindNone != test_lint_md("Only 4 kb left.").kind);
+  assert(ErrKindNone != test_lint_md(S("It uses dtrace here.")).kind);
+  assert(ErrKindNone != test_lint_md(S("A 100KB file.")).kind);
+  assert(ErrKindNone != test_lint_md(S("Only 4 kb left.")).kind);
   // Punctuation and digits bound a word like whitespace does.
-  assert(ErrKindNone != test_lint_md("A dtrace-based tool.").kind);
-  assert(ErrKindNone != test_lint_md("Reads at 100KB/s.").kind);
-  assert(ErrKindNone != test_lint_md("(dtrace)").kind);
-  assert(ErrKindNone != test_lint_md("Kb").kind);
+  assert(ErrKindNone != test_lint_md(S("A dtrace-based tool.")).kind);
+  assert(ErrKindNone != test_lint_md(S("Reads at 100KB/s.")).kind);
+  assert(ErrKindNone != test_lint_md(S("(dtrace)")).kind);
+  assert(ErrKindNone != test_lint_md(S("Kb")).kind);
   // Not misspellings.
-  assert(ErrKindNone == test_lint_md("At the workbench.").kind);
-  assert(ErrKindNone == test_lint_md("It uses DTrace, 4 kB and 8 KiB.").kind);
+  assert(ErrKindNone == test_lint_md(S("At the workbench.")).kind);
   assert(ErrKindNone ==
-         test_lint_md("A 100 kB/s link and an 8 KiB buffer.").kind);
+         test_lint_md(S("It uses DTrace, 4 kB and 8 KiB.")).kind);
+  assert(ErrKindNone ==
+         test_lint_md(S("A 100 kB/s link and an 8 KiB buffer.")).kind);
 }
 
 static void test_link_and_code_lint(void) {
-  assert(ErrKindNone == test_lint_md("[x](https://example.com)").kind);
-  assert(ErrKindNone == test_lint_md("[x](/blog/a.html)").kind);
-  assert(ErrKindNone != test_lint_md("[x](/a.html)").kind);
-  assert(ErrKindNone != test_lint_md("[x](/blog/a.md)").kind);
-  assert(ErrKindNone != test_lint_md("[x](/blog/gaultier.github.io)").kind);
+  assert(ErrKindNone == test_lint_md(S("[x](https://example.com)")).kind);
+  assert(ErrKindNone == test_lint_md(S("[x](/blog/a.html)")).kind);
+  assert(ErrKindNone != test_lint_md(S("[x](/a.html)")).kind);
+  assert(ErrKindNone != test_lint_md(S("[x](/blog/a.md)")).kind);
+  assert(ErrKindNone != test_lint_md(S("[x](/blog/gaultier.github.io)")).kind);
 
-  assert(ErrKindNone == test_lint_md("```c\nint x;\n```\n").kind);
-  assert(ErrKindNone != test_lint_md("```\nint x;\n```\n").kind);
-  assert(ErrKindNone != test_lint_md("```cobol\nx\n```\n").kind);
+  assert(ErrKindNone == test_lint_md(S("```c\nint x;\n```\n")).kind);
+  assert(ErrKindNone != test_lint_md(S("```\nint x;\n```\n")).kind);
+  assert(ErrKindNone != test_lint_md(S("```cobol\nx\n```\n")).kind);
 }
 
 static void test_code_block_renders_lines(void) {
-  const Bytes html = test_render_md_ok("```c\na < b\r\n\nc\n\n```\n");
-  assert(test_contains(html, "<span>C</span>"));
-  assert(test_contains(html, "<code class=\"language-c\">"));
+  const Bytes html = test_render_md_ok(S("```c\na < b\r\n\nc\n\n```\n"));
+  assert(test_contains(html, S("<span>C</span>")));
+  assert(test_contains(html, S("<code class=\"language-c\">")));
   // The `\r` dropped, and the last blank line too.
-  assert(test_contains(html,
-                       "<code class=\"language-c\"><span "
-                       "class=\"code-line\">a &lt; b</span>\n<span "
-                       "class=\"code-line\"></span>\n<span "
-                       "class=\"code-line\">c</span></code></pre>\n</div>\n"));
+  assert(test_contains(
+      html, S("<code class=\"language-c\"><span "
+              "class=\"code-line\">a &lt; b</span>\n<span "
+              "class=\"code-line\"></span>\n<span "
+              "class=\"code-line\">c</span></code></pre>\n</div>\n")));
 }
 
 static void test_anchors_are_deduplicated_on_the_slug(void) {
@@ -868,9 +900,9 @@ static void test_anchors_are_deduplicated_on_the_slug(void) {
          md_scan(doc.root, S("test.md"), false, &titles, test_scratch).kind);
 
   assert(3 == titles.len);
-  assert(bytes_eq_cstr(titles.data[0].slug, "foo"));
-  assert(bytes_eq_cstr(titles.data[1].slug, "foo-1"));
-  assert(bytes_eq_cstr(titles.data[2].slug, "foo-2"));
+  assert(bytes_eq(titles.data[0].slug, S("foo")));
+  assert(bytes_eq(titles.data[1].slug, S("foo-1")));
+  assert(bytes_eq(titles.data[2].slug, S("foo-2")));
   md_close(&doc);
 }
 
@@ -891,21 +923,20 @@ static void test_malformed_git_log_is_an_error_not_a_panic(void) {
          git_parse_log(S("'2024-01-01T00:00:00+00:00'\n\nZ\ta.md\n"),
                        test_arena, &stats)
              .kind);
-  static const char *const invalid[] = {
-      "''\n\nA\ta.md\n",
+  static const Bytes invalid[] = {
+      S_INIT("''\n\nA\ta.md\n"),
       // Nothing after the date.
-      "'2024-01-01T00:00:00+00:00'\n",
-      "'2024-01-01T00:00:00+00:00'\n\nA\t\n",
-      "'2024-01-01T00:00:00+00:00'\n\nD\t\n",
-      "'2024-01-01T00:00:00+00:00'\n\nD\tghost.md\n",
-      "'2024-01-01T00:00:00+00:00'\n\nR100\t\tb.md\n",
+      S_INIT("'2024-01-01T00:00:00+00:00'\n"),
+      S_INIT("'2024-01-01T00:00:00+00:00'\n\nA\t\n"),
+      S_INIT("'2024-01-01T00:00:00+00:00'\n\nD\t\n"),
+      S_INIT("'2024-01-01T00:00:00+00:00'\n\nD\tghost.md\n"),
+      S_INIT("'2024-01-01T00:00:00+00:00'\n\nR100\t\tb.md\n"),
       // Going back in time.
-      ("'2024-02-01T00:00:00+00:00'\n\nA\ta.md\n"
-       "'2024-01-01T00:00:00+00:00'\n\nM\ta.md\n"),
+      S_INIT("'2024-02-01T00:00:00+00:00'\n\nA\ta.md\n"
+             "'2024-01-01T00:00:00+00:00'\n\nM\ta.md\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
-    assert(ErrKindNone !=
-           git_parse_log(bytes_from_cstr(invalid[i]), test_arena, &stats).kind);
+    assert(ErrKindNone != git_parse_log(invalid[i], test_arena, &stats).kind);
   }
   // An empty log is fine.
   assert(ErrKindNone == git_parse_log((Bytes){0}, test_arena, &stats).kind);
@@ -936,8 +967,8 @@ static void test_an_article_modified_before_it_was_created_is_rejected(void) {
 }
 
 static void test_crash_page_not_named_after_its_markdown(void) {
-  Article a = test_article("a.html", "A", "2024-01-01T00:00:00+00:00",
-                           "2024-01-01T00:00:00+00:00");
+  Article a = test_article(S("a.html"), S("A"), S("2024-01-01T00:00:00+00:00"),
+                           S("2024-01-01T00:00:00+00:00"));
   a.html_path = S("other.html");
   article_assert_invariants(&a);
 }
@@ -946,65 +977,62 @@ static void test_a_page_not_named_after_its_markdown_is_rejected(void) {
   test_expect_crash(test_crash_page_not_named_after_its_markdown);
 }
 
-static void test_write_test_file(const char *path, const char *content) {
-  assert(ErrKindNone ==
-         platform_write_file_sync(env_platform_make(), bytes_from_cstr(path),
-                                  bytes_from_cstr(content), FileSyncClose)
-             .kind);
+static void test_write_test_file(Bytes path, Bytes content) {
+  assert(ErrKindNone == platform_write_file_sync(env_platform_make(), path,
+                                                 content, FileSyncClose)
+                            .kind);
 }
 
 static void test_git_head_read(void) {
-  char dir[] = "/tmp/blog_test_XXXXXX";
-  assert(mkdtemp(dir));
-  char cwd[4096] = {0};
-  assert(getcwd(cwd, sizeof(cwd)));
-  assert(0 == chdir(dir));
+  const Bytes dir = test_temp_dir();
+  const Bytes cwd = test_cwd();
+  test_chdir(dir);
   const Ctx ctx = {
       .platform = env_platform_make(),
       .arena = test_arena,
       .scratch = test_scratch,
   };
-  const char *const a = "1111111111111111111111111111111111111111";
-  const char *const b = "2222222222222222222222222222222222222222";
+  const Bytes a = S("1111111111111111111111111111111111111111");
+  const Bytes b = S("2222222222222222222222222222222222222222");
   Bytes head = {0};
 
   // No `.git` directory, or a worktree's `.git` file: git is asked instead.
   assert(!git_head_read(&ctx, &head));
-  test_write_test_file(".git", "gitdir: /elsewhere\n");
+  test_write_test_file(S(".git"), S("gitdir: /elsewhere\n"));
   assert(!git_head_read(&ctx, &head));
-  assert(0 == unlink(".git"));
+  test_unlink(S(".git"));
   assert(0 == mkdir(".git", 0755));
   assert(0 == mkdir(".git/refs", 0755));
   assert(0 == mkdir(".git/refs/heads", 0755));
 
   // Detached.
-  test_write_test_file(".git/HEAD",
-                       "1111111111111111111111111111111111111111\n");
-  assert(git_head_read(&ctx, &head) && bytes_eq_cstr(head, a));
+  test_write_test_file(S(".git/HEAD"),
+                       S("1111111111111111111111111111111111111111\n"));
+  assert(git_head_read(&ctx, &head) && bytes_eq(head, a));
 
   // A branch, in its own file, or only in `packed-refs`.
-  test_write_test_file(".git/HEAD", "ref: refs/heads/main\n");
+  test_write_test_file(S(".git/HEAD"), S("ref: refs/heads/main\n"));
   assert(!git_head_read(&ctx, &head));
   test_write_test_file(
-      ".git/packed-refs",
-      "# pack-refs with: peeled fully-peeled sorted\n"
-      "1111111111111111111111111111111111111111 refs/heads/other\n"
-      "2222222222222222222222222222222222222222 refs/heads/main\n"
-      "^1111111111111111111111111111111111111111\n");
-  assert(git_head_read(&ctx, &head) && bytes_eq_cstr(head, b));
-  test_write_test_file(".git/refs/heads/main",
-                       "1111111111111111111111111111111111111111\n");
-  assert(git_head_read(&ctx, &head) && bytes_eq_cstr(head, a));
+      S(".git/packed-refs"),
+      S("# pack-refs with: peeled fully-peeled sorted\n"
+        "1111111111111111111111111111111111111111 refs/heads/other\n"
+        "2222222222222222222222222222222222222222 refs/heads/main\n"
+        "^1111111111111111111111111111111111111111\n"));
+  assert(git_head_read(&ctx, &head) && bytes_eq(head, b));
+  test_write_test_file(S(".git/refs/heads/main"),
+                       S("1111111111111111111111111111111111111111\n"));
+  assert(git_head_read(&ctx, &head) && bytes_eq(head, a));
 
   // Nothing that is not a commit id, or that leaves `.git`.
-  test_write_test_file(".git/refs/heads/main", "garbage\n");
+  test_write_test_file(S(".git/refs/heads/main"), S("garbage\n"));
   assert(!git_head_read(&ctx, &head));
-  test_write_test_file(".git/HEAD", "ref: refs/../../etc/passwd\n");
+  test_write_test_file(S(".git/HEAD"), S("ref: refs/../../etc/passwd\n"));
   assert(!git_head_read(&ctx, &head));
-  test_write_test_file(".git/HEAD", "something else\n");
+  test_write_test_file(S(".git/HEAD"), S("something else\n"));
   assert(!git_head_read(&ctx, &head));
 
-  assert(0 == chdir(cwd));
+  test_chdir(cwd);
 }
 
 static void test_git_is_ref_name(void) {
@@ -1020,18 +1048,15 @@ static void test_git_is_ref_name(void) {
 
 static void test_render_article_end_to_end(void) {
   // A whole article from a file, as the program renders it.
-  char dir[] = "/tmp/blog_test_XXXXXX";
-  assert(mkdtemp(dir));
-  char path[256] = {0};
-  assert(snprintf(path, sizeof(path), "%s/a.md", dir) > 0);
+  const Bytes dir = test_temp_dir();
+  const Bytes path = test_path_join(dir, S("a.md"));
   const Bytes md = S("Title: Hello `world`\nTags: C, Go\n---\n\n"
                      "## First\n\nSome *text*[^1].\n\n### Sub\n\n"
                      "| a | b |\n|---|---|\n| 1 | 2 |\n\n"
                      "[^1]: A note.\n");
   Platform *const platform = env_platform_make();
-  assert(ErrKindNone == platform_write_file_sync(
-                            platform, bytes_from_cstr(path), md, FileSyncClose)
-                            .kind);
+  assert(ErrKindNone ==
+         platform_write_file_sync(platform, path, md, FileSyncClose).kind);
 
   const Ctx ctx = {.platform = platform,
                    .arena = test_arena,
@@ -1040,29 +1065,29 @@ static void test_render_article_end_to_end(void) {
                    .html_footer = S("<footer>")};
   const GitStat gs = {.creation_date = S("2024-01-01T00:00:00+00:00"),
                       .modification_date = S("2024-02-01T00:00:00+00:00"),
-                      .path_from_git_root = bytes_from_cstr(path)};
+                      .path_from_git_root = path};
   Article a = {0};
   assert(ErrKindNone == md_render_article(&ctx, gs, &a).kind);
-  assert(unlink(path) == 0);
-  assert(rmdir(dir) == 0);
+  test_unlink(path);
+  assert(0 == rmdir(bytes_to_cstr(dir, test_scratch)));
 
-  assert(bytes_eq_cstr(a.text_title, "Hello world"));
-  assert(bytes_eq_cstr(a.html_title, "Hello <code>world</code>"));
+  assert(bytes_eq(a.text_title, S("Hello world")));
+  assert(bytes_eq(a.html_title, S("Hello <code>world</code>")));
   assert(2 == a.tags_len);
   const Bytes html = a.html_output;
   assert(bytes_starts_with(html, AUTOGENERATED_COMMENT));
   assert(bytes_ends_with(html, S("</p>\n<footer>")));
-  assert(test_contains(html, "<title>Hello world</title>\n<header>\n<div "));
-  assert(test_contains(html, "Published on 2024-01-01. Last modified on "
-                             "2024-02-01."));
-  assert(test_contains(html, "<a href=\"/blog/articles-by-tag.html#go\" "
-                             "class=\"tag\">Go</a> </div>"));
-  assert(test_contains(html, "<details class=\"toc\">"));
-  assert(test_contains(html, "<h2 id=\"first\">"));
-  assert(test_contains(html, "<h3 id=\"sub\">"));
-  assert(test_contains(html, "<th>a</th>"));
-  assert(test_contains(html, "<td>2</td>"));
-  assert(test_contains(html, "<li id=\"fn-1\">"));
+  assert(test_contains(html, S("<title>Hello world</title>\n<header>\n<div ")));
+  assert(test_contains(html, S("Published on 2024-01-01. Last modified on "
+                               "2024-02-01.")));
+  assert(test_contains(html, S("<a href=\"/blog/articles-by-tag.html#go\" "
+                               "class=\"tag\">Go</a> </div>")));
+  assert(test_contains(html, S("<details class=\"toc\">")));
+  assert(test_contains(html, S("<h2 id=\"first\">")));
+  assert(test_contains(html, S("<h3 id=\"sub\">")));
+  assert(test_contains(html, S("<th>a</th>")));
+  assert(test_contains(html, S("<td>2</td>")));
+  assert(test_contains(html, S("<li id=\"fn-1\">")));
 }
 
 static void test_text_can_be_longer_than_its_markdown(void) {
@@ -1071,15 +1096,13 @@ static void test_text_can_be_longer_than_its_markdown(void) {
   assert(
       ErrKindNone ==
       md_title_render(S("a &nGt; b"), test_arena, test_scratch, &title).kind);
-  assert(bytes_eq_cstr(title.text, "a \xe2\x89\xab\xe2\x83\x92 b"));
+  assert(bytes_eq(title.text, S("a \xe2\x89\xab\xe2\x83\x92 b")));
 }
 
 static void test_render_article_errors(void) {
   // A broken article is an error, not a crash.
-  char dir[] = "/tmp/blog_test_XXXXXX";
-  assert(mkdtemp(dir));
-  char path[256] = {0};
-  assert(snprintf(path, sizeof(path), "%s/a.md", dir) > 0);
+  const Bytes dir = test_temp_dir();
+  const Bytes path = test_path_join(dir, S("a.md"));
   Platform *const platform = env_platform_make();
   const Ctx ctx = {.platform = platform,
                    .arena = test_arena,
@@ -1088,7 +1111,7 @@ static void test_render_article_errors(void) {
                    .html_footer = S("<footer>")};
   const GitStat gs = {.creation_date = S("2024-01-01T00:00:00+00:00"),
                       .modification_date = S("2024-02-01T00:00:00+00:00"),
-                      .path_from_git_root = bytes_from_cstr(path)};
+                      .path_from_git_root = path};
 
   const Bytes cases[] = {
       S("Title: A\nTags: b\n\nno delimiter\n"),
@@ -1104,43 +1127,43 @@ static void test_render_article_errors(void) {
       S("Title: A\nTags: x\n---\n> ## Quoted\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
-    assert(ErrKindNone == platform_write_file_sync(platform,
-                                                   bytes_from_cstr(path),
-                                                   cases[i], FileSyncClose)
-                              .kind);
+    assert(
+        ErrKindNone ==
+        platform_write_file_sync(platform, path, cases[i], FileSyncClose).kind);
     Article a = {0};
     assert(ErrKindNone != md_render_article(&ctx, gs, &a).kind);
   }
-  assert(unlink(path) == 0);
+  test_unlink(path);
 
   // Missing file.
   Article a = {0};
   assert(ErrKindNone != md_render_article(&ctx, gs, &a).kind);
-  assert(rmdir(dir) == 0);
+  assert(0 == rmdir(bytes_to_cstr(dir, test_scratch)));
 }
 
 static void test_every_node_kind_renders(void) {
-  const Bytes html = test_render_md_ok("Some **bold** and\na soft break.\n\n"
-                                       "<div class=\"note\">Raw block</div>\n\n"
-                                       "Inline <kbd>Ctrl</kbd> html.\n\n---\n\n"
-                                       "3. three\n4. four\n");
-  assert(bytes_eq_cstr(html, "<p>Some <strong>bold</strong> and\n"
-                             "a soft break.</p>\n"
-                             "<div class=\"note\">Raw block</div>\n"
-                             "<p>Inline <kbd>Ctrl</kbd> html.</p>\n"
-                             "<hr />\n"
-                             "<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n"
-                             "</ol>\n"));
+  const Bytes html =
+      test_render_md_ok(S("Some **bold** and\na soft break.\n\n"
+                          "<div class=\"note\">Raw block</div>\n\n"
+                          "Inline <kbd>Ctrl</kbd> html.\n\n---\n\n"
+                          "3. three\n4. four\n"));
+  assert(bytes_eq(html, S("<p>Some <strong>bold</strong> and\n"
+                          "a soft break.</p>\n"
+                          "<div class=\"note\">Raw block</div>\n"
+                          "<p>Inline <kbd>Ctrl</kbd> html.</p>\n"
+                          "<hr />\n"
+                          "<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n"
+                          "</ol>\n")));
 }
 
 static void test_render_errors(void) {
   // Input the renderer refuses, unlinted as index.md is.
-  static const char *const cases[] = {
+  static const Bytes cases[] = {
       // A heading with no text has no slug.
-      "##\n",
+      S_INIT("##\n"),
       // A footnote is one paragraph.
-      "x[^a]\n\n[^a]: one\n\n    two\n",
-      "```cobol\nx\n```\n",
+      S_INIT("x[^a]\n\n[^a]: one\n\n    two\n"),
+      S_INIT("```cobol\nx\n```\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
     Bytes html = {0};
@@ -1152,9 +1175,8 @@ static void test_render_errors(void) {
   for (usize i = 0; i <= MD_TITLES_MAX; i++) {
     sb_append(&md, S("## h\n\n"));
   }
-  sb_append_byte(&md, 0);
   Bytes html = {0};
-  assert(ErrKindNone != test_render_md((const char *)md.data, &html).kind);
+  assert(ErrKindNone != test_render_md(sb_bytes(&md), &html).kind);
 
   md = sb_make(test_arena, 64 * KiB);
   for (usize i = 0; i <= MD_FOOTNOTES_MAX; i++) {
@@ -1164,8 +1186,7 @@ static void test_render_errors(void) {
     sb_append_usize(&md, i);
     sb_append(&md, S("]: d\n\n"));
   }
-  sb_append_byte(&md, 0);
-  assert(ErrKindNone != test_render_md((const char *)md.data, &html).kind);
+  assert(ErrKindNone != test_render_md(sb_bytes(&md), &html).kind);
 }
 
 static void test_codepoint_is_alphabetic_by_block(void) {
@@ -1201,24 +1222,21 @@ static void test_each_markdown_file_needs_its_html_file(void) {
                             .kind);
 }
 
-static void test_sh(const char *cmd) {
-  assert(cmd);
-  assert(0 == system(cmd));
+static void test_sh(Bytes cmd) {
+  assert(cmd.len > 0);
+  assert(0 == system(bytes_to_cstr(cmd, test_scratch)));
 }
 
-static void test_write(Platform *platform, const char *path,
-                       const char *content) {
+static void test_write(Platform *platform, Bytes path, Bytes content) {
   assert(ErrKindNone ==
-         platform_write_file_sync(platform, bytes_from_cstr(path),
-                                  bytes_from_cstr(content), FileSyncClose)
-             .kind);
+         platform_write_file_sync(platform, path, content, FileSyncClose).kind);
 }
 
 __attribute__((warn_unused_result)) static Bytes test_read(Platform *platform,
-                                                           const char *path) {
+                                                           Bytes path) {
   Bytes res = {0};
-  assert(ErrKindNone == platform_read_file_sync(platform, bytes_from_cstr(path),
-                                                test_arena, FileSyncClose, &res)
+  assert(ErrKindNone == platform_read_file_sync(platform, path, test_arena,
+                                                FileSyncClose, &res)
                             .kind);
   return res;
 }
@@ -1231,74 +1249,76 @@ __attribute__((warn_unused_result)) static Bytes test_read(Platform *platform,
 static void test_generate_all_builds_and_caches(void) {
   // A whole build in a repository of its own: a cold start, a cache hit, a
   // new commit, then a worktree, whose `.git` is a file.
-  char cwd[4096] = {0};
-  assert(getcwd(cwd, sizeof(cwd)));
-  char base[] = "/tmp/blog_test_XXXXXX";
-  assert(mkdtemp(base));
-  char cmd[512] = {0};
-  assert(snprintf(cmd, sizeof(cmd), "cd %s && git init -q repo", base) > 0);
-  test_sh(cmd);
-  char repo[256] = {0};
-  assert(snprintf(repo, sizeof(repo), "%s/repo", base) > 0);
-  assert(0 == chdir(repo));
+  const Bytes cwd = test_cwd();
+  const Bytes base = test_temp_dir();
+  test_chdir(base);
+  test_sh(S("git init -q repo"));
+  test_chdir(test_path_join(base, S("repo")));
 
   Platform *const platform = env_platform_make();
-  test_write(platform, "header.html", "<header>");
-  test_write(platform, "footer.html", "<footer>");
-  test_write(platform, "index.md", "Hello *home*\n");
-  test_write(platform, "README.md", "Not an article.\n");
-  test_write(platform, "a.md",
-             "Title: First\nTags: Go\n---\n\n## Intro\n\nA.\n");
-  test_write(platform, "a.html", "x");
-  test_sh("git add . && " TEST_GIT_COMMIT);
+  test_write(platform, S("header.html"), S("<header>"));
+  test_write(platform, S("footer.html"), S("<footer>"));
+  test_write(platform, S("index.md"), S("Hello *home*\n"));
+  test_write(platform, S("README.md"), S("Not an article.\n"));
+  test_write(platform, S("a.md"),
+             S("Title: First\nTags: Go\n---\n\n## Intro\n\nA.\n"));
+  test_write(platform, S("a.html"), S("x"));
+  test_sh(S("git add . && " TEST_GIT_COMMIT));
 
   Ctx ctx = {
       .platform = platform, .arena = test_arena, .scratch = test_scratch};
   assert(ErrKindNone == generate_all(&ctx).kind);
-  assert(test_contains(test_read(platform, "a.html"), "<h2 id=\"intro\">"));
-  assert(test_contains(test_read(platform, "index.html"), "<em>home</em>"));
-  assert(test_contains(test_read(platform, "index.html"), "First</a>"));
-  assert(test_contains(test_read(platform, "articles-by-tag.html"), "Go"));
-  assert(test_contains(test_read(platform, "feed.xml"), "First"));
-  const Bytes cache = test_read(platform, GIT_CACHE_PATH);
+  assert(
+      test_contains(test_read(platform, S("a.html")), S("<h2 id=\"intro\">")));
+  assert(
+      test_contains(test_read(platform, S("index.html")), S("<em>home</em>")));
+  assert(test_contains(test_read(platform, S("index.html")), S("First</a>")));
+  assert(
+      test_contains(test_read(platform, S("articles-by-tag.html")), S("Go")));
+  assert(test_contains(test_read(platform, S("feed.xml")), S("First")));
+  const Bytes cache = test_read(platform, S(GIT_CACHE_PATH));
   assert(bytes_starts_with(cache, S("blog-git-cache 1\n")));
-  assert(test_contains(cache, "\ta.md\n"));
+  assert(test_contains(cache, S("\ta.md\n")));
 
   // The same HEAD: the cache, unchanged.
   assert(ErrKindNone == generate_all(&ctx).kind);
-  assert(bytes_eq(cache, test_read(platform, GIT_CACHE_PATH)));
+  assert(bytes_eq(cache, test_read(platform, S(GIT_CACHE_PATH))));
 
   // A new commit: the log since the cache.
-  test_write(platform, "b.md", "Title: Second\nTags: C\n---\n\nB.\n");
-  test_write(platform, "b.html", "x");
-  test_sh("git add b.md b.html && " TEST_GIT_COMMIT);
+  test_write(platform, S("b.md"), S("Title: Second\nTags: C\n---\n\nB.\n"));
+  test_write(platform, S("b.html"), S("x"));
+  test_sh(S("git add b.md b.html && " TEST_GIT_COMMIT));
   assert(ErrKindNone == generate_all(&ctx).kind);
-  assert(test_contains(test_read(platform, GIT_CACHE_PATH), "\tb.md\n"));
-  assert(test_contains(test_read(platform, "feed.xml"), "Second"));
+  assert(test_contains(test_read(platform, S(GIT_CACHE_PATH)), S("\tb.md\n")));
+  assert(test_contains(test_read(platform, S("feed.xml")), S("Second")));
 
   // An article committed without its image fails, and the cache stays: the
   // next build checks again.
-  test_write(platform, "c.md", "Title: Third\nTags: C\n---\n\n![c](c.svg)\n");
-  test_write(platform, "c.html", "x");
-  test_write(platform, "c.svg", "<svg width=\"10\" height=\"20\"></svg>");
-  test_sh("git add c.md c.html && " TEST_GIT_COMMIT);
-  const Bytes cache_before = test_read(platform, GIT_CACHE_PATH);
+  test_write(platform, S("c.md"),
+             S("Title: Third\nTags: C\n---\n\n![c](c.svg)\n"));
+  test_write(platform, S("c.html"), S("x"));
+  test_write(platform, S("c.svg"), S("<svg width=\"10\" height=\"20\"></svg>"));
+  test_sh(S("git add c.md c.html && " TEST_GIT_COMMIT));
+  const Bytes cache_before = test_read(platform, S(GIT_CACHE_PATH));
   assert(ErrKindNone != generate_all(&ctx).kind);
-  assert(bytes_eq(cache_before, test_read(platform, GIT_CACHE_PATH)));
-  test_sh("git add c.svg && " TEST_GIT_COMMIT);
+  assert(bytes_eq(cache_before, test_read(platform, S(GIT_CACHE_PATH))));
+  test_sh(S("git add c.svg && " TEST_GIT_COMMIT));
   assert(ErrKindNone == generate_all(&ctx).kind);
-  assert(test_contains(test_read(platform, GIT_CACHE_PATH), "\tc.md\n"));
-  assert(test_contains(test_read(platform, "c.html"),
-                       "src=\"c.svg\" alt=\"c\" width=\"10\" height=\"20\""));
+  assert(test_contains(test_read(platform, S(GIT_CACHE_PATH)), S("\tc.md\n")));
+  assert(
+      test_contains(test_read(platform, S("c.html")),
+                    S("src=\"c.svg\" alt=\"c\" width=\"10\" height=\"20\"")));
 
-  test_sh("git worktree add -q ../wt");
-  assert(0 == chdir("../wt"));
+  test_sh(S("git worktree add -q ../wt"));
+  test_chdir(S("../wt"));
   assert(ErrKindNone == generate_all(&ctx).kind);
-  assert(test_contains(test_read(platform, "index.html"), "Second</a>"));
+  assert(test_contains(test_read(platform, S("index.html")), S("Second</a>")));
 
-  assert(0 == chdir(cwd));
-  assert(snprintf(cmd, sizeof(cmd), "rm -rf %s", base) > 0);
-  test_sh(cmd);
+  test_chdir(cwd);
+  Sb cmd = sb_make(test_arena, 64);
+  sb_append(&cmd, S("rm -rf "));
+  sb_append(&cmd, base);
+  test_sh(sb_bytes(&cmd));
 }
 
 static void test_image_sizes_are_read_from_headers(void) {
@@ -1337,23 +1357,20 @@ static void test_image_sizes_are_read_from_headers(void) {
   assert(!image_size(S("nonexistent.png"), test_scratch, &size));
 
   // Rendered with its size, from a file of the current directory.
-  const char tmp[] = "test-image-size.tmp.png";
-  const int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-  assert(fd >= 0);
-  assert((ssize_t)sizeof(png) == write(fd, png, sizeof(png)));
-  assert(0 == close(fd));
+  const Bytes tmp = S("test-image-size.tmp.png");
+  test_write_raw(tmp, bytes_make((u8 *)png, sizeof(png)));
   Bytes html = {0};
-  const Error err = test_render_md("![a](test-image-size.tmp.png)\n", &html);
-  assert(0 == unlink(tmp));
+  const Error err = test_render_md(S("![a](test-image-size.tmp.png)\n"), &html);
+  test_unlink(tmp);
   assert(ErrKindNone == err.kind);
-  assert(test_contains(html, "alt=\"a\" width=\"640\" height=\"300\" "
-                             "loading=\"lazy\""));
+  assert(test_contains(html, S("alt=\"a\" width=\"640\" height=\"300\" "
+                               "loading=\"lazy\"")));
 
   // A missing one is a broken link, and one from elsewhere is refused.
-  static const char *const invalid[] = {
-      "![a](/blog/missing.png)\n", "![a](missing.svg)\n",
-      "![a](https://example.com/a.png)\n", "![a](/img/a.png)\n",
-      "![a](data:image/png;base64,AA)\n"};
+  static const Bytes invalid[] = {
+      S_INIT("![a](/blog/missing.png)\n"), S_INIT("![a](missing.svg)\n"),
+      S_INIT("![a](https://example.com/a.png)\n"), S_INIT("![a](/img/a.png)\n"),
+      S_INIT("![a](data:image/png;base64,AA)\n")};
   for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
     assert(ErrKindNone != test_render_md(invalid[i], &html).kind);
   }
@@ -1383,94 +1400,100 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
   assert(scratch);
 
   const struct {
-    const char *name;
+    Bytes name;
     void (*fn)(void);
   } tests[] = {
-      {"sha1", test_sha1},
-      {"uuid_v5", test_uuid_v5},
-      {"utf8_is_valid", test_utf8_is_valid},
-      {"next_line", test_next_line},
-      {"trim_ascii_whitespace", test_trim_ascii_whitespace},
-      {"md_arena_realloc", test_md_arena_realloc},
-      {"html_slug", test_html_slug},
-      {"spelling_sees_characters_around_words",
+      {S_INIT("sha1"), test_sha1},
+      {S_INIT("uuid_v5"), test_uuid_v5},
+      {S_INIT("utf8_is_valid"), test_utf8_is_valid},
+      {S_INIT("next_line"), test_next_line},
+      {S_INIT("trim_ascii_whitespace"), test_trim_ascii_whitespace},
+      {S_INIT("md_arena_realloc"), test_md_arena_realloc},
+      {S_INIT("html_slug"), test_html_slug},
+      {S_INIT("spelling_sees_characters_around_words"),
        test_spelling_sees_characters_around_words},
-      {"utf8_walks_are_linear", test_utf8_walks_are_linear},
-      {"footnote_identifier_is_ascii_lowercase",
+      {S_INIT("utf8_walks_are_linear"), test_utf8_walks_are_linear},
+      {S_INIT("footnote_identifier_is_ascii_lowercase"),
        test_footnote_identifier_is_ascii_lowercase},
-      {"feed_titles_are_plain_text_escaped_once",
+      {S_INIT("feed_titles_are_plain_text_escaped_once"),
        test_feed_titles_are_plain_text_escaped_once},
-      {"toc_escapes_heading_text", test_toc_escapes_heading_text},
-      {"the_document_title_is_escaped_plain_text",
+      {S_INIT("toc_escapes_heading_text"), test_toc_escapes_heading_text},
+      {S_INIT("the_document_title_is_escaped_plain_text"),
        test_the_document_title_is_escaped_plain_text},
-      {"strikethrough_survives_flattening_to_text",
+      {S_INIT("strikethrough_survives_flattening_to_text"),
        test_strikethrough_survives_flattening_to_text},
-      {"find_any_byte_finds_the_first_needle",
+      {S_INIT("find_any_byte_finds_the_first_needle"),
        test_find_any_byte_finds_the_first_needle},
-      {"sanitizing_escapes_exactly_the_html_specials",
+      {S_INIT("sanitizing_escapes_exactly_the_html_specials"),
        test_sanitizing_escapes_exactly_the_html_specials},
-      {"task_list_markers_are_dropped", test_task_list_markers_are_dropped},
-      {"a_footnote_reference_gets_the_id_of_its_definition",
+      {S_INIT("task_list_markers_are_dropped"),
+       test_task_list_markers_are_dropped},
+      {S_INIT("a_footnote_reference_gets_the_id_of_its_definition"),
        test_a_footnote_reference_gets_the_id_of_its_definition},
-      {"heading_lint_requires_headings_to_nest_one_level_at_a_time",
+      {S_INIT("heading_lint_requires_headings_to_nest_one_level_at_a_time"),
        test_heading_lint_requires_headings_to_nest_one_level_at_a_time},
-      {"toc_survives_headings_that_do_not_nest",
+      {S_INIT("toc_survives_headings_that_do_not_nest"),
        test_toc_survives_headings_that_do_not_nest},
-      {"an_empty_toc_renders_nothing", test_an_empty_toc_renders_nothing},
-      {"the_feed_updated_is_the_latest_modification",
+      {S_INIT("an_empty_toc_renders_nothing"),
+       test_an_empty_toc_renders_nothing},
+      {S_INIT("the_feed_updated_is_the_latest_modification"),
        test_the_feed_updated_is_the_latest_modification},
-      {"git_stats_are_sorted_by_path", test_git_stats_are_sorted_by_path},
-      {"git_apply_log_since_any_commit_is_the_full_log",
+      {S_INIT("git_stats_are_sorted_by_path"),
+       test_git_stats_are_sorted_by_path},
+      {S_INIT("git_apply_log_since_any_commit_is_the_full_log"),
        test_git_apply_log_since_any_commit_is_the_full_log},
-      {"git_is_commit_id", test_git_is_commit_id},
-      {"git_cache_round_trips", test_git_cache_round_trips},
-      {"git_cache_rejects_what_it_did_not_write",
+      {S_INIT("git_is_commit_id"), test_git_is_commit_id},
+      {S_INIT("git_cache_round_trips"), test_git_cache_round_trips},
+      {S_INIT("git_cache_rejects_what_it_did_not_write"),
        test_git_cache_rejects_what_it_did_not_write},
-      {"git_log_argv", test_git_log_argv},
-      {"git_head_read", test_git_head_read},
-      {"git_is_ref_name", test_git_is_ref_name},
-      {"a_heading_with_inline_markup_renders",
+      {S_INIT("git_log_argv"), test_git_log_argv},
+      {S_INIT("git_head_read"), test_git_head_read},
+      {S_INIT("git_is_ref_name"), test_git_is_ref_name},
+      {S_INIT("a_heading_with_inline_markup_renders"),
        test_a_heading_with_inline_markup_renders},
-      {"footnotes_keep_their_labels_and_source_order",
+      {S_INIT("footnotes_keep_their_labels_and_source_order"),
        test_footnotes_keep_their_labels_and_source_order},
-      {"unsupported_nodes_are_reported_not_panicked_on",
+      {S_INIT("unsupported_nodes_are_reported_not_panicked_on"),
        test_unsupported_nodes_are_reported_not_panicked_on},
-      {"the_metadata_delimiter_is_a_line_of_its_own",
+      {S_INIT("the_metadata_delimiter_is_a_line_of_its_own"),
        test_the_metadata_delimiter_is_a_line_of_its_own},
-      {"metadata_is_parsed_and_trimmed", test_metadata_is_parsed_and_trimmed},
-      {"image_url_and_alt_are_escaped", test_image_url_and_alt_are_escaped},
-      {"tag_names_are_escaped", test_tag_names_are_escaped},
-      {"tags_differing_only_in_case_are_rejected",
+      {S_INIT("metadata_is_parsed_and_trimmed"),
+       test_metadata_is_parsed_and_trimmed},
+      {S_INIT("image_url_and_alt_are_escaped"),
+       test_image_url_and_alt_are_escaped},
+      {S_INIT("tag_names_are_escaped"), test_tag_names_are_escaped},
+      {S_INIT("tags_differing_only_in_case_are_rejected"),
        test_tags_differing_only_in_case_are_rejected},
-      {"tags_page_groups_and_orders", test_tags_page_groups_and_orders},
-      {"the_spelling_lint_matches_whole_words",
+      {S_INIT("tags_page_groups_and_orders"), test_tags_page_groups_and_orders},
+      {S_INIT("the_spelling_lint_matches_whole_words"),
        test_the_spelling_lint_matches_whole_words},
-      {"link_and_code_lint", test_link_and_code_lint},
-      {"code_block_renders_lines", test_code_block_renders_lines},
-      {"anchors_are_deduplicated_on_the_slug",
+      {S_INIT("link_and_code_lint"), test_link_and_code_lint},
+      {S_INIT("code_block_renders_lines"), test_code_block_renders_lines},
+      {S_INIT("anchors_are_deduplicated_on_the_slug"),
        test_anchors_are_deduplicated_on_the_slug},
-      {"malformed_git_log_is_an_error_not_a_panic",
+      {S_INIT("malformed_git_log_is_an_error_not_a_panic"),
        test_malformed_git_log_is_an_error_not_a_panic},
-      {"ignored_markdown_files_match_on_the_file_name",
+      {S_INIT("ignored_markdown_files_match_on_the_file_name"),
        test_ignored_markdown_files_match_on_the_file_name},
-      {"an_article_modified_before_it_was_created_is_rejected",
+      {S_INIT("an_article_modified_before_it_was_created_is_rejected"),
        test_an_article_modified_before_it_was_created_is_rejected},
-      {"a_page_not_named_after_its_markdown_is_rejected",
+      {S_INIT("a_page_not_named_after_its_markdown_is_rejected"),
        test_a_page_not_named_after_its_markdown_is_rejected},
-      {"render_article_end_to_end", test_render_article_end_to_end},
-      {"text_can_be_longer_than_its_markdown",
+      {S_INIT("render_article_end_to_end"), test_render_article_end_to_end},
+      {S_INIT("text_can_be_longer_than_its_markdown"),
        test_text_can_be_longer_than_its_markdown},
-      {"render_article_errors", test_render_article_errors},
-      {"every_node_kind_renders", test_every_node_kind_renders},
-      {"render_errors", test_render_errors},
-      {"codepoint_is_alphabetic_by_block",
+      {S_INIT("render_article_errors"), test_render_article_errors},
+      {S_INIT("every_node_kind_renders"), test_every_node_kind_renders},
+      {S_INIT("render_errors"), test_render_errors},
+      {S_INIT("codepoint_is_alphabetic_by_block"),
        test_codepoint_is_alphabetic_by_block},
-      {"each_markdown_file_needs_its_html_file",
+      {S_INIT("each_markdown_file_needs_its_html_file"),
        test_each_markdown_file_needs_its_html_file},
-      {"generate_all_builds_and_caches", test_generate_all_builds_and_caches},
-      {"image_sizes_are_read_from_headers",
+      {S_INIT("generate_all_builds_and_caches"),
+       test_generate_all_builds_and_caches},
+      {S_INIT("image_sizes_are_read_from_headers"),
        test_image_sizes_are_read_from_headers},
-      {"search_text_and_json", test_search_text_and_json},
+      {S_INIT("search_text_and_json"), test_search_text_and_json},
   };
 
   // Failures are what many tests are after.
@@ -1483,12 +1506,12 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
 
   usize ran = 0;
   for (usize i = 0; i < ARRAY_LEN(tests); i++) {
-    if (filter.len > 0 && !bytes_find(bytes_from_cstr(tests[i].name), filter,
-                                      FindOptionsIndexAtNeedleStart)
-                               .found) {
+    if (filter.len > 0 &&
+        !bytes_find(tests[i].name, filter, FindOptionsIndexAtNeedleStart)
+             .found) {
       continue;
     }
-    fprintf(stderr, "test %s ... ", tests[i].name);
+    fprintf(stderr, "test %.*s ... ", BYTES_FMT(tests[i].name));
     fflush(stderr);
 
     const Arena arena_saved = *arena;
