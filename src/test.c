@@ -1395,6 +1395,52 @@ static void test_search_text_and_json(void) {
       bytes_eq(sb_bytes(&text), S("Title\nSome code and more.\na\nb\n1\n2\n")));
 }
 
+static void test_draft_cache_renders_a_changed_article_only(void) {
+  DraftCache cache = {0};
+  assert(ErrKindNone == draft_cache_init(env_platform_make(), &cache).kind);
+  const Ctx ctx = {.platform = env_platform_make(),
+                   .arena = test_arena,
+                   .scratch = test_scratch,
+                   .draft_cache = &cache};
+  const Bytes path = S("test-draft-cache.tmp.md");
+  test_write_test_file(path, S("Title: A\nTags: x\n---\n\nOne.\n"));
+
+  // The first build renders it, the next one keeps it.
+  ArticleDraft first = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &first).kind);
+  assert(!first.cached);
+  draft_cache_end(&cache);
+  ArticleDraft second = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &second).kind);
+  assert(second.cached);
+  assert(bytes_eq(first.body_html, second.body_html));
+  assert(bytes_eq(first.html_title, second.html_title));
+  assert(bytes_eq(first.metadata.tags[0], second.metadata.tags[0]));
+  draft_cache_end(&cache);
+
+  // Changed: rendered again.
+  test_write_test_file(path, S("Title: A\nTags: x\n---\n\nTwo.\n"));
+  ArticleDraft third = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &third).kind);
+  assert(!third.cached);
+  assert(test_contains(third.body_html, S("Two.")));
+  draft_cache_end(&cache);
+
+  // A build without it forgets it.
+  draft_cache_begin(&cache);
+  draft_cache_end(&cache);
+  ArticleDraft fourth = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &fourth).kind);
+  assert(!fourth.cached);
+  draft_cache_end(&cache);
+
+  test_unlink(path);
+}
+
 static void test_watch_action_by_name(void) {
   assert(WatchActionGenerate == watch_action(S("an_article.md")));
   assert(WatchActionGenerate == watch_action(S("index.md")));
@@ -1513,6 +1559,8 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
        test_image_sizes_are_read_from_headers},
       {S_INIT("search_text_and_json"), test_search_text_and_json},
       {S_INIT("watch_action_by_name"), test_watch_action_by_name},
+      {S_INIT("draft_cache_renders_a_changed_article_only"),
+       test_draft_cache_renders_a_changed_article_only},
   };
 
   // Failures are what many tests are after.

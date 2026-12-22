@@ -2529,6 +2529,9 @@ __attribute__((warn_unused_result)) static Bytes date_day(Bytes date) {
   return split.left;
 }
 
+// The drafts of the last build, kept by a watch. See `DraftCache`.
+typedef struct DraftCache DraftCache;
+
 typedef struct {
   Platform *platform;
   // Lives as long as the program.
@@ -2541,6 +2544,8 @@ typedef struct {
   // and `FileSyncClose` for the watch and the tests, which build again and
   // again.
   FileSyncOptions file_sync;
+  // NULL for one build, which renders each article once.
+  DraftCache *draft_cache;
 } Ctx;
 
 // ---------- Git cache ----------
@@ -2887,7 +2892,155 @@ typedef struct {
   Bytes search_text;
   Images images;
   u64 duration_ns;
+  // From the last build, which rendered the same markdown.
+  bool cached;
 } ArticleDraft;
+
+// ---------- Draft cache ----------
+
+// Rendering the markdown is most of a build. A watch keeps each draft, by its
+// path and its markdown, so that a save renders that one article. The header,
+// the footer and the dates are not in a draft: changing them renders nothing.
+//
+// The drafts of the last build are in one arena, and this build's go in the
+// other: those still used are copied over, and the rest goes back at once.
+
+typedef struct {
+  Bytes md;
+  ArticleDraft draft;
+} DraftCacheEntry;
+
+struct DraftCache {
+  Arena arenas[2];
+  // Each arena with nothing in it but `entries`, to reset it.
+  Arena arenas_empty[2];
+  DraftCacheEntry *entries[2];
+  usize entries_len[2];
+  // The last build's.
+  usize current;
+};
+
+#define DRAFT_CACHE_ARENA_SIZE (256 * MiB)
+
+__attribute__((warn_unused_result)) static Error
+draft_cache_init(Platform *platform, DraftCache *dst) {
+  assert(platform);
+  assert(dst);
+
+  *dst = (DraftCache){0};
+  for (usize i = 0; i < 2; i++) {
+    const Error err = arena_init_valloc(platform, DRAFT_CACHE_ARENA_SIZE,
+                                        ARENA_OPTS_NONE, &dst->arenas[i]);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    dst->entries[i] =
+        arena_alloc(&dst->arenas[i], 8, sizeof(DraftCacheEntry), ARTICLES_MAX);
+    assert(dst->entries[i] && "oom");
+    dst->arenas_empty[i] = dst->arenas[i];
+  }
+  return (Error){.kind = ErrKindNone};
+}
+
+// A build starts: the drafts it keeps go in the other arena, emptied.
+static void draft_cache_begin(DraftCache *cache) {
+  assert(cache);
+  assert(cache->current < 2);
+
+  const usize next = 1 - cache->current;
+  cache->arenas[next] = cache->arenas_empty[next];
+  cache->entries_len[next] = 0;
+}
+
+// A build is done: the next one looks in its drafts.
+static void draft_cache_end(DraftCache *cache) {
+  assert(cache);
+  assert(cache->current < 2);
+
+  cache->current = 1 - cache->current;
+}
+
+__attribute__((warn_unused_result)) static Bytes bytes_clone(Bytes s,
+                                                             Arena *arena) {
+  assert(arena);
+  if (0 == s.len) {
+    return (Bytes){0};
+  }
+  u8 *const data = arena_alloc(arena, 1, 1, s.len);
+  assert(data && "oom");
+  memcpy(data, s.data, s.len);
+  return bytes_make(data, s.len);
+}
+
+__attribute__((warn_unused_result)) static Bytes *
+bytes_array_clone(const Bytes *src, usize len, Arena *arena) {
+  assert(arena);
+  assert(src || 0 == len);
+  Bytes *const res = arena_alloc(arena, 8, sizeof(Bytes), len + 1);
+  assert(res && "oom");
+  for (usize i = 0; i < len; i++) {
+    res[i] = bytes_clone(src[i], arena);
+  }
+  return res;
+}
+
+// Keep a copy of `draft` for the next build, and return it. It lives until
+// the end of the next build.
+__attribute__((warn_unused_result)) static const ArticleDraft *
+draft_cache_put(DraftCache *cache, Bytes md, const ArticleDraft *draft) {
+  assert(cache);
+  assert(draft);
+  assert(!draft->cached);
+
+  const usize next = 1 - cache->current;
+  DraftCacheEntry *const entries = cache->entries[next];
+  for (usize i = 0; i < cache->entries_len[next]; i++) {
+    if (bytes_eq(entries[i].draft.path, draft->path)) {
+      return &entries[i].draft;
+    }
+  }
+  // Not kept, and rendered again next time.
+  if (ARTICLES_MAX == cache->entries_len[next]) {
+    return draft;
+  }
+
+  Arena *const arena = &cache->arenas[next];
+  ArticleDraft copy = *draft;
+  copy.path = bytes_clone(draft->path, arena);
+  copy.metadata.title = bytes_clone(draft->metadata.title, arena);
+  copy.metadata.tags =
+      bytes_array_clone(draft->metadata.tags, draft->metadata.tags_len, arena);
+  copy.html_path = bytes_clone(draft->html_path, arena);
+  copy.html_title = bytes_clone(draft->html_title, arena);
+  copy.text_title = bytes_clone(draft->text_title, arena);
+  copy.body_html = bytes_clone(draft->body_html, arena);
+  copy.search_text = bytes_clone(draft->search_text, arena);
+  copy.images.data =
+      bytes_array_clone(draft->images.data, draft->images.len, arena);
+  // Collecting is over.
+  copy.images.arena = NULL;
+
+  DraftCacheEntry *const entry = &entries[cache->entries_len[next]];
+  *entry = (DraftCacheEntry){.md = bytes_clone(md, arena), .draft = copy};
+  cache->entries_len[next] += 1;
+  return &entry->draft;
+}
+
+// The last build's draft of `path`, if its markdown was `md`.
+__attribute__((warn_unused_result)) static const ArticleDraft *
+draft_cache_get(DraftCache *cache, Bytes path, Bytes md) {
+  assert(cache);
+  assert(path.len > 0);
+
+  const DraftCacheEntry *const entries = cache->entries[cache->current];
+  for (usize i = 0; i < cache->entries_len[cache->current]; i++) {
+    const DraftCacheEntry *const entry = &entries[i];
+    if (bytes_eq(entry->draft.path, path) && bytes_eq(entry->md, md)) {
+      return draft_cache_put(cache, md, &entry->draft);
+    }
+  }
+  return NULL;
+}
 
 __attribute__((warn_unused_result)) static Error
 article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
@@ -2905,6 +3058,15 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   }
   if (!utf8_is_valid(md)) {
     return blog_error("failed to validate utf8: path=%.*s", BYTES_FMT(path));
+  }
+  if (ctx->draft_cache) {
+    const ArticleDraft *const cached =
+        draft_cache_get(ctx->draft_cache, path, md);
+    if (cached) {
+      *dst = *cached;
+      dst->cached = true;
+      return (Error){.kind = ErrKindNone};
+    }
   }
 
   Metadata metadata = {0};
@@ -2960,6 +3122,9 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   };
   assert(html_title.len > 0);
   assert(text_title.len > 0);
+  if (ctx->draft_cache) {
+    (void)draft_cache_put(ctx->draft_cache, md, dst);
+  }
   return (Error){.kind = ErrKindNone};
 }
 
@@ -3033,9 +3198,11 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
   assert(dst->html_output.len > 0);
   assert(utf8_is_valid(dst->html_output));
 
-  printf("\xe2\x8f\xb3 cache miss: generated %.*s in %" PRIu64 " us\n",
-         BYTES_FMT(git_stat.path_from_git_root),
-         (draft->duration_ns + now_ns() - start) / Microsecond);
+  if (!draft->cached) {
+    printf("\xe2\x8f\xb3 cache miss: generated %.*s in %" PRIu64 " us\n",
+           BYTES_FMT(git_stat.path_from_git_root),
+           (draft->duration_ns + now_ns() - start) / Microsecond);
+  }
 }
 
 __attribute__((warn_unused_result)) static Error
@@ -3502,6 +3669,9 @@ generate_search_index(const Ctx *ctx, Article *articles, usize articles_len) {
 __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   const u64 start = now_ns();
   assert(ctx);
+  if (ctx->draft_cache) {
+    draft_cache_begin(ctx->draft_cache);
+  }
 
   // The cache and HEAD, read from files: when HEAD has not moved, no git
   // process runs at all.
@@ -3718,6 +3888,10 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
 
   printf("\xe2\x9a\x99\xef\xb8\x8f generated %zu articles in %" PRIu64 " ms\n",
          articles_len, (now_ns() - start) / Millisecond);
+  // Kept for the next build: an article that failed has no draft in it.
+  if (ctx->draft_cache) {
+    draft_cache_end(ctx->draft_cache);
+  }
 
   if (failures > 0) {
     return blog_error("%zu article(s) failed to render", failures);
@@ -3981,11 +4155,18 @@ int main(int argc, char *argv[]) {
   // The limit is raised for the watch too, which follows every file of the
   // directory; but a session builds many times, so nothing is left open.
   const FileSyncOptions file_sync = file_sync_options();
+  DraftCache draft_cache = {0};
+  if (watching) {
+    // Each line as it comes, even into a pipe: the session is long.
+    assert(0 == setvbuf(stdout, NULL, _IOLBF, 0));
+    assert(ErrKindNone == draft_cache_init(platform, &draft_cache).kind);
+  }
   Ctx ctx = {
       .platform = platform,
       .arena = &arena,
       .scratch = &scratch,
       .file_sync = watching ? FileSyncClose : file_sync,
+      .draft_cache = watching ? &draft_cache : NULL,
   };
   const Error err = generate_all(&ctx);
   if (!watching) {
