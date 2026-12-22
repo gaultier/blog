@@ -16,6 +16,7 @@
 #include "uuid.c"
 
 #include <dirent.h>
+#include <sys/resource.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -2231,6 +2232,9 @@ typedef struct {
   Arena *scratch;
   Bytes html_header;
   Bytes html_footer;
+  // `FileSyncKeepOpen` for the program, which raised its limit of open files,
+  // and `FileSyncClose` for the tests, which render again and again.
+  FileSyncOptions file_sync;
 } Ctx;
 
 // ---------- Git cache ----------
@@ -2367,8 +2371,8 @@ git_cache_write(Ctx *ctx, Bytes head, GitStats stats) {
   assert(git_is_commit_id(head));
 
   const Bytes data = git_cache_serialize(head, stats, ctx->scratch);
-  const Error err =
-      platform_write_file_sync(ctx->platform, S(GIT_CACHE_PATH_TMP), data);
+  const Error err = platform_write_file_sync(
+      ctx->platform, S(GIT_CACHE_PATH_TMP), data, ctx->file_sync);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to write %s: %s", GIT_CACHE_PATH_TMP,
                       error_kind_to_cstr(err.kind));
@@ -2401,6 +2405,108 @@ git_head_wait(UnixProcess *process, Arena *arena, Bytes *dst) {
   }
 
   *dst = head;
+  assert(git_is_commit_id(*dst));
+  return (Error){.kind = ErrKindNone};
+}
+
+// A ref git writes, like `refs/heads/main`: nothing that leaves `.git`.
+__attribute__((warn_unused_result)) static bool git_is_ref_name(Bytes ref) {
+  bool res = ref.len > 5 && bytes_starts_with(ref, S("refs/")) &&
+             !bytes_find(ref, S(".."), FindOptionsIndexAtNeedleStart).found;
+  for (usize i = 0; i < ref.len && res; i++) {
+    const u8 c = ref.data[i];
+    res = c > ' ' && c < 0x7f && '\\' != c;
+  }
+  assert(!res || ref.len > 5);
+  return res;
+}
+
+// `HEAD`'s commit id, read from `.git` the way git does, without running it:
+// `.git/HEAD`, then the ref file it names, then `.git/packed-refs`. False for
+// a layout this does not read, such as a worktree whose `.git` is a file: run
+// `git rev-parse HEAD` then.
+__attribute__((warn_unused_result)) static bool git_head_read(Ctx *ctx,
+                                                              Bytes *dst) {
+  assert(ctx);
+  assert(dst);
+
+  Bytes head_file = {0};
+  if (ErrKindNone != platform_read_file_sync(ctx->platform, S(".git/HEAD"),
+                                             ctx->arena, ctx->file_sync,
+                                             &head_file)
+                         .kind) {
+    return false;
+  }
+  const Bytes head = bytes_trim_ascii_whitespace(head_file);
+  // Detached.
+  if (git_is_commit_id(head)) {
+    *dst = head;
+    return true;
+  }
+  if (!bytes_starts_with(head, S("ref: "))) {
+    return false;
+  }
+  const Bytes ref =
+      bytes_trim_ascii_whitespace(bytes_subslice(head, 5, head.len));
+  if (!git_is_ref_name(ref)) {
+    return false;
+  }
+
+  Sb path = sb_make(ctx->arena, ref.len + 6);
+  sb_append(&path, S(".git/"));
+  sb_append(&path, ref);
+  Bytes ref_file = {0};
+  if (ErrKindNone == platform_read_file_sync(ctx->platform, sb_bytes(&path),
+                                             ctx->arena, ctx->file_sync,
+                                             &ref_file)
+                         .kind) {
+    const Bytes commit = bytes_trim_ascii_whitespace(ref_file);
+    if (!git_is_commit_id(commit)) {
+      return false;
+    }
+    *dst = commit;
+    return true;
+  }
+
+  // `<commit id> <ref>` lines, after `#` comments; `^` lines peel tags.
+  Bytes packed = {0};
+  if (ErrKindNone != platform_read_file_sync(ctx->platform,
+                                             S(".git/packed-refs"), ctx->arena,
+                                             ctx->file_sync, &packed)
+                         .kind) {
+    return false;
+  }
+  Bytes rest = packed;
+  Bytes line = {0};
+  for (usize i = 0; i < packed.len && bytes_next_line(&rest, &line); i++) {
+    const Split split = bytes_split(line, S(" "));
+    if (split.found && bytes_eq(split.right, ref) &&
+        git_is_commit_id(split.left)) {
+      *dst = split.left;
+      return true;
+    }
+  }
+  return false;
+}
+
+// `HEAD`'s commit id, from `.git` if possible, from git otherwise.
+__attribute__((warn_unused_result)) static Error git_head(Ctx *ctx,
+                                                          Bytes *dst) {
+  assert(ctx);
+  assert(dst);
+
+  if (!git_head_read(ctx, dst)) {
+    UnixProcess process = {0};
+    Error err = git_spawn(GIT_REV_PARSE_ARGV, "git HEAD", &process);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    err = git_head_wait(&process, ctx->arena, dst);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+  }
+
   assert(git_is_commit_id(*dst));
   return (Error){.kind = ErrKindNone};
 }
@@ -2483,7 +2589,8 @@ article_draft(Ctx *ctx, Bytes path, ArticleDraft *dst) {
   assert(bytes_ends_with(path, S(".md")));
 
   Bytes md = {0};
-  Error err = platform_read_file_sync(ctx->platform, path, ctx->arena, &md);
+  Error err = platform_read_file_sync(ctx->platform, path, ctx->arena,
+                                      ctx->file_sync, &md);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to read file: %.*s: %s", BYTES_FMT(path),
                       error_kind_to_cstr(err.kind));
@@ -2886,7 +2993,8 @@ write_file(Ctx *ctx, Bytes path, Bytes data) {
   // UTF-8 is asserted where each page is built, not again here.
   assert(data.data || 0 == data.len);
 
-  const Error err = platform_write_file_sync(ctx->platform, path, data);
+  const Error err =
+      platform_write_file_sync(ctx->platform, path, data, ctx->file_sync);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to write %.*s: %s", BYTES_FMT(path),
                       error_kind_to_cstr(err.kind));
@@ -2943,7 +3051,7 @@ generate_home_page(Ctx *ctx, Article *articles, usize articles_len) {
 
   Bytes index_md = {0};
   Error err = platform_read_file_sync(ctx->platform, S("index.md"), ctx->arena,
-                                      &index_md);
+                                      ctx->file_sync, &index_md);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to read index.md: %s",
                       error_kind_to_cstr(err.kind));
@@ -3020,25 +3128,16 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   const u64 start = now_ns();
   assert(ctx);
 
-  // The git commands run at the same time.
-  UnixProcess git_rev_parse = {0};
-  Error err = git_spawn(GIT_REV_PARSE_ARGV, "git HEAD", &git_rev_parse);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-  UnixProcess git_ls_files = {0};
-  err = git_spawn(GIT_LS_FILES_ARGV, "git html files", &git_ls_files);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-
+  // The cache and HEAD, read from files: when HEAD has not moved, no git
+  // process runs at all.
   Bytes cache_head = {0};
   GitStats cache_stats = {0};
   bool cache_found = false;
   {
     Bytes cache_data = {0};
     if (ErrKindNone == platform_read_file_sync(ctx->platform, S(GIT_CACHE_PATH),
-                                               ctx->arena, &cache_data)
+                                               ctx->arena, ctx->file_sync,
+                                               &cache_data)
                            .kind) {
       cache_found =
           git_cache_parse(cache_data, ctx->arena, &cache_head, &cache_stats);
@@ -3047,32 +3146,41 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
       }
     }
   }
-  // Without a cache, the full log starts now, to run while articles draft.
-  // It needs the commit id, a few ms, but only once after a clone.
   Bytes head = {0};
-  bool head_known = false;
+  Error err = git_head(ctx, &head);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  const bool cache_hit = cache_found && bytes_eq(cache_head, head);
+
+  // Otherwise the log, of all commits or of the ones since the cache, and the
+  // HTML files, both while articles draft.
   UnixProcess git_log = {0};
-  if (!cache_found) {
-    err = git_head_wait(&git_rev_parse, ctx->arena, &head);
+  UnixProcess git_ls_files = {0};
+  if (!cache_hit) {
+    if (cache_found) {
+      git_assert_is_ancestor(cache_head, ctx->scratch);
+    }
+    const Bytes since = cache_found ? cache_head : (Bytes){0};
+    err =
+        git_spawn(git_log_argv(since, head, ctx->arena), "git stats", &git_log);
     if (ErrKindNone != err.kind) {
       return err;
     }
-    head_known = true;
-    err = git_spawn(git_log_argv((Bytes){0}, head, ctx->arena), "git stats",
-                    &git_log);
+    err = git_spawn(GIT_LS_FILES_ARGV, "git html files", &git_ls_files);
     if (ErrKindNone != err.kind) {
       return err;
     }
   }
 
   err = platform_read_file_sync(ctx->platform, S("header.html"), ctx->arena,
-                                &ctx->html_header);
+                                ctx->file_sync, &ctx->html_header);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to read header.html: %s",
                       error_kind_to_cstr(err.kind));
   }
   err = platform_read_file_sync(ctx->platform, S("footer.html"), ctx->arena,
-                                &ctx->html_footer);
+                                ctx->file_sync, &ctx->html_footer);
   if (ErrKindNone != err.kind) {
     return blog_error("failed to read footer.html: %s",
                       error_kind_to_cstr(err.kind));
@@ -3116,47 +3224,40 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     (void)closedir(dir);
   }
 
-  // The log is read to the end first: the others write little, and block
-  // harmlessly until then if it does not fit their pipe.
-  Bytes log_output = {0};
-  if (!cache_found) {
-    err = git_run_wait(&git_log, "git stats", ctx->arena, &log_output);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-  }
-  if (!head_known) {
-    err = git_head_wait(&git_rev_parse, ctx->arena, &head);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
-  }
-  assert(git_is_commit_id(head));
-
   const char *how = "cached";
   GitStats git_stats = cache_stats;
-  if (!cache_found) {
-    how = "full log";
-    err = git_parse_log(log_output, ctx->arena, &git_stats);
-  } else if (!bytes_eq(cache_head, head)) {
-    // Only the commits since the cached one.
-    how = "log since the cache";
-    git_assert_is_ancestor(cache_head, ctx->scratch);
-    char *const *const argv = git_log_argv(cache_head, head, ctx->arena);
-    err = git_spawn(argv, "git stats", &git_log);
-    if (ErrKindNone != err.kind) {
-      return err;
-    }
+  if (!cache_hit) {
+    // The log is read to the end first: the other writes little, and blocks
+    // harmlessly until then if it does not fit its pipe.
+    Bytes log_output = {0};
     err = git_run_wait(&git_log, "git stats", ctx->arena, &log_output);
     if (ErrKindNone != err.kind) {
       return err;
     }
-    err = git_apply_log(cache_stats, log_output, ctx->arena, &git_stats);
-  }
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-  if (!cache_found || !bytes_eq(cache_head, head)) {
+    if (cache_found) {
+      how = "log since the cache";
+      err = git_apply_log(cache_stats, log_output, ctx->arena, &git_stats);
+    } else {
+      how = "full log";
+      err = git_parse_log(log_output, ctx->arena, &git_stats);
+    }
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+
+    // Only when the stats change: a new article comes with a new commit. An
+    // HTML file dropped from the index in between is caught at the next one.
+    Bytes ls_files = {0};
+    err = git_run_wait(&git_ls_files, "git html files", ctx->arena, &ls_files);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    err = ensure_each_md_file_has_corresponding_html_file(git_stats, ls_files);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+
+    // Once the check passed, since a hit skips it.
     err = git_cache_write(ctx, head, git_stats);
     if (ErrKindNone != err.kind) {
       return err;
@@ -3165,16 +3266,6 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   printf("\xf0\x9f\x97\x84\xef\xb8\x8f git stats (%s): %zu files in %" PRIu64
          " ms\n",
          how, git_stats.len, (now_ns() - start) / Millisecond);
-
-  Bytes ls_files = {0};
-  err = git_run_wait(&git_ls_files, "git html files", ctx->arena, &ls_files);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-  err = ensure_each_md_file_has_corresponding_html_file(git_stats, ls_files);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
 
   if (git_stats.len > ARTICLES_MAX) {
     return blog_error("too many articles: %zu", git_stats.len);
@@ -3246,6 +3337,33 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   return (Error){.kind = ErrKindNone};
 }
 
+// Each article is read and written once, plus a few other files.
+#define OPEN_FILES_NEEDED (2 * ARTICLES_MAX + 64)
+
+// Leave files open for the OS to close at exit, if the limit of open files
+// can go high enough: macOS starts at 256, and caps it at `OPEN_MAX`.
+__attribute__((warn_unused_result)) static FileSyncOptions
+file_sync_options(void) {
+  struct rlimit limit = {0};
+  if (0 != getrlimit(RLIMIT_NOFILE, &limit)) {
+    return FileSyncClose;
+  }
+  if (limit.rlim_cur >= OPEN_FILES_NEEDED) {
+    return FileSyncKeepOpen;
+  }
+  if (limit.rlim_max < OPEN_FILES_NEEDED) {
+    return FileSyncClose;
+  }
+  limit.rlim_cur = OPEN_FILES_NEEDED;
+  if (0 != setrlimit(RLIMIT_NOFILE, &limit)) {
+    return FileSyncClose;
+  }
+
+  assert(0 == getrlimit(RLIMIT_NOFILE, &limit));
+  assert(limit.rlim_cur >= OPEN_FILES_NEEDED);
+  return FileSyncKeepOpen;
+}
+
 // The integrity of the two language lists, checked before anything renders.
 static void check_langs(void) {
   for (usize i = 0; i < ARRAY_LEN(STANDARD_LANGS); i++) {
@@ -3301,7 +3419,12 @@ int main(int argc, char *argv[]) {
 
   check_langs();
 
-  Ctx ctx = {.platform = platform, .arena = &arena, .scratch = &scratch};
+  Ctx ctx = {
+      .platform = platform,
+      .arena = &arena,
+      .scratch = &scratch,
+      .file_sync = file_sync_options(),
+  };
   const Error err = generate_all(&ctx);
   return ErrKindNone == err.kind ? 0 : 1;
 }

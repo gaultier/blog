@@ -954,6 +954,78 @@ static void test_a_page_not_named_after_its_markdown_is_rejected(void) {
   test_expect_crash(test_crash_page_not_named_after_its_markdown);
 }
 
+static void test_write_test_file(const char *path, const char *content) {
+  assert(ErrKindNone ==
+         platform_write_file_sync(env_platform_make(), bytes_from_cstr(path),
+                                  bytes_from_cstr(content), FileSyncClose)
+             .kind);
+}
+
+static void test_git_head_read(void) {
+  char dir[] = "/tmp/blog_test_XXXXXX";
+  assert(mkdtemp(dir));
+  char cwd[4096] = {0};
+  assert(getcwd(cwd, sizeof(cwd)));
+  assert(0 == chdir(dir));
+  Ctx ctx = {
+      .platform = env_platform_make(),
+      .arena = test_arena,
+      .scratch = test_scratch,
+  };
+  const char *const a = "1111111111111111111111111111111111111111";
+  const char *const b = "2222222222222222222222222222222222222222";
+  Bytes head = {0};
+
+  // No `.git` directory, or a worktree's `.git` file: git is asked instead.
+  assert(!git_head_read(&ctx, &head));
+  test_write_test_file(".git", "gitdir: /elsewhere\n");
+  assert(!git_head_read(&ctx, &head));
+  assert(0 == unlink(".git"));
+  assert(0 == mkdir(".git", 0755));
+  assert(0 == mkdir(".git/refs", 0755));
+  assert(0 == mkdir(".git/refs/heads", 0755));
+
+  // Detached.
+  test_write_test_file(".git/HEAD",
+                       "1111111111111111111111111111111111111111\n");
+  assert(git_head_read(&ctx, &head) && bytes_eq_cstr(head, a));
+
+  // A branch, in its own file, or only in `packed-refs`.
+  test_write_test_file(".git/HEAD", "ref: refs/heads/main\n");
+  assert(!git_head_read(&ctx, &head));
+  test_write_test_file(
+      ".git/packed-refs",
+      "# pack-refs with: peeled fully-peeled sorted\n"
+      "1111111111111111111111111111111111111111 refs/heads/other\n"
+      "2222222222222222222222222222222222222222 refs/heads/main\n"
+      "^1111111111111111111111111111111111111111\n");
+  assert(git_head_read(&ctx, &head) && bytes_eq_cstr(head, b));
+  test_write_test_file(".git/refs/heads/main",
+                       "1111111111111111111111111111111111111111\n");
+  assert(git_head_read(&ctx, &head) && bytes_eq_cstr(head, a));
+
+  // Nothing that is not a commit id, or that leaves `.git`.
+  test_write_test_file(".git/refs/heads/main", "garbage\n");
+  assert(!git_head_read(&ctx, &head));
+  test_write_test_file(".git/HEAD", "ref: refs/../../etc/passwd\n");
+  assert(!git_head_read(&ctx, &head));
+  test_write_test_file(".git/HEAD", "something else\n");
+  assert(!git_head_read(&ctx, &head));
+
+  assert(0 == chdir(cwd));
+}
+
+static void test_git_is_ref_name(void) {
+  assert(git_is_ref_name(S("refs/heads/main")));
+  assert(git_is_ref_name(S("refs/heads/c-rewrite")));
+  assert(!git_is_ref_name(S("refs/")));
+  assert(!git_is_ref_name(S("heads/main")));
+  assert(!git_is_ref_name(S("refs/../config")));
+  assert(!git_is_ref_name(S("refs/heads/a b")));
+  assert(!git_is_ref_name(S("refs/heads/a\\b")));
+  assert(!git_is_ref_name((Bytes){0}));
+}
+
 static void test_render_article_end_to_end(void) {
   // A whole article from a file, as the program renders it.
   char dir[] = "/tmp/blog_test_XXXXXX";
@@ -965,8 +1037,9 @@ static void test_render_article_end_to_end(void) {
                      "| a | b |\n|---|---|\n| 1 | 2 |\n\n"
                      "[^1]: A note.\n");
   Platform *const platform = env_platform_make();
-  assert(ErrKindNone ==
-         platform_write_file_sync(platform, bytes_from_cstr(path), md).kind);
+  assert(ErrKindNone == platform_write_file_sync(
+                            platform, bytes_from_cstr(path), md, FileSyncClose)
+                            .kind);
 
   Ctx ctx = {.platform = platform,
              .arena = test_arena,
@@ -1035,9 +1108,10 @@ static void test_render_article_errors(void) {
       S("Title: A\nTags: x\n---\n```cobol\nx\n```\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
-    assert(ErrKindNone ==
-           platform_write_file_sync(platform, bytes_from_cstr(path), cases[i])
-               .kind);
+    assert(ErrKindNone == platform_write_file_sync(platform,
+                                                   bytes_from_cstr(path),
+                                                   cases[i], FileSyncClose)
+                              .kind);
     Article a = {0};
     assert(ErrKindNone != md_render_article(&ctx, gs, &a).kind);
   }
@@ -1106,6 +1180,8 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"git_cache_rejects_what_it_did_not_write",
        test_git_cache_rejects_what_it_did_not_write},
       {"git_log_argv", test_git_log_argv},
+      {"git_head_read", test_git_head_read},
+      {"git_is_ref_name", test_git_is_ref_name},
       {"a_heading_with_inline_markup_renders",
        test_a_heading_with_inline_markup_renders},
       {"footnotes_keep_their_labels_and_source_order",

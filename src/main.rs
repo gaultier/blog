@@ -14,7 +14,10 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, ExitCode},
     ptr::NonNull,
-    sync::{Arc, Condvar, Mutex, Once},
+    sync::{
+        Arc, Condvar, Mutex, Once,
+        atomic::{AtomicBool, Ordering as AtomicOrdering},
+    },
     thread::{self},
     time::{Duration, Instant},
 };
@@ -586,6 +589,70 @@ fn md_lint_rec(
     Ok(())
 }
 
+// Set for a one-shot build: leave files open for the OS to close at exit, which
+// saves a system call per file. Never in watch mode, which would leak them.
+static KEEP_FILES_OPEN: AtomicBool = AtomicBool::new(false);
+
+fn file_read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
+    let mut file = fs::File::open(path)?;
+    let mut res = Vec::with_capacity(file.metadata().map(|m| m.len() as usize).unwrap_or(0));
+    file.read_to_end(&mut res)?;
+    if KEEP_FILES_OPEN.load(AtomicOrdering::Relaxed) {
+        std::mem::forget(file);
+    }
+    Ok(res)
+}
+
+fn file_read_to_string(path: impl AsRef<Path>) -> io::Result<String> {
+    String::from_utf8(file_read(path)?).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
+}
+
+fn file_write(path: impl AsRef<Path>, data: impl AsRef<[u8]>) -> io::Result<()> {
+    let mut file = fs::File::create(path)?;
+    file.write_all(data.as_ref())?;
+    if KEEP_FILES_OPEN.load(AtomicOrdering::Relaxed) {
+        std::mem::forget(file);
+    }
+    Ok(())
+}
+
+// Each article is read and written once, plus a few other files.
+const OPEN_FILES_NEEDED: u64 = 2 * 4096 + 64;
+
+// Raise the limit of open files high enough to keep them all open: macOS starts
+// at 256. False if it cannot go that high.
+fn raise_open_files_limit() -> bool {
+    #[repr(C)]
+    struct RLimit {
+        cur: u64,
+        max: u64,
+    }
+    unsafe extern "C" {
+        fn getrlimit(resource: i32, rlim: *mut RLimit) -> i32;
+        fn setrlimit(resource: i32, rlim: *const RLimit) -> i32;
+    }
+    #[cfg(target_os = "macos")]
+    const RLIMIT_NOFILE: i32 = 8;
+    #[cfg(target_os = "linux")]
+    const RLIMIT_NOFILE: i32 = 7;
+
+    let mut limit = RLimit { cur: 0, max: 0 };
+    // SAFETY: `limit` is a valid `struct rlimit`: two 64-bit integers on both
+    // platforms.
+    if unsafe { getrlimit(RLIMIT_NOFILE, &mut limit) } != 0 {
+        return false;
+    }
+    if limit.cur >= OPEN_FILES_NEEDED {
+        return true;
+    }
+    if limit.max < OPEN_FILES_NEEDED {
+        return false;
+    }
+    limit.cur = OPEN_FILES_NEEDED;
+    // SAFETY: as above.
+    unsafe { setrlimit(RLIMIT_NOFILE, &limit) == 0 }
+}
+
 // The git stats as of one commit, kept between runs: until `HEAD` moves, no
 // `git log` runs. Not in git: a fresh clone builds it from the full log. The C
 // version reads and writes the same file.
@@ -626,7 +693,42 @@ fn git_is_commit_id(s: &str) -> bool {
     (s.len() == 40 || s.len() == 64) && s.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+// A ref git writes, like `refs/heads/main`: nothing that leaves `.git`.
+fn git_is_ref_name(r: &str) -> bool {
+    r.len() > 5 && r.starts_with("refs/") && !r.contains("..") && r.bytes().all(|c| c > b' ' && c < 0x7f && c != b'\\')
+}
+
+// `HEAD`'s commit id, read from `.git` the way git does, without running it:
+// `.git/HEAD`, then the ref file it names, then `.git/packed-refs`. `None` for
+// a layout this does not read, such as a worktree whose `.git` is a file.
+fn git_head_read() -> Option<String> {
+    let head_file = file_read_to_string(".git/HEAD").ok()?;
+    let head = head_file.trim_ascii();
+    // Detached.
+    if git_is_commit_id(head) {
+        return Some(head.to_owned());
+    }
+    let r = head.strip_prefix("ref: ")?.trim_ascii();
+    if !git_is_ref_name(r) {
+        return None;
+    }
+    if let Ok(ref_file) = file_read_to_string(Path::new(".git").join(r)) {
+        let commit = ref_file.trim_ascii();
+        return git_is_commit_id(commit).then(|| commit.to_owned());
+    }
+    // `<commit id> <ref>` lines, after `#` comments; `^` lines peel tags.
+    let packed = file_read_to_string(".git/packed-refs").ok()?;
+    packed.lines().find_map(|line| {
+        let (commit, name) = line.split_once(' ')?;
+        (name == r && git_is_commit_id(commit)).then(|| commit.to_owned())
+    })
+}
+
+// `HEAD`'s commit id, from `.git` if possible, from git otherwise.
 fn git_head() -> anyhow::Result<String> {
+    if let Some(head) = git_head_read() {
+        return Ok(head);
+    }
     let output = git_run(&["rev-parse", "HEAD"], "git HEAD")?;
     let head = output.trim_ascii();
     ensure!(git_is_commit_id(head), "unexpected git HEAD: `{}`", head);
@@ -740,7 +842,7 @@ fn git_cache_parse(data: &str) -> Option<(String, Vec<GitStat>)> {
 
 // Replace the cache in one step: a reader never sees half of it.
 fn git_cache_write(head: &str, stats: &[GitStat]) -> anyhow::Result<()> {
-    fs::write(GIT_CACHE_PATH_TMP, git_cache_serialize(head, stats))
+    file_write(GIT_CACHE_PATH_TMP, git_cache_serialize(head, stats))
         .with_context(|| format!("failed to write {}", GIT_CACHE_PATH_TMP))?;
     fs::rename(GIT_CACHE_PATH_TMP, GIT_CACHE_PATH)
         .with_context(|| format!("failed to rename {} to {}", GIT_CACHE_PATH_TMP, GIT_CACHE_PATH))?;
@@ -750,7 +852,7 @@ fn git_cache_write(head: &str, stats: &[GitStat]) -> anyhow::Result<()> {
 fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
     let start = Instant::now();
 
-    let cache = match fs::read_to_string(GIT_CACHE_PATH) {
+    let cache = match file_read_to_string(GIT_CACHE_PATH) {
         Ok(data) => {
             let cache = git_cache_parse(&data);
             if cache.is_none() {
@@ -781,6 +883,11 @@ fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
         None => ("full log", git_parse_log(&git_log(None, &head)?)?),
     };
     if how != "cached" {
+        // Only when the stats change: a new article comes with a new commit.
+        // An HTML file dropped from the index in between is caught at the
+        // next one. The cache is written once the check passed, since a hit
+        // skips it.
+        ensure_each_md_file_has_corresponding_html_file(&res)?;
         git_cache_write(&head, &res)?;
     }
 
@@ -1803,7 +1910,7 @@ fn md_render_article(
     assert!(!html_footer.is_empty());
     git_stat.assert_invariants();
 
-    let md_content_bytes = fs::read(&git_stat.path_from_git_root)
+    let md_content_bytes = file_read(&git_stat.path_from_git_root)
         .with_context(|| format!("failed to read file: {}", &git_stat.path_from_git_root))?;
     let hash = hash_article_inputs(&git_stat, html_header, html_footer, &md_content_bytes);
 
@@ -2035,7 +2142,7 @@ fn generate_tags_page(
 
     let sb = tags_page_build(articles, html_header, html_footer)?;
     assert!(!sb.is_empty());
-    fs::write("articles-by-tag.html", sb).context("failed to write articles-by-tag.html")?;
+    file_write("articles-by-tag.html", sb).context("failed to write articles-by-tag.html")?;
 
     println!(
         "⚙️ generated articles-by-tag.html: {} us",
@@ -2178,7 +2285,7 @@ fn generate_rss(articles: &mut [Article]) -> anyhow::Result<()> {
 
     let sb = rss_build(articles)?;
     assert!(!sb.is_empty());
-    fs::write("feed.xml", sb).context("failed to write feed.xml")?;
+    file_write("feed.xml", sb).context("failed to write feed.xml")?;
 
     println!(
         "⚙️ generated feed.xml: {} us",
@@ -2325,12 +2432,12 @@ fn generate_home_page(
 
     sb.extend(b"  </ul>\n</div>\n");
 
-    let markdown_content = fs::read_to_string("index.md").context("failed to read index.md")?;
+    let markdown_content = file_read_to_string("index.md").context("failed to read index.md")?;
     md_html_append(&markdown_content, &mut sb)?;
 
     sb.extend(html_footer);
     assert!(sb.len() > html_header.len() + html_footer.len());
-    fs::write("index.html", sb).context("failed to write index.html")?;
+    file_write("index.html", sb).context("failed to write index.html")?;
 
     println!(
         "⚙️ generated index.html: {} us",
@@ -2368,15 +2475,14 @@ fn ensure_each_md_file_has_corresponding_html_file(git_stats: &[GitStat]) -> any
 
 fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     let start = std::time::Instant::now();
-    let html_header = fs::read("header.html").context("failed to read header.html")?;
-    let html_footer = fs::read("footer.html").context("failed to read footer.html")?;
+    let html_header = file_read("header.html").context("failed to read header.html")?;
+    let html_footer = file_read("footer.html").context("failed to read footer.html")?;
     // Every generated page embeds both. An empty one is a truncated checkout,
     // not an article that happens to have no header.
     assert!(!html_header.is_empty(), "header.html is empty");
     assert!(!html_footer.is_empty(), "footer.html is empty");
 
     let git_stats = git_get_articles_stats()?;
-    ensure_each_md_file_has_corresponding_html_file(&git_stats)?;
     let git_stats_count = git_stats.len();
 
     let mut articles: Vec<Article> = Vec::with_capacity(git_stats.len());
@@ -2415,7 +2521,7 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
     for a in &articles {
         a.assert_invariants();
         assert!(!a.html_output.is_empty());
-        fs::write(&a.html_path, &a.html_output)
+        file_write(&a.html_path, &a.html_output)
             .with_context(|| format!("failed to write {:?}", &a.html_path))?;
     }
 
@@ -2874,6 +2980,11 @@ fn main() -> ExitCode {
     assert_eq!(None, args.next(), "usage: blog [watch]");
 
     check_langs();
+
+    // A one-shot build exits right after: the OS closes its files.
+    if arg1.is_none() && raise_open_files_limit() {
+        KEEP_FILES_OPEN.store(true, AtomicOrdering::Relaxed);
+    }
 
     let mut cache = HashMap::with_capacity(128);
 
@@ -3832,6 +3943,18 @@ mod tests {
         assert!(!git_is_commit_id("829dda3a375670b6375ff17cb4bcc2f96a4db29g"));
         assert!(!git_is_commit_id("HEAD"));
         assert!(!git_is_commit_id(""));
+    }
+
+    #[test]
+    fn git_is_ref_name_stays_inside_git() {
+        assert!(git_is_ref_name("refs/heads/main"));
+        assert!(git_is_ref_name("refs/heads/c-rewrite"));
+        assert!(!git_is_ref_name("refs/"));
+        assert!(!git_is_ref_name("heads/main"));
+        assert!(!git_is_ref_name("refs/../config"));
+        assert!(!git_is_ref_name("refs/heads/a b"));
+        assert!(!git_is_ref_name("refs/heads/a\\b"));
+        assert!(!git_is_ref_name(""));
     }
 
     #[test]
