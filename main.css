@@ -111,6 +111,45 @@ p {
   margin-inline: auto;
 }
 
+/* With its own clear button: browsers draw theirs differently, or not. */
+#search-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-inline: .5rem;
+}
+
+#search {
+  font: inherit;
+  width: min(20rem, 70vw);
+  padding: .4rem 2rem .4rem .6rem;
+  border: 1px solid var(--color-on-banner);
+  border-radius: .3rem;
+}
+
+#search::-webkit-search-cancel-button {
+  display: none;
+}
+
+#search-clear {
+  position: absolute;
+  right: .2rem;
+  margin: 0;
+  padding: 0 .4rem;
+  border: 0;
+  background: none;
+  color: FieldText;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Only with something to clear. */
+#search:placeholder-shown + #search-clear {
+  display: none;
+}
+
 /* Read by screen readers, not shown. */
 .sr-only {
   position: absolute;

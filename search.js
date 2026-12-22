@@ -136,9 +136,17 @@ function search_and_display_results() {
 
 dom_input.addEventListener("focus", load_articles);
 dom_input.addEventListener("input", search_and_display_results);
+function clear_search() {
+  dom_input.value = "";
+  search_and_display_results();
+}
+
 dom_input.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    dom_input.value = "";
-    search_and_display_results();
+    clear_search();
   }
+});
+document.getElementById("search-clear").addEventListener("click", () => {
+  clear_search();
+  dom_input.focus();
 });
