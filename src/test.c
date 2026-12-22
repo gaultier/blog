@@ -837,8 +837,11 @@ static void test_code_block_renders_lines(void) {
   assert(test_contains(html, "<span>C</span>"));
   assert(test_contains(html, "<code class=\"language-c\">"));
   // The `\r` dropped, and the last blank line too.
-  assert(test_contains(html, "<code class=\"language-c\">a &lt; b\n\nc</code>"
-                             "</pre>\n</div>\n"));
+  assert(test_contains(html,
+                       "<code class=\"language-c\"><span "
+                       "class=\"code-line\">a &lt; b</span>\n<span "
+                       "class=\"code-line\"></span>\n<span "
+                       "class=\"code-line\">c</span></code></pre>\n</div>\n"));
 }
 
 static void test_anchors_are_deduplicated_on_the_slug(void) {

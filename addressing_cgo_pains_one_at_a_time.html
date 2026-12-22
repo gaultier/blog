@@ -145,17 +145,17 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">.
-├── app
-│   └── app.go
-├── c
-│   ├── api.c
-│   ├── api.h
-│   ├── api.o
-│   ├── libapi.a
-│   └── Makefile
-├── go.mod
-└── main.go</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">.</span>
+<span class="code-line">├── app</span>
+<span class="code-line">│   └── app.go</span>
+<span class="code-line">├── c</span>
+<span class="code-line">│   ├── api.c</span>
+<span class="code-line">│   ├── api.h</span>
+<span class="code-line">│   ├── api.o</span>
+<span class="code-line">│   ├── libapi.a</span>
+<span class="code-line">│   └── Makefile</span>
+<span class="code-line">├── go.mod</span>
+<span class="code-line">└── main.go</span></code></pre>
 </div>
 <p>The C code is in the <code>c</code> directory, we build a static library <code>libapi.a</code> from it. The public header file is <code>api.h</code>.</p>
 <p>The Go code then links this library.</p>
@@ -171,34 +171,34 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">// c/api.h
-
-#pragma once
-#include &lt;stdint.h&gt;
-
-typedef struct {
-  char *data;
-  uint64_t len;
-} String;
-
-typedef enum {
-  ANIMAL_KIND_DOG,
-  ANIMAL_KIND_CAT,
-} AnimalKind;
-
-typedef struct {
-  AnimalKind kind;
-  union {
-    String cat_name;   // Only for `ANIMAL_KIND_CAT`.
-    uint16_t dog_tail; // Only for `ANIMAL_KIND_DOG`.
-  };
-} Animal;
-
-Animal animal_make_dog();
-
-Animal animal_make_cat();
-
-void animal_print(Animal *animal);</code></pre>
+<pre><code class="language-c"><span class="code-line">// c/api.h</span>
+<span class="code-line"></span>
+<span class="code-line">#pragma once</span>
+<span class="code-line">#include &lt;stdint.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">typedef struct {</span>
+<span class="code-line">  char *data;</span>
+<span class="code-line">  uint64_t len;</span>
+<span class="code-line">} String;</span>
+<span class="code-line"></span>
+<span class="code-line">typedef enum {</span>
+<span class="code-line">  ANIMAL_KIND_DOG,</span>
+<span class="code-line">  ANIMAL_KIND_CAT,</span>
+<span class="code-line">} AnimalKind;</span>
+<span class="code-line"></span>
+<span class="code-line">typedef struct {</span>
+<span class="code-line">  AnimalKind kind;</span>
+<span class="code-line">  union {</span>
+<span class="code-line">    String cat_name;   // Only for `ANIMAL_KIND_CAT`.</span>
+<span class="code-line">    uint16_t dog_tail; // Only for `ANIMAL_KIND_DOG`.</span>
+<span class="code-line">  };</span>
+<span class="code-line">} Animal;</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_dog();</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_cat();</span>
+<span class="code-line"></span>
+<span class="code-line">void animal_print(Animal *animal);</span></code></pre>
 </div>
 <p>The C implementation is straightforward:</p>
 <div class="code-block">
@@ -206,43 +206,43 @@ void animal_print(Animal *animal);</code></pre>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">// c/api.c
-
-#include &quot;api.h&quot;
-#include &lt;assert.h&gt;
-#include &lt;inttypes.h&gt;
-#include &lt;stdio.h&gt;
-
-Animal animal_make_dog() {
-  return (Animal){
-      .kind = ANIMAL_KIND_DOG,
-      .dog_tail = 42,
-  };
-}
-
-Animal animal_make_cat() {
-  return (Animal){
-      .kind = ANIMAL_KIND_CAT,
-      .cat_name =
-          {
-              .data = &quot;kitty&quot;,
-              .len = 5,
-          },
-  };
-}
-
-void animal_print(Animal *animal) {
-  switch (animal-&gt;kind) {
-  case ANIMAL_KIND_DOG:
-    printf(&quot;Dog: %&quot; PRIu16 &quot;\n&quot;, animal-&gt;dog_tail);
-    break;
-  case ANIMAL_KIND_CAT:
-    printf(&quot;Cat: %.*s\n&quot;, (int)animal-&gt;cat_name.len, animal-&gt;cat_name.data);
-    break;
-  default:
-    assert(0 &amp;&amp; &quot;unreachable&quot;);
-  }
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">// c/api.c</span>
+<span class="code-line"></span>
+<span class="code-line">#include &quot;api.h&quot;</span>
+<span class="code-line">#include &lt;assert.h&gt;</span>
+<span class="code-line">#include &lt;inttypes.h&gt;</span>
+<span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_dog() {</span>
+<span class="code-line">  return (Animal){</span>
+<span class="code-line">      .kind = ANIMAL_KIND_DOG,</span>
+<span class="code-line">      .dog_tail = 42,</span>
+<span class="code-line">  };</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_cat() {</span>
+<span class="code-line">  return (Animal){</span>
+<span class="code-line">      .kind = ANIMAL_KIND_CAT,</span>
+<span class="code-line">      .cat_name =</span>
+<span class="code-line">          {</span>
+<span class="code-line">              .data = &quot;kitty&quot;,</span>
+<span class="code-line">              .len = 5,</span>
+<span class="code-line">          },</span>
+<span class="code-line">  };</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">void animal_print(Animal *animal) {</span>
+<span class="code-line">  switch (animal-&gt;kind) {</span>
+<span class="code-line">  case ANIMAL_KIND_DOG:</span>
+<span class="code-line">    printf(&quot;Dog: %&quot; PRIu16 &quot;\n&quot;, animal-&gt;dog_tail);</span>
+<span class="code-line">    break;</span>
+<span class="code-line">  case ANIMAL_KIND_CAT:</span>
+<span class="code-line">    printf(&quot;Cat: %.*s\n&quot;, (int)animal-&gt;cat_name.len, animal-&gt;cat_name.data);</span>
+<span class="code-line">    break;</span>
+<span class="code-line">  default:</span>
+<span class="code-line">    assert(0 &amp;&amp; &quot;unreachable&quot;);</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And here's how we use it in Go:</p>
 <div class="code-block">
@@ -250,23 +250,23 @@ void animal_print(Animal *animal) {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-
-package app
-
-// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/
-// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a
-// #include &lt;api.h&gt;
-import &quot;C&quot;
-import &quot;fmt&quot;
-
-func DoStuff() {
-	dog := C.animal_make_dog()
-	C.animal_print(&amp;dog)
-
-	cat := C.animal_make_cat()
-	C.animal_print(&amp;cat)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
+<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
+<span class="code-line">// #include &lt;api.h&gt;</span>
+<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line">import &quot;fmt&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func DoStuff() {</span>
+<span class="code-line">	dog := C.animal_make_dog()</span>
+<span class="code-line">	C.animal_print(&amp;dog)</span>
+<span class="code-line"></span>
+<span class="code-line">	cat := C.animal_make_cat()</span>
+<span class="code-line">	C.animal_print(&amp;cat)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>So far, so good. Let's run it (our <code>main.go</code> simply calls <code>app.DoStuff()</code>):</p>
 <div class="code-block">
@@ -274,9 +274,9 @@ func DoStuff() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go run .
-Dog: 42
-Cat: kitty</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go run .</span>
+<span class="code-line">Dog: 42</span>
+<span class="code-line">Cat: kitty</span></code></pre>
 </div>
 <p>Great!</p>
 <p>Now, let's say we want to access the fields of the C tagged union. We can to have some logic based on whether our cat's name is greater than a limit, say 255? What does the Go struct look like for <code>Animal</code>?</p>
@@ -285,11 +285,11 @@ Cat: kitty</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">type _Ctype_struct___0 struct {
-	kind	_Ctype_AnimalKind
-	_	[4]byte
-	anon0	[16]byte
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">type _Ctype_struct___0 struct {</span>
+<span class="code-line">	kind	_Ctype_AnimalKind</span>
+<span class="code-line">	_	[4]byte</span>
+<span class="code-line">	anon0	[16]byte</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>So it's a struct with a <code>kind</code> field, so far so good. Then comes 4 bytes of padding, as expected (the C struct also has them). But then, we only see 16 opaque bytes. The size is correct: the C union is the size of its largest member which is 16 bytes long (<code>String</code>). But then, how do we access <code>String.len</code>?</p>
 <p>Here's the very tedious way, by hand:</p>
@@ -298,15 +298,15 @@ Cat: kitty</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-func DoStuff() {
-    // [...]
-
-	cat_ptr := unsafe.Pointer(&amp;cat)
-	cat_name_ptr := unsafe.Add(cat_ptr, 8)
-	cat_name_len_ptr := unsafe.Add(cat_name_ptr, 8)
-	fmt.Println(*(*C.uint64_t)(cat_name_len_ptr))
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line">func DoStuff() {</span>
+<span class="code-line">    // [...]</span>
+<span class="code-line"></span>
+<span class="code-line">	cat_ptr := unsafe.Pointer(&amp;cat)</span>
+<span class="code-line">	cat_name_ptr := unsafe.Add(cat_ptr, 8)</span>
+<span class="code-line">	cat_name_len_ptr := unsafe.Add(cat_name_ptr, 8)</span>
+<span class="code-line">	fmt.Println(*(*C.uint64_t)(cat_name_len_ptr))</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And we get:</p>
 <div class="code-block">
@@ -314,10 +314,10 @@ func DoStuff() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go run .
-Dog: 42
-Cat: kitty
-5</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go run .</span>
+<span class="code-line">Dog: 42</span>
+<span class="code-line">Cat: kitty</span>
+<span class="code-line">5</span></code></pre>
 </div>
 <p>Ok, we are a C compiler now. Back to computing fields offsets by hand! I sure hope you do not forget about alignment! And keep the offsets in sync with the C struct when its layout changes!</p>
 <p>Well we all agree this sucks, but that's all what the <code>unsafe</code> package offers. Cherry on the cake, every pointer in this code has the same type: <code>unsafe.Pointer</code>, even though the first one really is a <code>Animal*</code>, the second one is a <code>String*</code>, and the third one is a <code>uint64_t*</code>. Not great.</p>
@@ -327,28 +327,28 @@ Cat: kitty
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">// c/api.h
-
-uint16_t animal_dog_get_tail(Animal *animal);
-
-String animal_cat_get_name(Animal *animal);</code></pre>
+<pre><code class="language-c"><span class="code-line">// c/api.h</span>
+<span class="code-line"></span>
+<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal);</span>
+<span class="code-line"></span>
+<span class="code-line">String animal_cat_get_name(Animal *animal);</span></code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">// c/api.c
-
-uint16_t animal_dog_get_tail(Animal *animal) {
-  assert(ANIMAL_KIND_DOG == animal-&gt;kind);
-  return animal-&gt;dog_tail;
-}
-
-String animal_cat_get_name(Animal *animal) {
-  assert(ANIMAL_KIND_CAT == animal-&gt;kind);
-  return animal-&gt;cat_name;
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">// c/api.c</span>
+<span class="code-line"></span>
+<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal) {</span>
+<span class="code-line">  assert(ANIMAL_KIND_DOG == animal-&gt;kind);</span>
+<span class="code-line">  return animal-&gt;dog_tail;</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">String animal_cat_get_name(Animal *animal) {</span>
+<span class="code-line">  assert(ANIMAL_KIND_CAT == animal-&gt;kind);</span>
+<span class="code-line">  return animal-&gt;cat_name;</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And now we have a sane Go code:</p>
 <div class="code-block">
@@ -356,13 +356,13 @@ String animal_cat_get_name(Animal *animal) {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-func DoStuff() {
-    // [...]
-
-	cat_name := C.animal_cat_get_name(&amp;cat)
-	fmt.Println(cat_name.len)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line">func DoStuff() {</span>
+<span class="code-line">    // [...]</span>
+<span class="code-line"></span>
+<span class="code-line">	cat_name := C.animal_cat_get_name(&amp;cat)</span>
+<span class="code-line">	fmt.Println(cat_name.len)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And as a bonus, whenever the layout of <code>Animal</code> changes, for example the order of fields gets changed, or a new field gets added which changes the alignment and thus the padding (here it's not the case because the alignment is already 8 which is the maximum, but in other cases it could happen), the C code gets recompiled, it does the right thing automatically, and everything works as expected.</p>
 <p><strong>My recommendation:</strong> never role-play as a compiler, just use getters and setters for unions and let the C compiler do the dirty work.</p>
@@ -381,17 +381,17 @@ Yes, I might have learned that while writing this article.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-func DoStuff() {
-    // [...]
-
-	cat_name := C.animal_cat_get_name(&amp;cat)
-	slice := unsafe.Slice(cat_name.data, cat_name.len)
-	str := unsafe.String((*byte)(unsafe.Pointer(cat_name.data)), cat_name.len)
-
-	fmt.Println(slice)
-	fmt.Println(str)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line">func DoStuff() {</span>
+<span class="code-line">    // [...]</span>
+<span class="code-line"></span>
+<span class="code-line">	cat_name := C.animal_cat_get_name(&amp;cat)</span>
+<span class="code-line">	slice := unsafe.Slice(cat_name.data, cat_name.len)</span>
+<span class="code-line">	str := unsafe.String((*byte)(unsafe.Pointer(cat_name.data)), cat_name.len)</span>
+<span class="code-line"></span>
+<span class="code-line">	fmt.Println(slice)</span>
+<span class="code-line">	fmt.Println(str)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And it does what we expect:</p>
 <div class="code-block">
@@ -399,11 +399,11 @@ func DoStuff() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go run .
-Dog: 42
-Cat: kitty
-[107 105 116 116 121]
-kitty</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go run .</span>
+<span class="code-line">Dog: 42</span>
+<span class="code-line">Cat: kitty</span>
+<span class="code-line">[107 105 116 116 121]</span>
+<span class="code-line">kitty</span></code></pre>
 </div>
 <p>Ok, but just reading them is boring, let's try to mutate them. First, we need to allocate a fresh string in C, otherwise the string constant will be located in the read-only part of the executable, mapped to read-only page, and we will segfault when trying to mutate it. So we modify <code>animal_make_cat</code>:</p>
 <div class="code-block">
@@ -411,18 +411,18 @@ kitty</code></pre>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">// c/api.c
-
-Animal animal_make_cat() {
-  return (Animal){
-      .kind = ANIMAL_KIND_CAT,
-      .cat_name =
-          {
-              .data = strdup(&quot;kitty&quot;), // &lt;= Heap allocation here.
-              .len = 5,
-          },
-  };
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">// c/api.c</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_cat() {</span>
+<span class="code-line">  return (Animal){</span>
+<span class="code-line">      .kind = ANIMAL_KIND_CAT,</span>
+<span class="code-line">      .cat_name =</span>
+<span class="code-line">          {</span>
+<span class="code-line">              .data = strdup(&quot;kitty&quot;), // &lt;= Heap allocation here.</span>
+<span class="code-line">              .len = 5,</span>
+<span class="code-line">          },</span>
+<span class="code-line">  };</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>Let's mutate all the things!</p>
 <div class="code-block">
@@ -430,14 +430,14 @@ Animal animal_make_cat() {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-func DoStuff() {
-    // [...]
-
-	slice[0] -= 32 // Poor man's uppercase.
-	fmt.Println(slice)
-	fmt.Println(str)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line">func DoStuff() {</span>
+<span class="code-line">    // [...]</span>
+<span class="code-line"></span>
+<span class="code-line">	slice[0] -= 32 // Poor man's uppercase.</span>
+<span class="code-line">	fmt.Println(slice)</span>
+<span class="code-line">	fmt.Println(str)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And we get the additional output:</p>
 <div class="code-block">
@@ -445,8 +445,8 @@ func DoStuff() {
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">[75 105 116 116 121]
-Kitty</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">[75 105 116 116 121]</span>
+<span class="code-line">Kitty</span></code></pre>
 </div>
 <p>But wait, this is undefined behavior! The string <em>did</em> get mutated! The Go compiler generates code based on the assumption that strings are immutable, so our program <em>may</em> break in very unexpected ways.</p>
 <p>The docs for <code>unsafe.String</code> state:</p>
@@ -460,17 +460,17 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ GODEBUG=cgocheck=1 go run .
-[...]
-[75 105 116 116 121]
-Kitty
-# Works fine!
-
-$ GOEXPERIMENT=cgocheck2 go run . 
-[...]
-[75 105 116 116 121]
-Kitty
-# Works fine!</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ GODEBUG=cgocheck=1 go run .</span>
+<span class="code-line">[...]</span>
+<span class="code-line">[75 105 116 116 121]</span>
+<span class="code-line">Kitty</span>
+<span class="code-line"># Works fine!</span>
+<span class="code-line"></span>
+<span class="code-line">$ GOEXPERIMENT=cgocheck2 go run . </span>
+<span class="code-line">[...]</span>
+<span class="code-line">[75 105 116 116 121]</span>
+<span class="code-line">Kitty</span>
+<span class="code-line"># Works fine!</span></code></pre>
 </div>
 <p>Nope... so what can we do about it? In my real-life program I have almost no strings to deal with, but some programs will.</p>
 <p><strong>My recommendation:</strong></p>
@@ -495,17 +495,17 @@ Kitty
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app_test.go
-
-package app
-
-import &quot;testing&quot;
-import &quot;C&quot;
-
-func TestAnimalMakeDog(t *testing.T) {
-	dog := C.animal_make_dog()
-	_ = dog
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app_test.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">import &quot;testing&quot;</span>
+<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func TestAnimalMakeDog(t *testing.T) {</span>
+<span class="code-line">	dog := C.animal_make_dog()</span>
+<span class="code-line">	_ = dog</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>Let's run it:</p>
 <div class="code-block">
@@ -513,8 +513,8 @@ func TestAnimalMakeDog(t *testing.T) {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go test ./app/
-use of cgo in test app_test.go not supported</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go test ./app/</span>
+<span class="code-line">use of cgo in test app_test.go not supported</span></code></pre>
 </div>
 <p>Ah... yeah this is a <a href="https://go.dev/wiki/cgo">known limitation</a>: <code>_test.go files can't use cgo.</code>.</p>
 <p>Solution: wrap the C function in a Go one.</p>
@@ -523,15 +523,15 @@ use of cgo in test app_test.go not supported</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-
-func AnimalDogKind() int {
-	return C.ANIMAL_KIND_DOG
-}
-
-func AnimalMakeDog() C.Animal {
-	return C.animal_make_dog()
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line"></span>
+<span class="code-line">func AnimalDogKind() int {</span>
+<span class="code-line">	return C.ANIMAL_KIND_DOG</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func AnimalMakeDog() C.Animal {</span>
+<span class="code-line">	return C.animal_make_dog()</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And we now have a passing Go test:</p>
 <div class="code-block">
@@ -539,29 +539,29 @@ func AnimalMakeDog() C.Animal {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app_test.go
-
-package app
-
-import &quot;testing&quot;
-
-func TestAnimalMakeDog(t *testing.T) {
-	dog := AnimalMakeDog()
-	if int(dog.kind) != AnimalDogKind() {
-		panic(&quot;wrong kind&quot;)
-	}
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app_test.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">import &quot;testing&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func TestAnimalMakeDog(t *testing.T) {</span>
+<span class="code-line">	dog := AnimalMakeDog()</span>
+<span class="code-line">	if int(dog.kind) != AnimalDogKind() {</span>
+<span class="code-line">		panic(&quot;wrong kind&quot;)</span>
+<span class="code-line">	}</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go test ./app/ -count=1 -v
-=== RUN   TestAnimalMakeDog
---- PASS: TestAnimalMakeDog (0.00s)
-PASS
-ok  	cgo/app	0.003s</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go test ./app/ -count=1 -v</span>
+<span class="code-line">=== RUN   TestAnimalMakeDog</span>
+<span class="code-line">--- PASS: TestAnimalMakeDog (0.00s)</span>
+<span class="code-line">PASS</span>
+<span class="code-line">ok  	cgo/app	0.003s</span></code></pre>
 </div>
 <p>So... that works, and also: that's annoying boilerplate that no one wants to have to write. And if you're feeling smug, thinking your favorite LLM will do the right thing for you, I can tell you I tried and the LLM generated the wrong thing, with the test trying to use Cgo directly.</p>
 <p><strong>My recommendation:</strong></p>
@@ -587,22 +587,22 @@ ok  	cgo/app	0.003s</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-
-package app
-
-// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/
-// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a
-// #include &lt;api.h&gt;
-// void initial_setup();
-import &quot;C&quot;
-
-func init() {
-	C.initial_setup()
-}
-
-
-[...]</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
+<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
+<span class="code-line">// #include &lt;api.h&gt;</span>
+<span class="code-line">// void initial_setup();</span>
+<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func init() {</span>
+<span class="code-line">	C.initial_setup()</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p>And the C function <code>initial_setup</code> is defined in a second file in the same Go package (this is not strictly necessary but it will turn out to be useful to showcase something later):</p>
 <div class="code-block">
@@ -610,16 +610,16 @@ func init() {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/cfuncs.go
-
-package app
-
-/*
-void initial_setup(){
-    // Do some useful stuff.
-}
-*/
-import &quot;C&quot;</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/cfuncs.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">/*</span>
+<span class="code-line">void initial_setup(){</span>
+<span class="code-line">    // Do some useful stuff.</span>
+<span class="code-line">}</span>
+<span class="code-line">*/</span>
+<span class="code-line">import &quot;C&quot;</span></code></pre>
 </div>
 <p>Yes, we can write C code directly in Go files. Inside comments. Not, it's not weird at all.</p>
 <p>We build, everything is fine:</p>
@@ -628,7 +628,7 @@ import &quot;C&quot;</code></pre>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build .</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build .</span></code></pre>
 </div>
 <p>Since we are serious programmers, we want to enable C warnings, right? Let's add <code>-Wall</code> to the <code>CFLAGS</code>:</p>
 <div class="code-block">
@@ -636,11 +636,11 @@ import &quot;C&quot;</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-
-[...]
-// #cgo CFLAGS: -Wall -g -O2 -I${SRCDIR}/../c/    &lt;= We add -Wall
-[...]</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line"></span>
+<span class="code-line">[...]</span>
+<span class="code-line">// #cgo CFLAGS: -Wall -g -O2 -I${SRCDIR}/../c/    &lt;= We add -Wall</span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p>We re-build, and get this nice error:</p>
 <div class="code-block">
@@ -648,10 +648,10 @@ import &quot;C&quot;</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">$ go build .
-# cgo/app
-cgo-gcc-prolog: In function ‘_cgo_13d20cc583d0_Cfunc_initial_setup’:
-cgo-gcc-prolog:78:49: warning: unused variable ‘_cgo_a’ [-Wunused-variable]</code></pre>
+<pre><code class="language-go"><span class="code-line">$ go build .</span>
+<span class="code-line"># cgo/app</span>
+<span class="code-line">cgo-gcc-prolog: In function ‘_cgo_13d20cc583d0_Cfunc_initial_setup’:</span>
+<span class="code-line">cgo-gcc-prolog:78:49: warning: unused variable ‘_cgo_a’ [-Wunused-variable]</span></code></pre>
 </div>
 <p>Wait, we do not have <em>any</em> variable in <code>initial_setup</code>, how come a variable is unused?</p>
 <p>Some searching around turns up this <a href="https://github.com/golang/go/issues/6883#issuecomment-383800123,">Github issue</a> where the official recommendation is: do not use <code>-Wall</code>, it creates false positives. Ok.</p>
@@ -667,12 +667,12 @@ cgo-gcc-prolog:78:49: warning: unused variable ‘_cgo_a’ [-Wunused-variable]<
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package app
-
-/*
-void initial_setup(){}
-*/
-import &quot;C&quot;</code></pre>
+<pre><code class="language-go"><span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">/*</span>
+<span class="code-line">void initial_setup(){}</span>
+<span class="code-line">*/</span>
+<span class="code-line">import &quot;C&quot;</span></code></pre>
 </div>
 <p>Let's add one empty line near the end:</p>
 <div class="code-block">
@@ -680,13 +680,13 @@ import &quot;C&quot;</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package app
-
-/*
-void initial_setup(){}
-*/
-
-import &quot;C&quot;</code></pre>
+<pre><code class="language-go"><span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">/*</span>
+<span class="code-line">void initial_setup(){}</span>
+<span class="code-line">*/</span>
+<span class="code-line"></span>
+<span class="code-line">import &quot;C&quot;</span></code></pre>
 </div>
 <p>Let's build:</p>
 <div class="code-block">
@@ -694,13 +694,13 @@ import &quot;C&quot;</code></pre>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build .
-# cgo
-/home/pg/Downloads/go/pkg/tool/linux_amd64/link: running gcc failed: exit status 1
-/usr/bin/gcc -m64 -o $WORK/b001/exe/a.out -Wl,--export-dynamic-symbol=_cgo_panic -Wl,--export-dynamic-symbol=_cgo_topofstack -Wl,--export-dynamic-symbol=crosscall2 -Wl,--compress-debug-sections=zlib /tmp/go-link-2748897775/go.o /tmp/go-link-2748897775/000000.o /tmp/go-link-2748897775/000001.o /tmp/go-link-2748897775/000002.o /tmp/go-link-2748897775/000003.o /tmp/go-link-2748897775/000004.o /tmp/go-link-2748897775/000005.o /tmp/go-link-2748897775/000006.o /tmp/go-link-2748897775/000007.o /tmp/go-link-2748897775/000008.o /tmp/go-link-2748897775/000009.o /tmp/go-link-2748897775/000010.o /tmp/go-link-2748897775/000011.o /tmp/go-link-2748897775/000012.o /tmp/go-link-2748897775/000013.o /tmp/go-link-2748897775/000014.o /tmp/go-link-2748897775/000015.o /tmp/go-link-2748897775/000016.o -O2 -g /home/pg/scratch/cgo/app/../c/libapi.a -O2 -g -lpthread -no-pie
-/usr/bin/ld: /tmp/go-link-2748897775/000001.o: in function `_cgo_f1a74d84225f_Cfunc_initial_setup':
-/tmp/go-build/cgo-gcc-prolog:80:(.text+0x53): undefined reference to `initial_setup'
-collect2: error: ld returned 1 exit status</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build .</span>
+<span class="code-line"># cgo</span>
+<span class="code-line">/home/pg/Downloads/go/pkg/tool/linux_amd64/link: running gcc failed: exit status 1</span>
+<span class="code-line">/usr/bin/gcc -m64 -o $WORK/b001/exe/a.out -Wl,--export-dynamic-symbol=_cgo_panic -Wl,--export-dynamic-symbol=_cgo_topofstack -Wl,--export-dynamic-symbol=crosscall2 -Wl,--compress-debug-sections=zlib /tmp/go-link-2748897775/go.o /tmp/go-link-2748897775/000000.o /tmp/go-link-2748897775/000001.o /tmp/go-link-2748897775/000002.o /tmp/go-link-2748897775/000003.o /tmp/go-link-2748897775/000004.o /tmp/go-link-2748897775/000005.o /tmp/go-link-2748897775/000006.o /tmp/go-link-2748897775/000007.o /tmp/go-link-2748897775/000008.o /tmp/go-link-2748897775/000009.o /tmp/go-link-2748897775/000010.o /tmp/go-link-2748897775/000011.o /tmp/go-link-2748897775/000012.o /tmp/go-link-2748897775/000013.o /tmp/go-link-2748897775/000014.o /tmp/go-link-2748897775/000015.o /tmp/go-link-2748897775/000016.o -O2 -g /home/pg/scratch/cgo/app/../c/libapi.a -O2 -g -lpthread -no-pie</span>
+<span class="code-line">/usr/bin/ld: /tmp/go-link-2748897775/000001.o: in function `_cgo_f1a74d84225f_Cfunc_initial_setup':</span>
+<span class="code-line">/tmp/go-build/cgo-gcc-prolog:80:(.text+0x53): undefined reference to `initial_setup'</span>
+<span class="code-line">collect2: error: ld returned 1 exit status</span></code></pre>
 </div>
 <p>Ok... not much to say here.</p>
 <p>Here's another example. We add a comment about not using <code>-Wall</code>:</p>
@@ -709,18 +709,18 @@ collect2: error: ld returned 1 exit status</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-
-package app
-
-// NOTE: Do not use -Wall.
-// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/
-// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a
-// #include &lt;api.h&gt;
-// void initial_setup();
-import &quot;C&quot;
-
-[...]</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">// NOTE: Do not use -Wall.</span>
+<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
+<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
+<span class="code-line">// #include &lt;api.h&gt;</span>
+<span class="code-line">// void initial_setup();</span>
+<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p>We rebuild, and boom:</p>
 <div class="code-block">
@@ -728,11 +728,11 @@ import &quot;C&quot;
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build .
-# cgo/app
-app/app.go:3:6: error: expected '=', ',', ';', 'asm' or '__attribute__' before ':' token
-    3 | // NOTE: Do not use -Wall.
-      |      ^</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build .</span>
+<span class="code-line"># cgo/app</span>
+<span class="code-line">app/app.go:3:6: error: expected '=', ',', ';', 'asm' or '__attribute__' before ':' token</span>
+<span class="code-line">    3 | // NOTE: Do not use -Wall.</span>
+<span class="code-line">      |      ^</span></code></pre>
 </div>
 <p>That's because when seeing a <code>#cgo</code> directive in the comments, the Go compiler parses what it recognizes, passes the rest to the C compiler, which chokes on it.</p>
 <p>Solution: insert a blank line between the comment and the <code>#cgo</code> directive to avoid that:</p>
@@ -741,19 +741,19 @@ app/app.go:3:6: error: expected '=', ',', ';', 'asm' or '__attribute__' before '
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">// app/app.go
-
-package app
-
-// NOTE: Do not use -Wall.
-
-// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/
-// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a
-// #include &lt;api.h&gt;
-// void initial_setup();
-import &quot;C&quot;
-
-[...]</code></pre>
+<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<span class="code-line"></span>
+<span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">// NOTE: Do not use -Wall.</span>
+<span class="code-line"></span>
+<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
+<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
+<span class="code-line">// #include &lt;api.h&gt;</span>
+<span class="code-line">// void initial_setup();</span>
+<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p><strong>My recommendation:</strong> If you get a hairy and weird error, compare the white space with official code examples.</p>
 <p><strong>My ask to the Go team:</strong> Can we please fix this? Or at least document it? There is zero mention of this pitfall anywhere, as far as I can see.</p>
@@ -772,28 +772,28 @@ import &quot;C&quot;
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ gdb ./cgo
-(gdb) break animal_print
-Breakpoint 1 at 0x469b6c
-(gdb) run
-[...]
-Thread 1 &quot;cgo&quot; hit Breakpoint 1, 0x0000000000469b6c in animal_print ()
-(gdb) backtrace
-#0  0x0000000000469b6c in animal_print ()
-#1  0x0000000000464644 in runtime.asmcgocall () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:923
-#2  0x000000c0000061c0 in ?? ()
-#3  0x0000000000462a0a in runtime.systemstack () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:514
-#4  0x00007fffffffe228 in ?? ()
-#5  0x0000000000466f3f in runtime.newproc (fn=0x46288f &lt;runtime.rt0_go+303&gt;) at &lt;autogenerated&gt;:1
-#6  0x0000000000462905 in runtime.mstart () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:395
-#7  0x000000000046288f in runtime.rt0_go () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:358
-#8  0x0000000000000001 in ?? ()
-#9  0x00007fffffffe388 in ?? ()
-#10 0x00007fffffffe340 in ?? ()
-#11 0x0000000000000001 in ?? ()
-#12 0x00007fffffffe388 in ?? ()
-#13 0x00007ffff7db1248 in __libc_start_call_main (main=0x300000002, argc=192, argv=0x43a3c5 &lt;runtime.reentersyscall+165&gt;) at ../sysdeps/nptl/libc_start_call_main.h:58
-Backtrace stopped: previous frame inner to this frame (corrupt stack?)</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ gdb ./cgo</span>
+<span class="code-line">(gdb) break animal_print</span>
+<span class="code-line">Breakpoint 1 at 0x469b6c</span>
+<span class="code-line">(gdb) run</span>
+<span class="code-line">[...]</span>
+<span class="code-line">Thread 1 &quot;cgo&quot; hit Breakpoint 1, 0x0000000000469b6c in animal_print ()</span>
+<span class="code-line">(gdb) backtrace</span>
+<span class="code-line">#0  0x0000000000469b6c in animal_print ()</span>
+<span class="code-line">#1  0x0000000000464644 in runtime.asmcgocall () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:923</span>
+<span class="code-line">#2  0x000000c0000061c0 in ?? ()</span>
+<span class="code-line">#3  0x0000000000462a0a in runtime.systemstack () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:514</span>
+<span class="code-line">#4  0x00007fffffffe228 in ?? ()</span>
+<span class="code-line">#5  0x0000000000466f3f in runtime.newproc (fn=0x46288f &lt;runtime.rt0_go+303&gt;) at &lt;autogenerated&gt;:1</span>
+<span class="code-line">#6  0x0000000000462905 in runtime.mstart () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:395</span>
+<span class="code-line">#7  0x000000000046288f in runtime.rt0_go () at /home/pg/Downloads/go/src/runtime/asm_amd64.s:358</span>
+<span class="code-line">#8  0x0000000000000001 in ?? ()</span>
+<span class="code-line">#9  0x00007fffffffe388 in ?? ()</span>
+<span class="code-line">#10 0x00007fffffffe340 in ?? ()</span>
+<span class="code-line">#11 0x0000000000000001 in ?? ()</span>
+<span class="code-line">#12 0x00007fffffffe388 in ?? ()</span>
+<span class="code-line">#13 0x00007ffff7db1248 in __libc_start_call_main (main=0x300000002, argc=192, argv=0x43a3c5 &lt;runtime.reentersyscall+165&gt;) at ../sysdeps/nptl/libc_start_call_main.h:58</span>
+<span class="code-line">Backtrace stopped: previous frame inner to this frame (corrupt stack?)</span></code></pre>
 </div>
 <p>Where is <code>app.DoStuff</code>? Where is <code>main</code>? Probably around frames 8-13 in the <code>corrupt stack</code>...</p>
 <p>Now with <code>delve</code>:</p>
@@ -802,96 +802,96 @@ Backtrace stopped: previous frame inner to this frame (corrupt stack?)</code></p
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build   -gcflags=all=&quot;-N -l&quot;
-$ dlv exec ./cgo
-(dlv) b animal_print
-Command failed: could not find function C.animal_print
-
-(dlv) b app.DoStuff
-Breakpoint 1 set at 0x471f2a for cgo/app.DoStuff() ./app/app.go:23
-(dlv) c
-&gt; [Breakpoint 1] cgo/app.DoStuff() ./app/app.go:23 (hits goroutine(1):1 total:1) (PC: 0x471f2a)
-    18:	
-    19:	func AnimalMakeDog() C.Animal {
-    20:		return C.animal_make_dog()
-    21:	}
-    22:	
-=&gt;  23:	func DoStuff() {
-    24:		dog := C.animal_make_dog()
-    25:		C.animal_print(&amp;dog)
-    26:	
-    27:	}
-(dlv) s
-&gt; cgo/app.DoStuff() ./app/app.go:24 (PC: 0x471f2e)
-    19:	func AnimalMakeDog() C.Animal {
-    20:		return C.animal_make_dog()
-    21:	}
-    22:	
-    23:	func DoStuff() {
-=&gt;  24:		dog := C.animal_make_dog()
-    25:		C.animal_print(&amp;dog)
-    26:	
-    27:	}
-(dlv) 
-&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:79 (PC: 0x471d93)
-(dlv) 
-&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:80 (PC: 0x471dab)
-(dlv) 
-&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:81 (PC: 0x471dd3)
-(dlv) 
-&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:83 (PC: 0x471de4)
-(dlv) 
-&gt; cgo/app.DoStuff() ./app/app.go:24 (PC: 0x471f45)
-Values returned:
-	r1: cgo/app._Ctype_struct___0 {
-		kind: 0,
-		_: [4]uint8 [0,0,0,0],
-		anon0: [16]uint8 [42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],}
-
-    19:	func AnimalMakeDog() C.Animal {
-    20:		return C.animal_make_dog()
-    21:	}
-    22:	
-    23:	func DoStuff() {
-=&gt;  24:		dog := C.animal_make_dog()
-    25:		C.animal_print(&amp;dog)
-    26:	
-    27:	}
-(dlv) 
-&gt; cgo/app.DoStuff() ./app/app.go:25 (PC: 0x471f67)
-    20:		return C.animal_make_dog()
-    21:	}
-    22:	
-    23:	func DoStuff() {
-    24:		dog := C.animal_make_dog()
-=&gt;  25:		C.animal_print(&amp;dog)
-    26:	
-    27:	}
-(dlv) 
-&gt; cgo/app.DoStuff() ./app/app.go:25 (PC: 0x471f67)
-    20:		return C.animal_make_dog()
-    21:	}
-    22:	
-    23:	func DoStuff() {
-    24:		dog := C.animal_make_dog()
-=&gt;  25:		C.animal_print(&amp;dog)
-    26:	
-    27:	}
-(dlv) s
-&gt; cgo/app._Cfunc_animal_print() _cgo_gotypes.go:91 (PC: 0x471e13)
-(dlv) s
-&gt; cgo/app._Cfunc_animal_print() _cgo_gotypes.go:92 (PC: 0x471e17)
-(dlv) stack
-0  0x0000000000471e17 in cgo/app._Cfunc_animal_print
-   at _cgo_gotypes.go:92
-1  0x0000000000471f75 in cgo/app.DoStuff
-   at ./app/app.go:25
-2  0x000000000047228f in main.main
-   at ./main.go:6
-3  0x0000000000437a07 in runtime.main
-   at /home/pg/Downloads/go/src/runtime/proc.go:272
-4  0x000000000046c301 in runtime.goexit
-   at /home/pg/Downloads/go/src/runtime/asm_amd64.s:1700</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build   -gcflags=all=&quot;-N -l&quot;</span>
+<span class="code-line">$ dlv exec ./cgo</span>
+<span class="code-line">(dlv) b animal_print</span>
+<span class="code-line">Command failed: could not find function C.animal_print</span>
+<span class="code-line"></span>
+<span class="code-line">(dlv) b app.DoStuff</span>
+<span class="code-line">Breakpoint 1 set at 0x471f2a for cgo/app.DoStuff() ./app/app.go:23</span>
+<span class="code-line">(dlv) c</span>
+<span class="code-line">&gt; [Breakpoint 1] cgo/app.DoStuff() ./app/app.go:23 (hits goroutine(1):1 total:1) (PC: 0x471f2a)</span>
+<span class="code-line">    18:	</span>
+<span class="code-line">    19:	func AnimalMakeDog() C.Animal {</span>
+<span class="code-line">    20:		return C.animal_make_dog()</span>
+<span class="code-line">    21:	}</span>
+<span class="code-line">    22:	</span>
+<span class="code-line">=&gt;  23:	func DoStuff() {</span>
+<span class="code-line">    24:		dog := C.animal_make_dog()</span>
+<span class="code-line">    25:		C.animal_print(&amp;dog)</span>
+<span class="code-line">    26:	</span>
+<span class="code-line">    27:	}</span>
+<span class="code-line">(dlv) s</span>
+<span class="code-line">&gt; cgo/app.DoStuff() ./app/app.go:24 (PC: 0x471f2e)</span>
+<span class="code-line">    19:	func AnimalMakeDog() C.Animal {</span>
+<span class="code-line">    20:		return C.animal_make_dog()</span>
+<span class="code-line">    21:	}</span>
+<span class="code-line">    22:	</span>
+<span class="code-line">    23:	func DoStuff() {</span>
+<span class="code-line">=&gt;  24:		dog := C.animal_make_dog()</span>
+<span class="code-line">    25:		C.animal_print(&amp;dog)</span>
+<span class="code-line">    26:	</span>
+<span class="code-line">    27:	}</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:79 (PC: 0x471d93)</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:80 (PC: 0x471dab)</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:81 (PC: 0x471dd3)</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app._Cfunc_animal_make_dog() _cgo_gotypes.go:83 (PC: 0x471de4)</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app.DoStuff() ./app/app.go:24 (PC: 0x471f45)</span>
+<span class="code-line">Values returned:</span>
+<span class="code-line">	r1: cgo/app._Ctype_struct___0 {</span>
+<span class="code-line">		kind: 0,</span>
+<span class="code-line">		_: [4]uint8 [0,0,0,0],</span>
+<span class="code-line">		anon0: [16]uint8 [42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],}</span>
+<span class="code-line"></span>
+<span class="code-line">    19:	func AnimalMakeDog() C.Animal {</span>
+<span class="code-line">    20:		return C.animal_make_dog()</span>
+<span class="code-line">    21:	}</span>
+<span class="code-line">    22:	</span>
+<span class="code-line">    23:	func DoStuff() {</span>
+<span class="code-line">=&gt;  24:		dog := C.animal_make_dog()</span>
+<span class="code-line">    25:		C.animal_print(&amp;dog)</span>
+<span class="code-line">    26:	</span>
+<span class="code-line">    27:	}</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app.DoStuff() ./app/app.go:25 (PC: 0x471f67)</span>
+<span class="code-line">    20:		return C.animal_make_dog()</span>
+<span class="code-line">    21:	}</span>
+<span class="code-line">    22:	</span>
+<span class="code-line">    23:	func DoStuff() {</span>
+<span class="code-line">    24:		dog := C.animal_make_dog()</span>
+<span class="code-line">=&gt;  25:		C.animal_print(&amp;dog)</span>
+<span class="code-line">    26:	</span>
+<span class="code-line">    27:	}</span>
+<span class="code-line">(dlv) </span>
+<span class="code-line">&gt; cgo/app.DoStuff() ./app/app.go:25 (PC: 0x471f67)</span>
+<span class="code-line">    20:		return C.animal_make_dog()</span>
+<span class="code-line">    21:	}</span>
+<span class="code-line">    22:	</span>
+<span class="code-line">    23:	func DoStuff() {</span>
+<span class="code-line">    24:		dog := C.animal_make_dog()</span>
+<span class="code-line">=&gt;  25:		C.animal_print(&amp;dog)</span>
+<span class="code-line">    26:	</span>
+<span class="code-line">    27:	}</span>
+<span class="code-line">(dlv) s</span>
+<span class="code-line">&gt; cgo/app._Cfunc_animal_print() _cgo_gotypes.go:91 (PC: 0x471e13)</span>
+<span class="code-line">(dlv) s</span>
+<span class="code-line">&gt; cgo/app._Cfunc_animal_print() _cgo_gotypes.go:92 (PC: 0x471e17)</span>
+<span class="code-line">(dlv) stack</span>
+<span class="code-line">0  0x0000000000471e17 in cgo/app._Cfunc_animal_print</span>
+<span class="code-line">   at _cgo_gotypes.go:92</span>
+<span class="code-line">1  0x0000000000471f75 in cgo/app.DoStuff</span>
+<span class="code-line">   at ./app/app.go:25</span>
+<span class="code-line">2  0x000000000047228f in main.main</span>
+<span class="code-line">   at ./main.go:6</span>
+<span class="code-line">3  0x0000000000437a07 in runtime.main</span>
+<span class="code-line">   at /home/pg/Downloads/go/src/runtime/proc.go:272</span>
+<span class="code-line">4  0x000000000046c301 in runtime.goexit</span>
+<span class="code-line">   at /home/pg/Downloads/go/src/runtime/asm_amd64.s:1700</span></code></pre>
 </div>
 <p>So the Go debugger does not understand C/Rust debugging information, so as soon as we are inside a C/Rust function, it cannot show anything useful, but it can still kind of understand the call stack...Urgh.</p>
 <p>And the <a href="https://go.dev/doc/gdb">docs</a> acknowledge that:</p>
@@ -912,28 +912,28 @@ Values returned:
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ strace -k -e write ./cgo
---- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=438876, si_uid=1000} ---
- &gt; /usr/lib64/libc.so.6(pthread_sigmask@GLIBC_2.2.5+0x48) [0x783b8]
- &gt; /home/pg/scratch/cgo/cgo(_cgo_sys_thread_start+0x7e) [0x4727ee]
- &gt; /home/pg/scratch/cgo/cgo(runtime.asmcgocall.abi0+0x9c) [0x46c01c]
-write(1, &quot;Dog: 42\n&quot;, 8Dog: 42
-)                = 8
- &gt; /usr/lib64/libc.so.6(__write+0x4d) [0xe853d]
- &gt; /usr/lib64/libc.so.6(_IO_file_write@@GLIBC_2.2.5+0x34) [0x68fa4]
- &gt; /usr/lib64/libc.so.6(new_do_write+0x5c) [0x6711c]
- &gt; /usr/lib64/libc.so.6(_IO_do_write@@GLIBC_2.2.5+0x20) [0x67fb0]
- &gt; /usr/lib64/libc.so.6(_IO_file_overflow@@GLIBC_2.2.5+0x11a) [0x6852a]
- &gt; /usr/lib64/libc.so.6(_IO_default_xsputn+0x74) [0x6a624]
- &gt; /usr/lib64/libc.so.6(_IO_file_xsputn@@GLIBC_2.2.5+0x117) [0x69127]
- &gt; /usr/lib64/libc.so.6(__printf_buffer_flush_to_file+0xc8) [0x36448]
- &gt; /usr/lib64/libc.so.6(__printf_buffer_to_file_done+0x1b) [0x3650b]
- &gt; /usr/lib64/libc.so.6(__vfprintf_internal+0xaa) [0x41bea]
- &gt; /usr/lib64/libc.so.6(printf+0xb2) [0x35bf2]
- &gt; /home/pg/scratch/cgo/cgo(animal_print+0x38) [0x472da0]
- &gt; /home/pg/scratch/cgo/cgo(runtime.asmcgocall.abi0+0x63) [0x46bfe3]
- &gt; No DWARF information found
-+++ exited with 0 +++</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ strace -k -e write ./cgo</span>
+<span class="code-line">--- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=438876, si_uid=1000} ---</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(pthread_sigmask@GLIBC_2.2.5+0x48) [0x783b8]</span>
+<span class="code-line"> &gt; /home/pg/scratch/cgo/cgo(_cgo_sys_thread_start+0x7e) [0x4727ee]</span>
+<span class="code-line"> &gt; /home/pg/scratch/cgo/cgo(runtime.asmcgocall.abi0+0x9c) [0x46c01c]</span>
+<span class="code-line">write(1, &quot;Dog: 42\n&quot;, 8Dog: 42</span>
+<span class="code-line">)                = 8</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(__write+0x4d) [0xe853d]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(_IO_file_write@@GLIBC_2.2.5+0x34) [0x68fa4]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(new_do_write+0x5c) [0x6711c]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(_IO_do_write@@GLIBC_2.2.5+0x20) [0x67fb0]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(_IO_file_overflow@@GLIBC_2.2.5+0x11a) [0x6852a]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(_IO_default_xsputn+0x74) [0x6a624]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(_IO_file_xsputn@@GLIBC_2.2.5+0x117) [0x69127]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(__printf_buffer_flush_to_file+0xc8) [0x36448]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(__printf_buffer_to_file_done+0x1b) [0x3650b]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(__vfprintf_internal+0xaa) [0x41bea]</span>
+<span class="code-line"> &gt; /usr/lib64/libc.so.6(printf+0xb2) [0x35bf2]</span>
+<span class="code-line"> &gt; /home/pg/scratch/cgo/cgo(animal_print+0x38) [0x472da0]</span>
+<span class="code-line"> &gt; /home/pg/scratch/cgo/cgo(runtime.asmcgocall.abi0+0x63) [0x46bfe3]</span>
+<span class="code-line"> &gt; No DWARF information found</span>
+<span class="code-line">+++ exited with 0 +++</span></code></pre>
 </div>
 <p>Same as gdb, the call stack stops at the Cgo FFI boundary.</p>
 <p>But surprisingly, <code>bpftrace</code> seems to work:</p>
@@ -942,18 +942,18 @@ write(1, &quot;Dog: 42\n&quot;, 8Dog: 42
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ sudo bpftrace -e 'uprobe:./cgo:animal_print {print(ustack(perf, 64))}' -c ./cgo
-Attaching 1 probe...
-Dog: 42
-
-	472d68 animal_print+0 (./cgo)
-	46bfe4 runtime.asmcgocall.abi0+100 (./cgo)
-	46361f runtime.cgocall+127 (./cgo)
-	471e3f cgo/app._Cfunc_animal_print.abi0+63 (./cgo)
-	471f75 cgo/app.DoStuff+85 (./cgo)
-	47228f main.main+15 (./cgo)
-	437a07 runtime.main+583 (./cgo)
-	46c301 runtime.goexit.abi0+1 (./cgo)</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ sudo bpftrace -e 'uprobe:./cgo:animal_print {print(ustack(perf, 64))}' -c ./cgo</span>
+<span class="code-line">Attaching 1 probe...</span>
+<span class="code-line">Dog: 42</span>
+<span class="code-line"></span>
+<span class="code-line">	472d68 animal_print+0 (./cgo)</span>
+<span class="code-line">	46bfe4 runtime.asmcgocall.abi0+100 (./cgo)</span>
+<span class="code-line">	46361f runtime.cgocall+127 (./cgo)</span>
+<span class="code-line">	471e3f cgo/app._Cfunc_animal_print.abi0+63 (./cgo)</span>
+<span class="code-line">	471f75 cgo/app.DoStuff+85 (./cgo)</span>
+<span class="code-line">	47228f main.main+15 (./cgo)</span>
+<span class="code-line">	437a07 runtime.main+583 (./cgo)</span>
+<span class="code-line">	46c301 runtime.goexit.abi0+1 (./cgo)</span></code></pre>
 </div>
 <p>So, let's use <code>bpftrace</code>, I guess.</p>
 <h2 id="cross-compile">
@@ -967,9 +967,9 @@ Dog: 42
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ time docker build [...]
-[...]
-Total execution time 101.664413146</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ time docker build [...]</span>
+<span class="code-line">[...]</span>
+<span class="code-line">Total execution time 101.664413146</span></code></pre>
 </div>
 <p>That's in seconds. Every. Single. Time. Urgh.</p>
 <p>The issue is that little to no caching is being leveraged by either compiler. Dependencies are fetched from the internet, and essentially, a clean release build is performed. That takes a looong time. Past developers tried to fix this by volume mounting host directories inside Docker but apparently, they missed a few.</p>
@@ -981,13 +981,13 @@ Total execution time 101.664413146</code></pre>
     <span>Dockerfile</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dockerfile">FROM gcr.io/distroless/static:nonroot
-USER nonroot
-WORKDIR /home/nonroot
-
-COPY --chown=nonroot:nonroot app.exe .
-
-CMD [&quot;/home/nonroot/app.exe&quot;]</code></pre>
+<pre><code class="language-dockerfile"><span class="code-line">FROM gcr.io/distroless/static:nonroot</span>
+<span class="code-line">USER nonroot</span>
+<span class="code-line">WORKDIR /home/nonroot</span>
+<span class="code-line"></span>
+<span class="code-line">COPY --chown=nonroot:nonroot app.exe .</span>
+<span class="code-line"></span>
+<span class="code-line">CMD [&quot;/home/nonroot/app.exe&quot;]</span></code></pre>
 </div>
 <p>It's fast, simple, secure. But, to make it work, regardless of the host, we need to cross-compile.</p>
 <p>Go is praised for its uncomplicated cross-compiling support. But this goes out of the window when Cgo is enabled. Let's try:</p>
@@ -996,8 +996,8 @@ CMD [&quot;/home/nonroot/app.exe&quot;]</code></pre>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ GOOS=linux GOARCH=arm go build  .
-cgo/app: build constraints exclude all Go files in /home/pg/scratch/cgo/app</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ GOOS=linux GOARCH=arm go build  .</span>
+<span class="code-line">cgo/app: build constraints exclude all Go files in /home/pg/scratch/cgo/app</span></code></pre>
 </div>
 <p>It fails. But fortunately, Go still supports cross-compiling with Cgo as long as we provide it with a cross-compiler.</p>
 <p>After some experimentation, my favorite way is to use <a href="https://dev.to/kristoff/zig-makes-go-cross-compilation-just-work-29ho">Zig</a> for that. That way it works the same way for people using macOS, Linux, be it on ARM, on x86_64, etc. And it makes it trivial to build native Docker images for ARM without changing the whole build system or installing additional tools.</p>
@@ -1010,7 +1010,7 @@ cgo/app: build constraints exclude all Go files in /home/pg/scratch/cgo/app</cod
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ CC=&quot;zig cc --target=x86_64-linux-musl&quot; make -C ./c</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ CC=&quot;zig cc --target=x86_64-linux-musl&quot; make -C ./c</span></code></pre>
 </div>
 <p>Or, bring your own cross-compiler, you don't have to use Zig:</p>
 <div class="code-block">
@@ -1018,7 +1018,7 @@ cgo/app: build constraints exclude all Go files in /home/pg/scratch/cgo/app</cod
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ CC=musl-gcc make -C ./c</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ CC=musl-gcc make -C ./c</span></code></pre>
 </div>
 <p>If we have Rust code, we do instead:</p>
 <div class="code-block">
@@ -1026,8 +1026,8 @@ cgo/app: build constraints exclude all Go files in /home/pg/scratch/cgo/app</cod
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ rustup target add x86_64-unknown-linux-musl
-$ cargo build --release --all-features --target=x86_64-unknown-linux-musl</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ rustup target add x86_64-unknown-linux-musl</span>
+<span class="code-line">$ cargo build --release --all-features --target=x86_64-unknown-linux-musl</span></code></pre>
 </div>
 <p>Then we build our Go code using the Zig C compiler. I put the non cross-compiling build commands just before for comparison:</p>
 <div class="code-block">
@@ -1035,13 +1035,13 @@ $ cargo build --release --all-features --target=x86_64-unknown-linux-musl</code>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build .
-$ file cgo
-cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=9d5da9b6a211c5635a83e4a8a346ff605f7b6e3b, for GNU/Linux 3.2.0, with debug_info, not stripped
-
-$ CGO_ENABLED=1 CC='zig cc --target=x86_64-linux-musl -static' GOOS=linux GOARCH=amd64 go build .
-$ file cgo
-cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go BuildID=gTeiH1YL9FSvJJ2euuGd/P0s07MkwoQlcaBA6EXDD/NOYPaeKuxUZ0cnLxfpC9/YeAu_C7s53nGjPEKZDYI, with debug_info, not stripped</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build .</span>
+<span class="code-line">$ file cgo</span>
+<span class="code-line">cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=9d5da9b6a211c5635a83e4a8a346ff605f7b6e3b, for GNU/Linux 3.2.0, with debug_info, not stripped</span>
+<span class="code-line"></span>
+<span class="code-line">$ CGO_ENABLED=1 CC='zig cc --target=x86_64-linux-musl -static' GOOS=linux GOARCH=amd64 go build .</span>
+<span class="code-line">$ file cgo</span>
+<span class="code-line">cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go BuildID=gTeiH1YL9FSvJJ2euuGd/P0s07MkwoQlcaBA6EXDD/NOYPaeKuxUZ0cnLxfpC9/YeAu_C7s53nGjPEKZDYI, with debug_info, not stripped</span></code></pre>
 </div>
 <p>Ta dam!</p>
 <p>Time to build a native ARM image? No problem:</p>
@@ -1050,10 +1050,10 @@ cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ CC=&quot;zig cc --target=aarch64-linux-musl&quot; make -C ./c
-$ CGO_ENABLED=1 CC='zig cc --target=aarch64-linux-musl -static' GOOS=linux GOARCH=arm64 go build .
-$ file ./cgo
-./cgo: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, Go BuildID=QRDa72MrAj44K3mt54PK/_aJwgCwTO37mKpnfElWN/0TEmGFNLMEZCx3Zv_PKs/lgDlIHFQ6-LxhCOsdhQI, with debug_info, not stripped</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ CC=&quot;zig cc --target=aarch64-linux-musl&quot; make -C ./c</span>
+<span class="code-line">$ CGO_ENABLED=1 CC='zig cc --target=aarch64-linux-musl -static' GOOS=linux GOARCH=arm64 go build .</span>
+<span class="code-line">$ file ./cgo</span>
+<span class="code-line">./cgo: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, Go BuildID=QRDa72MrAj44K3mt54PK/_aJwgCwTO37mKpnfElWN/0TEmGFNLMEZCx3Zv_PKs/lgDlIHFQ6-LxhCOsdhQI, with debug_info, not stripped</span></code></pre>
 </div>
 <p>If you've done <em>any</em> work with cross-compilation, you know that this is magic. It's supposed to take weeks to make it work, dammit!</p>
 <blockquote>
@@ -1065,8 +1065,8 @@ $ file ./cgo
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ make docker-build
-Executed in    1.47 secs</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ make docker-build</span>
+<span class="code-line">Executed in    1.47 secs</span></code></pre>
 </div>
 <p>That time includes <code>cargo build --release</code>, <code>go build</code>, and <code>docker build</code>. Most of the time is spent copying the giant executable (around 72 MiB!) into the Docker image since neither Rust nor Go are particularly good at producing small executables.</p>
 <p>So, we went from ~100s to ~1s, roughly a 100x improvement. Pretty pretty good if you ask me.</p>
@@ -1089,11 +1089,11 @@ Executed in    1.47 secs</code></pre>
     <span>Makefile</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-makefile">libapi.a: api.o
-	$(AR) -rcs libapi.a api.o
-
-api.o: api.c
-	$(CC) $(CFLAGS) api.c -c</code></pre>
+<pre><code class="language-makefile"><span class="code-line">libapi.a: api.o</span>
+<span class="code-line">	$(AR) -rcs libapi.a api.o</span>
+<span class="code-line"></span>
+<span class="code-line">api.o: api.c</span>
+<span class="code-line">	$(CC) $(CFLAGS) api.c -c</span></code></pre>
 </div>
 <p><code>c/api.c:</code></p>
 <div class="code-block">
@@ -1101,52 +1101,52 @@ api.o: api.c
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#include &quot;api.h&quot;
-#include &lt;assert.h&gt;
-#include &lt;inttypes.h&gt;
-#include &lt;stdio.h&gt;
-#include &lt;string.h&gt;
-
-Animal animal_make_dog() {
-  return (Animal){
-      .kind = ANIMAL_KIND_DOG,
-      .dog_tail = 42,
-  };
-}
-
-Animal animal_make_cat() {
-  return (Animal){
-      .kind = ANIMAL_KIND_CAT,
-      .cat_name =
-          {
-              .data = strdup(&quot;kitty&quot;),
-              .len = 5,
-          },
-  };
-}
-
-void animal_print(Animal *animal) {
-  switch (animal-&gt;kind) {
-  case ANIMAL_KIND_DOG:
-    printf(&quot;Dog: %&quot; PRIu16 &quot;\n&quot;, animal-&gt;dog_tail);
-    break;
-  case ANIMAL_KIND_CAT:
-    printf(&quot;Cat: %.*s\n&quot;, (int)animal-&gt;cat_name.len, animal-&gt;cat_name.data);
-    break;
-  default:
-    assert(0 &amp;&amp; &quot;unreachable&quot;);
-  }
-}
-
-uint16_t animal_dog_get_tail(Animal *animal) {
-  assert(ANIMAL_KIND_DOG == animal-&gt;kind);
-  return animal-&gt;dog_tail;
-}
-
-String animal_cat_get_name(Animal *animal) {
-  assert(ANIMAL_KIND_CAT == animal-&gt;kind);
-  return animal-&gt;cat_name;
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">#include &quot;api.h&quot;</span>
+<span class="code-line">#include &lt;assert.h&gt;</span>
+<span class="code-line">#include &lt;inttypes.h&gt;</span>
+<span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line">#include &lt;string.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_dog() {</span>
+<span class="code-line">  return (Animal){</span>
+<span class="code-line">      .kind = ANIMAL_KIND_DOG,</span>
+<span class="code-line">      .dog_tail = 42,</span>
+<span class="code-line">  };</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_cat() {</span>
+<span class="code-line">  return (Animal){</span>
+<span class="code-line">      .kind = ANIMAL_KIND_CAT,</span>
+<span class="code-line">      .cat_name =</span>
+<span class="code-line">          {</span>
+<span class="code-line">              .data = strdup(&quot;kitty&quot;),</span>
+<span class="code-line">              .len = 5,</span>
+<span class="code-line">          },</span>
+<span class="code-line">  };</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">void animal_print(Animal *animal) {</span>
+<span class="code-line">  switch (animal-&gt;kind) {</span>
+<span class="code-line">  case ANIMAL_KIND_DOG:</span>
+<span class="code-line">    printf(&quot;Dog: %&quot; PRIu16 &quot;\n&quot;, animal-&gt;dog_tail);</span>
+<span class="code-line">    break;</span>
+<span class="code-line">  case ANIMAL_KIND_CAT:</span>
+<span class="code-line">    printf(&quot;Cat: %.*s\n&quot;, (int)animal-&gt;cat_name.len, animal-&gt;cat_name.data);</span>
+<span class="code-line">    break;</span>
+<span class="code-line">  default:</span>
+<span class="code-line">    assert(0 &amp;&amp; &quot;unreachable&quot;);</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal) {</span>
+<span class="code-line">  assert(ANIMAL_KIND_DOG == animal-&gt;kind);</span>
+<span class="code-line">  return animal-&gt;dog_tail;</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">String animal_cat_get_name(Animal *animal) {</span>
+<span class="code-line">  assert(ANIMAL_KIND_CAT == animal-&gt;kind);</span>
+<span class="code-line">  return animal-&gt;cat_name;</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><code>c/api.h:</code></p>
 <div class="code-block">
@@ -1154,36 +1154,36 @@ String animal_cat_get_name(Animal *animal) {
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#pragma once
-#include &lt;stdint.h&gt;
-
-typedef struct {
-  char *data;
-  uint64_t len;
-} String;
-
-typedef enum {
-  ANIMAL_KIND_DOG,
-  ANIMAL_KIND_CAT,
-} AnimalKind;
-
-typedef struct {
-  AnimalKind kind;
-  union {
-    String cat_name;   // Only for `ANIMAL_KIND_CAT`.
-    uint16_t dog_tail; // Only for `ANIMAL_KIND_DOG`.
-  };
-} Animal;
-
-Animal animal_make_dog();
-
-Animal animal_make_cat();
-
-void animal_print(Animal *animal);
-
-uint16_t animal_dog_get_tail(Animal *animal);
-
-String animal_cat_get_name(Animal *animal);</code></pre>
+<pre><code class="language-c"><span class="code-line">#pragma once</span>
+<span class="code-line">#include &lt;stdint.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">typedef struct {</span>
+<span class="code-line">  char *data;</span>
+<span class="code-line">  uint64_t len;</span>
+<span class="code-line">} String;</span>
+<span class="code-line"></span>
+<span class="code-line">typedef enum {</span>
+<span class="code-line">  ANIMAL_KIND_DOG,</span>
+<span class="code-line">  ANIMAL_KIND_CAT,</span>
+<span class="code-line">} AnimalKind;</span>
+<span class="code-line"></span>
+<span class="code-line">typedef struct {</span>
+<span class="code-line">  AnimalKind kind;</span>
+<span class="code-line">  union {</span>
+<span class="code-line">    String cat_name;   // Only for `ANIMAL_KIND_CAT`.</span>
+<span class="code-line">    uint16_t dog_tail; // Only for `ANIMAL_KIND_DOG`.</span>
+<span class="code-line">  };</span>
+<span class="code-line">} Animal;</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_dog();</span>
+<span class="code-line"></span>
+<span class="code-line">Animal animal_make_cat();</span>
+<span class="code-line"></span>
+<span class="code-line">void animal_print(Animal *animal);</span>
+<span class="code-line"></span>
+<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal);</span>
+<span class="code-line"></span>
+<span class="code-line">String animal_cat_get_name(Animal *animal);</span></code></pre>
 </div>
 <p><code>app/app.go:</code></p>
 <div class="code-block">
@@ -1191,33 +1191,33 @@ String animal_cat_get_name(Animal *animal);</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package app
-
-// NOTE: Do not use -Wall.
-
-// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/
-// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a
-// #include &lt;api.h&gt;
-// void initial_setup();
-import &quot;C&quot;
-
-func init() {
-	C.initial_setup()
-}
-
-func AnimalDogKind() int {
-	return C.ANIMAL_KIND_DOG
-}
-
-func AnimalMakeDog() C.Animal {
-	return C.animal_make_dog()
-}
-
-func DoStuff() {
-	dog := C.animal_make_dog()
-	C.animal_print(&amp;dog)
-
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">// NOTE: Do not use -Wall.</span>
+<span class="code-line"></span>
+<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
+<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
+<span class="code-line">// #include &lt;api.h&gt;</span>
+<span class="code-line">// void initial_setup();</span>
+<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func init() {</span>
+<span class="code-line">	C.initial_setup()</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func AnimalDogKind() int {</span>
+<span class="code-line">	return C.ANIMAL_KIND_DOG</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func AnimalMakeDog() C.Animal {</span>
+<span class="code-line">	return C.animal_make_dog()</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func DoStuff() {</span>
+<span class="code-line">	dog := C.animal_make_dog()</span>
+<span class="code-line">	C.animal_print(&amp;dog)</span>
+<span class="code-line"></span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><code>app/app_test.go:</code></p>
 <div class="code-block">
@@ -1225,16 +1225,16 @@ func DoStuff() {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package app
-
-import &quot;testing&quot;
-
-func TestAnimalMakeDog(t *testing.T) {
-	dog := AnimalMakeDog()
-	if int(dog.kind) != AnimalDogKind() {
-		panic(&quot;wrong kind&quot;)
-	}
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">import &quot;testing&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func TestAnimalMakeDog(t *testing.T) {</span>
+<span class="code-line">	dog := AnimalMakeDog()</span>
+<span class="code-line">	if int(dog.kind) != AnimalDogKind() {</span>
+<span class="code-line">		panic(&quot;wrong kind&quot;)</span>
+<span class="code-line">	}</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><code>app/cfuncs.go:</code></p>
 <div class="code-block">
@@ -1242,12 +1242,12 @@ func TestAnimalMakeDog(t *testing.T) {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package app
-
-/*
-void initial_setup(){}
-*/
-import &quot;C&quot;</code></pre>
+<pre><code class="language-go"><span class="code-line">package app</span>
+<span class="code-line"></span>
+<span class="code-line">/*</span>
+<span class="code-line">void initial_setup(){}</span>
+<span class="code-line">*/</span>
+<span class="code-line">import &quot;C&quot;</span></code></pre>
 </div>
 <p><code>main.go:</code></p>
 <div class="code-block">
@@ -1255,13 +1255,13 @@ import &quot;C&quot;</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package main
-
-import &quot;cgo/app&quot;
-
-func main() {
-	app.DoStuff()
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import &quot;cgo/app&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">func main() {</span>
+<span class="code-line">	app.DoStuff()</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><code>go.mod:</code></p>
 <div class="code-block">
@@ -1269,9 +1269,9 @@ func main() {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">module cgo
-
-go 1.23.1</code></pre>
+<pre><code class="language-go"><span class="code-line">module cgo</span>
+<span class="code-line"></span>
+<span class="code-line">go 1.23.1</span></code></pre>
 </div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

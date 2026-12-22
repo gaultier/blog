@@ -92,9 +92,9 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">func (mux *ServeMux) HandleFunc(pattern string, handler func(ResponseWriter, *Request))
-
-func HandleFunc(pattern string, handler func(ResponseWriter, *Request)) </code></pre>
+<pre><code class="language-go"><span class="code-line">func (mux *ServeMux) HandleFunc(pattern string, handler func(ResponseWriter, *Request))</span>
+<span class="code-line"></span>
+<span class="code-line">func HandleFunc(pattern string, handler func(ResponseWriter, *Request)) </span></code></pre>
 </div>
 <p>We are interested only in the first argument (<code>pattern</code>), which gets passed as a pointer in <code>arg1</code> and length in <code>arg2</code>.
 And so the DTrace invocation is:</p>
@@ -103,7 +103,7 @@ And so the DTrace invocation is:</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ sudo dtrace -n 'pid$target::net?http*HandleFunc:entry {printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));}' -c &quot;./kratos serve -c $HOME/.kratos.yml --dev&quot; -x strsize=16K -b 4G -q</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -n 'pid$target::net?http*HandleFunc:entry {printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));}' -c &quot;./kratos serve -c $HOME/.kratos.yml --dev&quot; -x strsize=16K -b 4G -q</span></code></pre>
 </div>
 <p>And we see no less than 248 HTTP routes are registered, and we also see the HTTP method for each route (that's how the Go API works, the method is passed in the same string as the route):</p>
 <div class="code-block">
@@ -111,23 +111,23 @@ And so the DTrace invocation is:</p>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">GET /self-service/login/browser
-GET /self-service/login/browser/{$}
-GET /self-service/login/api
-GET /self-service/login/api/{$}
-GET /self-service/login/flows
-GET /self-service/login/flows/{$}
-POST /self-service/login
-POST /self-service/login/{$}
-[...]
-GET /admin/identities/{id}/sessions/{$}
-DELETE /admin/identities/{id}/sessions
-DELETE /admin/identities/{id}/sessions/{$}
-PATCH /admin/sessions/{id}/extend
-PATCH /admin/sessions/{id}/extend/{$}
-DELETE /admin/sessions
-DELETE /admin/sessions/{$}
-[...]</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">GET /self-service/login/browser</span>
+<span class="code-line">GET /self-service/login/browser/{$}</span>
+<span class="code-line">GET /self-service/login/api</span>
+<span class="code-line">GET /self-service/login/api/{$}</span>
+<span class="code-line">GET /self-service/login/flows</span>
+<span class="code-line">GET /self-service/login/flows/{$}</span>
+<span class="code-line">POST /self-service/login</span>
+<span class="code-line">POST /self-service/login/{$}</span>
+<span class="code-line">[...]</span>
+<span class="code-line">GET /admin/identities/{id}/sessions/{$}</span>
+<span class="code-line">DELETE /admin/identities/{id}/sessions</span>
+<span class="code-line">DELETE /admin/identities/{id}/sessions/{$}</span>
+<span class="code-line">PATCH /admin/sessions/{id}/extend</span>
+<span class="code-line">PATCH /admin/sessions/{id}/extend/{$}</span>
+<span class="code-line">DELETE /admin/sessions</span>
+<span class="code-line">DELETE /admin/sessions/{$}</span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p><em>The <code>{$}</code> string is not erroneous data, it's part of the syntax this Go API uses, see the <a href="https://pkg.go.dev/net/http#ServeMux">docs</a>.</em></p>
 <p>This is very useful to know what features are enabled at runtime.</p>

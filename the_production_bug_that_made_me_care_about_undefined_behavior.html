@@ -150,10 +150,10 @@ Do not edit it by hand.
     <span>Json</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-json">{
-  &quot;error&quot;: false,
-  &quot;succeeded&quot;: true,
-}</code></pre>
+<pre><code class="language-json"><span class="code-line">{</span>
+<span class="code-line">  &quot;error&quot;: false,</span>
+<span class="code-line">  &quot;succeeded&quot;: true,</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>or</p>
 <div class="code-block">
@@ -161,10 +161,10 @@ Do not edit it by hand.
     <span>Json</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-json">{
-  &quot;error&quot;: true,
-  &quot;succeeded&quot;: false,
-}</code></pre>
+<pre><code class="language-json"><span class="code-line">{</span>
+<span class="code-line">  &quot;error&quot;: true,</span>
+<span class="code-line">  &quot;succeeded&quot;: false,</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><em>The actual format was probably not JSON, it was probably form encoded, I cannot exactly remember, but that does not matter for this bug.</em></p>
 <p>This data model is not ideal but that's what the software did. Obviously, either <code>error</code> or <code>succeeded</code> is set but not both or neither (it's a XOR).</p>
@@ -174,10 +174,10 @@ Do not edit it by hand.
     <span>Json</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-json">{
-  &quot;error&quot;: true,
-  &quot;succeeded&quot;: true
-}</code></pre>
+<pre><code class="language-json"><span class="code-line">{</span>
+<span class="code-line">  &quot;error&quot;: true,</span>
+<span class="code-line">  &quot;succeeded&quot;: true</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>Hmm ok. That should not be possible, it's a bug indeed.</p>
 <h2 id="investigating">
@@ -190,25 +190,25 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">struct Response {
-  bool error;
-  bool succeeded;
-
-  std::string data;
-};
-
-void handle() {
-  Response response;
-  
-  try {
-    // [..] Lots of database operations *not* touching `response`.
-
-    response.succeeded = true;
-  } catch(...) {
-    response.error = true;
-  }
-  response.write();
-}</code></pre>
+<pre><code class="language-cpp"><span class="code-line">struct Response {</span>
+<span class="code-line">  bool error;</span>
+<span class="code-line">  bool succeeded;</span>
+<span class="code-line"></span>
+<span class="code-line">  std::string data;</span>
+<span class="code-line">};</span>
+<span class="code-line"></span>
+<span class="code-line">void handle() {</span>
+<span class="code-line">  Response response;</span>
+<span class="code-line">  </span>
+<span class="code-line">  try {</span>
+<span class="code-line">    // [..] Lots of database operations *not* touching `response`.</span>
+<span class="code-line"></span>
+<span class="code-line">    response.succeeded = true;</span>
+<span class="code-line">  } catch(...) {</span>
+<span class="code-line">    response.error = true;</span>
+<span class="code-line">  }</span>
+<span class="code-line">  response.write();</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><em>Here is a <a href="https://godbolt.org/z/5Wbbq3P7a">godbolt</a> link with roughly this code.</em></p>
 <p>There's only one place that sets the <code>succeeded</code> field. And only one that sets the <code>error</code> field. No other place in the code touches these two fields.</p>
@@ -280,16 +280,16 @@ void handle() {
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">struct Response {
-  bool error;
-  bool succeeded;
-
-  std::string data;
-
-  Response(): error{false}, succeeded{false}, data{} 
-  {
-  }
-};</code></pre>
+<pre><code class="language-cpp"><span class="code-line">struct Response {</span>
+<span class="code-line">  bool error;</span>
+<span class="code-line">  bool succeeded;</span>
+<span class="code-line"></span>
+<span class="code-line">  std::string data;</span>
+<span class="code-line"></span>
+<span class="code-line">  Response(): error{false}, succeeded{false}, data{} </span>
+<span class="code-line">  {</span>
+<span class="code-line">  }</span>
+<span class="code-line">};</span></code></pre>
 </div>
 <p><em>Here is a <a href="https://godbolt.org/z/bveKbxGeM">godbolt</a> link with this code.</em></p>
 <p>Of course, due to the rule of 6 (when I started to learn C++ it was 3), we now have to implement the default destructor, the default move constructor etc etc etc.</p>
@@ -299,12 +299,12 @@ void handle() {
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">struct Response {
-  bool error = false;
-  bool succeeded = false;
-
-  std::string data;
-}</code></pre>
+<pre><code class="language-cpp"><span class="code-line">struct Response {</span>
+<span class="code-line">  bool error = false;</span>
+<span class="code-line">  bool succeeded = false;</span>
+<span class="code-line"></span>
+<span class="code-line">  std::string data;</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>This way, the default constructor generated by the compiler will initialize all the fields.</p>
 <h2 id="aftermath">
@@ -317,7 +317,7 @@ void handle() {
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">  Response response{};</code></pre>
+<pre><code class="language-cpp"><span class="code-line">  Response response{};</span></code></pre>
 </div>
 <p><em>Here is a <a href="https://godbolt.org/z/rTqernMfq">godbolt</a> link with this code.</em></p>
 <p>That forces zero initialization of the <code>error</code> and <code>succeeded</code> fields as well as default initialization of the <code>data</code> field. And no need to change the struct definition.</p>
@@ -335,18 +335,18 @@ void handle() {
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">struct Bar {
-  std::string s;
-  std::vector&lt;std::string&gt; vec;
-};
-
-int main() {
-  Bar bar;
-
-  // Prints: s=`` v.len=0
-  // No undefined behavior.
-  printf(&quot;s=%s v.len=%zu\n&quot;, bar.s.c_str(), bar.vec.size());
-}</code></pre>
+<pre><code class="language-cpp"><span class="code-line">struct Bar {</span>
+<span class="code-line">  std::string s;</span>
+<span class="code-line">  std::vector&lt;std::string&gt; vec;</span>
+<span class="code-line">};</span>
+<span class="code-line"></span>
+<span class="code-line">int main() {</span>
+<span class="code-line">  Bar bar;</span>
+<span class="code-line"></span>
+<span class="code-line">  // Prints: s=`` v.len=0</span>
+<span class="code-line">  // No undefined behavior.</span>
+<span class="code-line">  printf(&quot;s=%s v.len=%zu\n&quot;, bar.s.c_str(), bar.vec.size());</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>But to know that, you need to inspect each field (recursively) of the struct, or assume that every default constructor initializes each field.</p>
 <p>Finally, it's also worth noting that it is only undefined behavior to read an uninitialized value. Simply having uninitialized fields is not undefined behavior. If the fields are never read, or written to with a known value, before being read, there is no undefined behavior.</p>
@@ -372,12 +372,12 @@ int main() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ clang++ main.cpp -Weverything -std=c++11 -g -fsanitize=address,undefined -Wno-padded
-$ ./a.out
-a.out(46953,0x1f7f4a0c0) malloc: nano zone abandoned due to inability to reserve vm space.
-main.cpp:21:41: runtime error: load of value 8, which is not a valid value for type 'bool'
-SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.cpp:21:41 
-error=0 success=1</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ clang++ main.cpp -Weverything -std=c++11 -g -fsanitize=address,undefined -Wno-padded</span>
+<span class="code-line">$ ./a.out</span>
+<span class="code-line">a.out(46953,0x1f7f4a0c0) malloc: nano zone abandoned due to inability to reserve vm space.</span>
+<span class="code-line">main.cpp:21:41: runtime error: load of value 8, which is not a valid value for type 'bool'</span>
+<span class="code-line">SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.cpp:21:41 </span>
+<span class="code-line">error=0 success=1</span></code></pre>
 </div>
 <p>Great, the undefined behavior is spotted! Even if the error message is not super clear.  This is ASan's way of saying: &quot;I expected a 0 or 1 for this boolean, but I found a random 8 in that memory slot.&quot;</p>
 <p>We alternatively could also have used Valgrind to the same effect.</p>
@@ -402,9 +402,9 @@ error=0 success=1</code></pre>
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">Response response;
-response.error = false;
-response.success = true;</code></pre>
+<pre><code class="language-cpp"><span class="code-line">Response response;</span>
+<span class="code-line">response.error = false;</span>
+<span class="code-line">response.success = true;</span></code></pre>
 </div>
 <p>I have no idea if this <code>libclang</code> plugin still works today because I have heard that the <code>libclang</code> API often has breaking changes.</p>
 <h2 id="some-bonus-cplusplus-rules-for-you">
@@ -424,13 +424,13 @@ response.success = true;</code></pre>
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">    unsigned char c;     // “c” has an indeterminate/erroneous value
- 
-    unsigned char d = c; // no undefined/erroneous behavior,
-                         // but “d” has an indeterminate/erroneous value
- 
-    assert(c == d);  // holds, but both integral promotions have
-                         // undefined/erroneous behavior</code></pre>
+<pre><code class="language-cpp"><span class="code-line">    unsigned char c;     // “c” has an indeterminate/erroneous value</span>
+<span class="code-line"> </span>
+<span class="code-line">    unsigned char d = c; // no undefined/erroneous behavior,</span>
+<span class="code-line">                         // but “d” has an indeterminate/erroneous value</span>
+<span class="code-line"> </span>
+<span class="code-line">    assert(c == d);  // holds, but both integral promotions have</span>
+<span class="code-line">                         // undefined/erroneous behavior</span></code></pre>
 </div>
 <p>And this runs perfectly fine under ASan. Clang throws some warnings but compiles fine, and this is valid (in terms of the C++ standard) code.</p>
 <p>Now, if we use <code>bool</code> (for example) instead:</p>
@@ -439,9 +439,9 @@ response.success = true;</code></pre>
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">  bool c; 
-  bool d = c;
-  assert(c == d);</code></pre>
+<pre><code class="language-cpp"><span class="code-line">  bool c; </span>
+<span class="code-line">  bool d = c;</span>
+<span class="code-line">  assert(c == d);</span></code></pre>
 </div>
 <p>This is undefined behavior and immediately triggers ASan errors! Even if the code is the same in terms of type sizes and stack layout!</p>
 <p>I do not know why the C++ standard felt the need to muddy the water even more, but they surely had a reason. Right?</p>

@@ -122,10 +122,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ odin build src -target=linux_arm64
-[...]
-/usr/bin/ld: /home/pg/my-code/odin-music-chords-placements/src.o: error adding symbols: file in wrong format
-clang: error: linker command failed with exit code 1 (use -v to see invocation)</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ odin build src -target=linux_arm64</span>
+<span class="code-line">[...]</span>
+<span class="code-line">/usr/bin/ld: /home/pg/my-code/odin-music-chords-placements/src.o: error adding symbols: file in wrong format</span>
+<span class="code-line">clang: error: linker command failed with exit code 1 (use -v to see invocation)</span></code></pre>
 </div>
 <p>Oh no...The key part is: <code>file in wrong format</code>.</p>
 <p>That's because behind the scenes, the Odin compiler builds our code into an ARM64 object file, which is great. But then it tries to link this object file with libc, which on this computer is a x86_64 library, and that won't work.</p>
@@ -135,8 +135,8 @@ clang: error: linker command failed with exit code 1 (use -v to see invocation)<
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ odin build src -target=linux_arm64 -print-linker-flags
-clang -Wno-unused-command-line-argument [...]  -lm -lc   -L/       -no-pie</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ odin build src -target=linux_arm64 -print-linker-flags</span>
+<span class="code-line">clang -Wno-unused-command-line-argument [...]  -lm -lc   -L/       -no-pie</span></code></pre>
 </div>
 <p>And we see it links libc with <code>-lc</code>, meaning it links our program with the local libc it finds on my machine which is a different architecture than our target.</p>
 <h2 id="confrontation">
@@ -154,16 +154,16 @@ clang -Wno-unused-command-line-argument [...]  -lm -lc   -L/       -no-pie</code
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ git clone --recurse --depth 1 https://git.musl-libc.org/git/musl
-$ cd musl
-
-# With Clang:
-$ CFLAGS='--target=aarch64-unknown-linux-musl' RANLIB=llvm-ranlib AR=llvm-ar CC=clang ./configure --target=aarch64 --disable-shared
-# Or with GCC:
-$ RANLIB=/usr/bin/aarch64-linux-gnu-gcc-ranlib AR=/usr/bin/aarch64-linux-gnu-gcc-ar CC=/usr/bin/aarch64-linux-gnu-gcc ./configure --target=aarch64 --disable-shared
-
-# Either way (Clang/GCC), the build command itself is the same.
-$ make</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ git clone --recurse --depth 1 https://git.musl-libc.org/git/musl</span>
+<span class="code-line">$ cd musl</span>
+<span class="code-line"></span>
+<span class="code-line"># With Clang:</span>
+<span class="code-line">$ CFLAGS='--target=aarch64-unknown-linux-musl' RANLIB=llvm-ranlib AR=llvm-ar CC=clang ./configure --target=aarch64 --disable-shared</span>
+<span class="code-line"># Or with GCC:</span>
+<span class="code-line">$ RANLIB=/usr/bin/aarch64-linux-gnu-gcc-ranlib AR=/usr/bin/aarch64-linux-gnu-gcc-ar CC=/usr/bin/aarch64-linux-gnu-gcc ./configure --target=aarch64 --disable-shared</span>
+<span class="code-line"></span>
+<span class="code-line"># Either way (Clang/GCC), the build command itself is the same.</span>
+<span class="code-line">$ make</span></code></pre>
 </div>
 <p>We now have the two artifacts we want: <code>crt1.o</code> and <code>libc.a</code>. We can confirm that they have been correctly built for our target:</p>
 <div class="code-block">
@@ -171,13 +171,13 @@ $ make</code></pre>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ file lib/crt1.o
-lib/crt1.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
-$ readelf -h lib/libc.a | grep '^\s*Machine:'
-  Machine:                           AArch64
-  Machine:                           AArch64
-  Machine:                           AArch64
-  [...]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ file lib/crt1.o</span>
+<span class="code-line">lib/crt1.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped</span>
+<span class="code-line">$ readelf -h lib/libc.a | grep '^\s*Machine:'</span>
+<span class="code-line">  Machine:                           AArch64</span>
+<span class="code-line">  Machine:                           AArch64</span>
+<span class="code-line">  Machine:                           AArch64</span>
+<span class="code-line">  [...]</span></code></pre>
 </div>
 <h2 id="resolution">
   <a class="title" href="#resolution">Resolution</a>
@@ -189,12 +189,12 @@ $ readelf -h lib/libc.a | grep '^\s*Machine:'
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ odin build src  -target=linux_arm64 -build-mode=object
-$ file src.o
-src.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
-$ ld.lld main.o ~/not-my-code/musl/lib/libc.a ~/not-my-code/musl/lib/crt1.o
-$ file a.out
-a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, not stripped</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ odin build src  -target=linux_arm64 -build-mode=object</span>
+<span class="code-line">$ file src.o</span>
+<span class="code-line">src.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped</span>
+<span class="code-line">$ ld.lld main.o ~/not-my-code/musl/lib/libc.a ~/not-my-code/musl/lib/crt1.o</span>
+<span class="code-line">$ file a.out</span>
+<span class="code-line">a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, not stripped</span></code></pre>
 </div>
 <p>Alternatively, we can decide to stick with the Odin compiler through and through, and we pass it the (lengthy) required build options:</p>
 <div class="code-block">
@@ -202,7 +202,7 @@ a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically link
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ odin build src -target=linux_arm64 -extra-linker-flags:'-L ~/not-my-code/musl/lib/ -nostdlib -fuse-ld=lld --target=linux-aarch64 ~/not-my-code/musl/lib/crt1.o -static'</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ odin build src -target=linux_arm64 -extra-linker-flags:'-L ~/not-my-code/musl/lib/ -nostdlib -fuse-ld=lld --target=linux-aarch64 ~/not-my-code/musl/lib/crt1.o -static'</span></code></pre>
 </div>
 <p>We can even verify it works by running it inside an ARM64 Linux system using <code>qemu</code>:</p>
 <div class="code-block">
@@ -210,8 +210,8 @@ a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically link
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ qemu-aarch64-static a.out
-# It runs!</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ qemu-aarch64-static a.out</span>
+<span class="code-line"># It runs!</span></code></pre>
 </div>
 <p>Cherry on the cake, the resulting program is small:</p>
 <div class="code-block">
@@ -219,9 +219,9 @@ a.out: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically link
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ llvm-strip a.out
-$ du -h a.out 
-288K	a.out</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ llvm-strip a.out</span>
+<span class="code-line">$ du -h a.out </span>
+<span class="code-line">288K	a.out</span></code></pre>
 </div>
 <p>So it's a breeze to <code>scp</code> or <code>rsync</code> our small executable over to the Raspberry Pi Zero while hacking on it.</p>
 <p>Perhaps Odin will have built-in support for musl in the future like Zig does. In the meantime, this article shows it's absolutely possible to do that ourselves!</p>
@@ -236,14 +236,14 @@ $ du -h a.out
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ nm -u src.o
-                 U calloc
-                 U free
-                 U malloc
-                 U memcpy
-                 U memmove
-                 U memset
-                 U realloc</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ nm -u src.o</span>
+<span class="code-line">                 U calloc</span>
+<span class="code-line">                 U free</span>
+<span class="code-line">                 U malloc</span>
+<span class="code-line">                 U memcpy</span>
+<span class="code-line">                 U memmove</span>
+<span class="code-line">                 U memset</span>
+<span class="code-line">                 U realloc</span></code></pre>
 </div>
 <p>Ok, so basically: heap allocation and some functions to copy/set memory.</p>
 <p>Heap allocation functions are not actually required if our program does not do heap allocations (Odin provides the option <code>-default-to-nil-allocator</code> for this case), or if we implement these ourselves, for example with a naive <code>mmap</code> implementation, or by setting in our program the default allocator to be an arena. Odin has first class support for custom allocators!</p>
@@ -257,13 +257,13 @@ $ du -h a.out
     <span>Odin</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-odin">package main
-
-import &quot;core:fmt&quot;
-
-main :: proc() {
-	fmt.println(&quot;Hello&quot;)
-}</code></pre>
+<pre><code class="language-odin"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import &quot;core:fmt&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">main :: proc() {</span>
+<span class="code-line">	fmt.println(&quot;Hello&quot;)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>We can build it as outlined like this:</p>
 <div class="code-block">
@@ -271,9 +271,9 @@ main :: proc() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ odin build hello.odin -file -target=linux_amd64 -default-to-nil-allocator -no-crt
-$ file hello
-hello: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=ef8dfc9dc297295808f80ec66e92763358a598d1, not stripped</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ odin build hello.odin -file -target=linux_amd64 -default-to-nil-allocator -no-crt</span>
+<span class="code-line">$ file hello</span>
+<span class="code-line">hello: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=ef8dfc9dc297295808f80ec66e92763358a598d1, not stripped</span></code></pre>
 </div>
 <p>And we can see the <code>malloc</code> symbol is not present since we opted out of it, and that Odin provided with these assembly files the correct implementation for <code>memset</code>:</p>
 <div class="code-block">
@@ -281,10 +281,10 @@ hello: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, B
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ nm hello | grep malloc
-# Nothing
-$ nm hello | grep memset
-00000000004042c0 T memset</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ nm hello | grep malloc</span>
+<span class="code-line"># Nothing</span>
+<span class="code-line">$ nm hello | grep memset</span>
+<span class="code-line">00000000004042c0 T memset</span></code></pre>
 </div>
 <p>I'll soon write about what programs I made for the Raspberry Pi Zero, so check back soon!</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

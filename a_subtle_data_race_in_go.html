@@ -131,42 +131,42 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package main
-
-import (
-	&quot;fmt&quot;
-	&quot;net/http&quot;
-	&quot;strings&quot;
-)
-
-func NewMiddleware(handler http.Handler, rateLimitEnabled bool) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {
-			rateLimitEnabled = false
-		}
-
-		if rateLimitEnabled {
-			fmt.Printf(&quot;path=%s rate_limit_enabled=yes\n&quot;, r.URL.Path)
-			// Rate limiting logic here ...
-		} else {
-			fmt.Printf(&quot;path=%s rate_limit_enabled=no\n&quot;, r.URL.Path)
-		}
-
-		handler.ServeHTTP(w, r)
-	})
-}
-
-func handle(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte(&quot;hello!\n&quot;))
-}
-
-func main() {
-	handler := http.HandlerFunc(handle)
-	middleware := NewMiddleware(handler, true)
-	http.Handle(&quot;/&quot;, middleware)
-
-	http.ListenAndServe(&quot;:3001&quot;, nil)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import (</span>
+<span class="code-line">	&quot;fmt&quot;</span>
+<span class="code-line">	&quot;net/http&quot;</span>
+<span class="code-line">	&quot;strings&quot;</span>
+<span class="code-line">)</span>
+<span class="code-line"></span>
+<span class="code-line">func NewMiddleware(handler http.Handler, rateLimitEnabled bool) http.Handler {</span>
+<span class="code-line">	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">		if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {</span>
+<span class="code-line">			rateLimitEnabled = false</span>
+<span class="code-line">		}</span>
+<span class="code-line"></span>
+<span class="code-line">		if rateLimitEnabled {</span>
+<span class="code-line">			fmt.Printf(&quot;path=%s rate_limit_enabled=yes\n&quot;, r.URL.Path)</span>
+<span class="code-line">			// Rate limiting logic here ...</span>
+<span class="code-line">		} else {</span>
+<span class="code-line">			fmt.Printf(&quot;path=%s rate_limit_enabled=no\n&quot;, r.URL.Path)</span>
+<span class="code-line">		}</span>
+<span class="code-line"></span>
+<span class="code-line">		handler.ServeHTTP(w, r)</span>
+<span class="code-line">	})</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func handle(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">	w.Write([]byte(&quot;hello!\n&quot;))</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func main() {</span>
+<span class="code-line">	handler := http.HandlerFunc(handle)</span>
+<span class="code-line">	middleware := NewMiddleware(handler, true)</span>
+<span class="code-line">	http.Handle(&quot;/&quot;, middleware)</span>
+<span class="code-line"></span>
+<span class="code-line">	http.ListenAndServe(&quot;:3001&quot;, nil)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>It's very typical Go code I would say. The only interesting thing going on here, is that we never do rate-limiting for the admin section of the site. That's handy if a user is abusing the site, and the admin has to go disable their account as fast as possible in the admin section.</p>
 <p>The intent behind the <code>rateLimitEnabled</code> parameter was likely to have it 'off' in development mode, and 'on' in production, based on some environment variable read in <code>main</code> (also omitted here).</p>
@@ -181,10 +181,10 @@ func main() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ curl http://localhost:3001/
-$ curl http://localhost:3001/admin
-$ curl http://localhost:3001/
-$ curl http://localhost:3001/</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ curl http://localhost:3001/</span>
+<span class="code-line">$ curl http://localhost:3001/admin</span>
+<span class="code-line">$ curl http://localhost:3001/</span>
+<span class="code-line">$ curl http://localhost:3001/</span></code></pre>
 </div>
 <p>We see these server logs:</p>
 <div class="code-block">
@@ -192,10 +192,10 @@ $ curl http://localhost:3001/</code></pre>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">path=/ rate_limit_enabled=yes
-path=/admin rate_limit_enabled=no
-path=/ rate_limit_enabled=no
-path=/ rate_limit_enabled=no</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">path=/ rate_limit_enabled=yes</span>
+<span class="code-line">path=/admin rate_limit_enabled=no</span>
+<span class="code-line">path=/ rate_limit_enabled=no</span>
+<span class="code-line">path=/ rate_limit_enabled=no</span></code></pre>
 </div>
 <p><em>The actual output could vary from machine to machine due to the data race. This is what I have observed on my machine. Reading the Go memory model, another legal behavior in this case could be to immediately abort the program. No symptoms at all is not possible. The only question is when the race will manifest. When receiving lots of HTTP requests, it might not happen right after the first request. See the 'Conclusion and recommendations' section for more information.</em></p>
 <p>The third and fourth log are definitely wrong. We would have expected:</p>
@@ -204,10 +204,10 @@ path=/ rate_limit_enabled=no</code></pre>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">path=/ rate_limit_enabled=yes
-path=/admin rate_limit_enabled=no
-path=/ rate_limit_enabled=yes
-path=/ rate_limit_enabled=yes</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">path=/ rate_limit_enabled=yes</span>
+<span class="code-line">path=/admin rate_limit_enabled=no</span>
+<span class="code-line">path=/ rate_limit_enabled=yes</span>
+<span class="code-line">path=/ rate_limit_enabled=yes</span></code></pre>
 </div>
 <p>The non-admin section of the site should be rate limited, always. But it's apparently not, starting from the second request. Trying to access the admin section disables rate limiting for everyone, until the next server restart! So this data race just became a security vulnerability as well!</p>
 <p>In the real code at work it was actually not a security issue, since the parameter in question governed something related to metrics about rate limiting, not rate limiting itself, so the consequence was only that some metrics were wrong. Which is how the bug was initially spotted.</p>
@@ -221,31 +221,31 @@ path=/ rate_limit_enabled=yes</code></pre>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff">diff --git a/http-race.go b/http-race.go
-index deff273..6c73b7e 100644
---- a/http-race.go
-+++ b/http-race.go
-@@ -6,8 +6,10 @@ import (
- 	&quot;strings&quot;
- )
- 
--func NewMiddleware(handler http.Handler, rateLimitEnabled bool) http.Handler {
-+func NewMiddleware(handler http.Handler) http.Handler {
- 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-+		rateLimitEnabled := true
-+
- 		if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {
- 			rateLimitEnabled = false
- 		}
-@@ -29,7 +31,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
- 
- func main() {
- 	handler := http.HandlerFunc(handle)
--	middleware := NewMiddleware(handler, true)
-+	middleware := NewMiddleware(handler)
- 	http.Handle(&quot;/&quot;, middleware)
- 
- 	http.ListenAndServe(&quot;:3001&quot;, nil)</code></pre>
+<pre><code class="language-diff"><span class="code-line">diff --git a/http-race.go b/http-race.go</span>
+<span class="code-line">index deff273..6c73b7e 100644</span>
+<span class="code-line">--- a/http-race.go</span>
+<span class="code-line">+++ b/http-race.go</span>
+<span class="code-line">@@ -6,8 +6,10 @@ import (</span>
+<span class="code-line"> 	&quot;strings&quot;</span>
+<span class="code-line"> )</span>
+<span class="code-line"> </span>
+<span class="code-line">-func NewMiddleware(handler http.Handler, rateLimitEnabled bool) http.Handler {</span>
+<span class="code-line">+func NewMiddleware(handler http.Handler) http.Handler {</span>
+<span class="code-line"> 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">+		rateLimitEnabled := true</span>
+<span class="code-line">+</span>
+<span class="code-line"> 		if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {</span>
+<span class="code-line"> 			rateLimitEnabled = false</span>
+<span class="code-line"> 		}</span>
+<span class="code-line">@@ -29,7 +31,7 @@ func handle(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line"> </span>
+<span class="code-line"> func main() {</span>
+<span class="code-line"> 	handler := http.HandlerFunc(handle)</span>
+<span class="code-line">-	middleware := NewMiddleware(handler, true)</span>
+<span class="code-line">+	middleware := NewMiddleware(handler)</span>
+<span class="code-line"> 	http.Handle(&quot;/&quot;, middleware)</span>
+<span class="code-line"> </span>
+<span class="code-line"> 	http.ListenAndServe(&quot;:3001&quot;, nil)</span></code></pre>
 </div>
 <p>Just transforming a function argument to a local variable. No other change. How can it be?</p>
 <p>We can confirm that the behavior is now correct:</p>
@@ -254,10 +254,10 @@ index deff273..6c73b7e 100644
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ curl http://localhost:3001/
-$ curl http://localhost:3001/admin
-$ curl http://localhost:3001/
-$ curl http://localhost:3001/</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ curl http://localhost:3001/</span>
+<span class="code-line">$ curl http://localhost:3001/admin</span>
+<span class="code-line">$ curl http://localhost:3001/</span>
+<span class="code-line">$ curl http://localhost:3001/</span></code></pre>
 </div>
 <p>Server logs:</p>
 <div class="code-block">
@@ -265,10 +265,10 @@ $ curl http://localhost:3001/</code></pre>
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">path=/ rate_limit_enabled=yes
-path=/admin rate_limit_enabled=no
-path=/ rate_limit_enabled=yes
-path=/ rate_limit_enabled=yes</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">path=/ rate_limit_enabled=yes</span>
+<span class="code-line">path=/admin rate_limit_enabled=no</span>
+<span class="code-line">path=/ rate_limit_enabled=yes</span>
+<span class="code-line">path=/ rate_limit_enabled=yes</span></code></pre>
 </div>
 <p>As expected.</p>
 <h2 id="explanation">
@@ -283,9 +283,9 @@ path=/ rate_limit_enabled=yes</code></pre>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build -gcflags='-d closure=1' http-race.go
-./http-race.go:9:26: heap closure, captured vars = [rateLimitEnabled handler]
-[...]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build -gcflags='-d closure=1' http-race.go</span>
+<span class="code-line">./http-race.go:9:26: heap closure, captured vars = [rateLimitEnabled handler]</span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p>We can plainly see that <code>rateLimitEnabled</code> is being captured.</p>
 <p>The Go compiler conceptually transforms the closure into code like this:</p>
@@ -294,25 +294,25 @@ path=/ rate_limit_enabled=yes</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">type ClosureEnv struct {
-	rateLimitEnabled *bool
-	handler          *http.Handler
-}
-
-func rateLimitMiddleware(w http.ResponseWriter, r *http.Request, env *ClosureEnv) {
-	if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {
-		env.rateLimitEnabled = false
-	}
-
-	if env.rateLimitEnabled {
-		fmt.Printf(&quot;path=%s rate_limit_enabled=yes\n&quot;, r.URL.Path)
-		// Rate limiting logic here ...
-	} else {
-		fmt.Printf(&quot;path=%s rate_limit_enabled=no\n&quot;, r.URL.Path)
-	}
-
-	env.handler.ServeHTTP(w, r)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">type ClosureEnv struct {</span>
+<span class="code-line">	rateLimitEnabled *bool</span>
+<span class="code-line">	handler          *http.Handler</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func rateLimitMiddleware(w http.ResponseWriter, r *http.Request, env *ClosureEnv) {</span>
+<span class="code-line">	if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {</span>
+<span class="code-line">		env.rateLimitEnabled = false</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	if env.rateLimitEnabled {</span>
+<span class="code-line">		fmt.Printf(&quot;path=%s rate_limit_enabled=yes\n&quot;, r.URL.Path)</span>
+<span class="code-line">		// Rate limiting logic here ...</span>
+<span class="code-line">	} else {</span>
+<span class="code-line">		fmt.Printf(&quot;path=%s rate_limit_enabled=no\n&quot;, r.URL.Path)</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	env.handler.ServeHTTP(w, r)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>Note that <code>ClosureEnv</code> holds a pointer to <code>rateLimitEnabled</code>. If it was not a pointer, the closure could not modify the outer values. That's why closures capturing their environment lead in the general case to heap allocations so that environment variables live long enough.</p>
 <hr />
@@ -325,8 +325,8 @@ func rateLimitMiddleware(w http.ResponseWriter, r *http.Request, env *ClosureEnv
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build -gcflags='-d closure=1' http-race.go
-./http-race.go:9:26: heap closure, captured vars = [handler]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build -gcflags='-d closure=1' http-race.go</span>
+<span class="code-line">./http-race.go:9:26: heap closure, captured vars = [handler]</span></code></pre>
 </div>
 <h2 id="conclusion-and-recommendations">
   <a class="title" href="#conclusion-and-recommendations">Conclusion and recommendations</a>
@@ -348,9 +348,9 @@ func rateLimitMiddleware(w http.ResponseWriter, r *http.Request, env *ClosureEnv
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp">int a = 1, b = 2, c = 3;
-auto fn =  [a, b, c]() { return a + b + c; };
-int res = fn();</code></pre>
+<pre><code class="language-cpp"><span class="code-line">int a = 1, b = 2, c = 3;</span>
+<span class="code-line">auto fn =  [a, b, c]() { return a + b + c; };</span>
+<span class="code-line">int res = fn();</span></code></pre>
 </div>
 <p>After writing quite a lot of code in C, Zig and Odin, which all do <em>not</em> have support for closures, I actually do not miss them. I even think it might have been a mistake to have them in most languages. Every single time I have to deal with code with closures, it is always harder to understand and debug than code without them. It can even lead to performance issues due to hidden memory allocations, and makes the compiler quite a bit more complex. The code that gives me the most headaches is functions returning functions returning functions... And some of these functions in the chain capture their environment implicitly... Urgh.</p>
 <hr />
@@ -388,44 +388,44 @@ int res = fn();</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package main
-
-import (
-	&quot;fmt&quot;
-	&quot;sync&quot;
-	&quot;time&quot;
-)
-
-func NewMiddleware(rateLimitEnabled bool) func() {
-	return func() {
-		if time.Now().Nanosecond()%2 == 0 {
-			rateLimitEnabled = false
-		}
-
-		if rateLimitEnabled {
-			fmt.Printf(&quot;rate_limit_enabled=yes\n&quot;)
-			// Rate limiting logic here ...
-		} else {
-			fmt.Printf(&quot;rate_limit_enabled=no\n&quot;)
-		}
-	}
-}
-
-func main() {
-	middleware := NewMiddleware(true)
-	count := 100
-	wg := sync.WaitGroup{}
-	wg.Add(count)
-
-	for range count {
-		go func() {
-			middleware()
-			wg.Done()
-		}()
-	}
-
-	wg.Wait()
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import (</span>
+<span class="code-line">	&quot;fmt&quot;</span>
+<span class="code-line">	&quot;sync&quot;</span>
+<span class="code-line">	&quot;time&quot;</span>
+<span class="code-line">)</span>
+<span class="code-line"></span>
+<span class="code-line">func NewMiddleware(rateLimitEnabled bool) func() {</span>
+<span class="code-line">	return func() {</span>
+<span class="code-line">		if time.Now().Nanosecond()%2 == 0 {</span>
+<span class="code-line">			rateLimitEnabled = false</span>
+<span class="code-line">		}</span>
+<span class="code-line"></span>
+<span class="code-line">		if rateLimitEnabled {</span>
+<span class="code-line">			fmt.Printf(&quot;rate_limit_enabled=yes\n&quot;)</span>
+<span class="code-line">			// Rate limiting logic here ...</span>
+<span class="code-line">		} else {</span>
+<span class="code-line">			fmt.Printf(&quot;rate_limit_enabled=no\n&quot;)</span>
+<span class="code-line">		}</span>
+<span class="code-line">	}</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func main() {</span>
+<span class="code-line">	middleware := NewMiddleware(true)</span>
+<span class="code-line">	count := 100</span>
+<span class="code-line">	wg := sync.WaitGroup{}</span>
+<span class="code-line">	wg.Add(count)</span>
+<span class="code-line"></span>
+<span class="code-line">	for range count {</span>
+<span class="code-line">		go func() {</span>
+<span class="code-line">			middleware()</span>
+<span class="code-line">			wg.Done()</span>
+<span class="code-line">		}()</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	wg.Wait()</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>Here's the output:</p>
 <div class="code-block">
@@ -433,30 +433,30 @@ func main() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go run -race race_reproducer.go
-rate_limit_enabled=no
-==================
-WARNING: DATA RACE
-Read at 0x00c00001216f by goroutine 8:
-  main.main.NewMiddleware.func2()
-      /home/pg/scratch/http-race/reproducer/race_reproducer.go:15 +0x52
-  main.main.func1()
-      /home/pg/scratch/http-race/reproducer/race_reproducer.go:32 +0x33
-
-Previous write at 0x00c00001216f by goroutine 7:
-  main.main.NewMiddleware.func2()
-      /home/pg/scratch/http-race/reproducer/race_reproducer.go:12 +0x45
-  main.main.func1()
-      /home/pg/scratch/http-race/reproducer/race_reproducer.go:32 +0x33
-
-Goroutine 8 (running) created at:
-  main.main()
-      /home/pg/scratch/http-race/reproducer/race_reproducer.go:31 +0xe4
-
-Goroutine 7 (running) created at:
-  main.main()
-      /home/pg/scratch/http-race/reproducer/race_reproducer.go:31 +0xe4
-==================</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go run -race race_reproducer.go</span>
+<span class="code-line">rate_limit_enabled=no</span>
+<span class="code-line">==================</span>
+<span class="code-line">WARNING: DATA RACE</span>
+<span class="code-line">Read at 0x00c00001216f by goroutine 8:</span>
+<span class="code-line">  main.main.NewMiddleware.func2()</span>
+<span class="code-line">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:15 +0x52</span>
+<span class="code-line">  main.main.func1()</span>
+<span class="code-line">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:32 +0x33</span>
+<span class="code-line"></span>
+<span class="code-line">Previous write at 0x00c00001216f by goroutine 7:</span>
+<span class="code-line">  main.main.NewMiddleware.func2()</span>
+<span class="code-line">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:12 +0x45</span>
+<span class="code-line">  main.main.func1()</span>
+<span class="code-line">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:32 +0x33</span>
+<span class="code-line"></span>
+<span class="code-line">Goroutine 8 (running) created at:</span>
+<span class="code-line">  main.main()</span>
+<span class="code-line">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:31 +0xe4</span>
+<span class="code-line"></span>
+<span class="code-line">Goroutine 7 (running) created at:</span>
+<span class="code-line">  main.main()</span>
+<span class="code-line">      /home/pg/scratch/http-race/reproducer/race_reproducer.go:31 +0xe4</span>
+<span class="code-line">==================</span></code></pre>
 </div>
 <p>It's not completely clear to me why the Go race detector finds the race in this program but not in the original program since each HTTP request is handled in its own goroutine, both programs should be analogous. Maybe not enough concurrent HTTP traffic?</p>
 <h2 id="addendum-the-fixed-code-in-full">
@@ -468,44 +468,44 @@ Goroutine 7 (running) created at:
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package main
-
-import (
-	&quot;fmt&quot;
-	&quot;net/http&quot;
-	&quot;strings&quot;
-)
-
-func NewMiddleware(handler http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		rateLimitEnabled := true
-
-		if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {
-			rateLimitEnabled = false
-		}
-
-		if rateLimitEnabled {
-			fmt.Printf(&quot;path=%s rate_limit_enabled=yes\n&quot;, r.URL.Path)
-			// Rate limiting logic here ...
-		} else {
-			fmt.Printf(&quot;path=%s rate_limit_enabled=no\n&quot;, r.URL.Path)
-		}
-
-		handler.ServeHTTP(w, r)
-	})
-}
-
-func handle(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte(&quot;hello!\n&quot;))
-}
-
-func main() {
-	handler := http.HandlerFunc(handle)
-	middleware := NewMiddleware(handler)
-	http.Handle(&quot;/&quot;, middleware)
-
-	http.ListenAndServe(&quot;:3001&quot;, nil)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import (</span>
+<span class="code-line">	&quot;fmt&quot;</span>
+<span class="code-line">	&quot;net/http&quot;</span>
+<span class="code-line">	&quot;strings&quot;</span>
+<span class="code-line">)</span>
+<span class="code-line"></span>
+<span class="code-line">func NewMiddleware(handler http.Handler) http.Handler {</span>
+<span class="code-line">	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">		rateLimitEnabled := true</span>
+<span class="code-line"></span>
+<span class="code-line">		if strings.HasPrefix(r.URL.Path, &quot;/admin&quot;) {</span>
+<span class="code-line">			rateLimitEnabled = false</span>
+<span class="code-line">		}</span>
+<span class="code-line"></span>
+<span class="code-line">		if rateLimitEnabled {</span>
+<span class="code-line">			fmt.Printf(&quot;path=%s rate_limit_enabled=yes\n&quot;, r.URL.Path)</span>
+<span class="code-line">			// Rate limiting logic here ...</span>
+<span class="code-line">		} else {</span>
+<span class="code-line">			fmt.Printf(&quot;path=%s rate_limit_enabled=no\n&quot;, r.URL.Path)</span>
+<span class="code-line">		}</span>
+<span class="code-line"></span>
+<span class="code-line">		handler.ServeHTTP(w, r)</span>
+<span class="code-line">	})</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func handle(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">	w.Write([]byte(&quot;hello!\n&quot;))</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func main() {</span>
+<span class="code-line">	handler := http.HandlerFunc(handle)</span>
+<span class="code-line">	middleware := NewMiddleware(handler)</span>
+<span class="code-line">	http.Handle(&quot;/&quot;, middleware)</span>
+<span class="code-line"></span>
+<span class="code-line">	http.ListenAndServe(&quot;:3001&quot;, nil)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
 

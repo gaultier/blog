@@ -68,7 +68,12 @@ async function highlightCode(blocks) {
     }
   });
 
-  blocks.forEach((el) => hljs.highlightElement(el));
+  for (const el of blocks) {
+    // From the text: the generator's line spans go, and come back after.
+    el.textContent = el.textContent;
+    hljs.highlightElement(el);
+    wrapLines(el);
+  }
 }
 
 // Wrap each line of a code block in a span, for its number: a highlighting
@@ -90,7 +95,8 @@ function wrapLines(code) {
 
 const codeBlocks = document.querySelectorAll('pre > code');
 if (codeBlocks.length > 0) {
-  highlightCode(codeBlocks).finally(() => codeBlocks.forEach(wrapLines));
+  // Should highlight.js fail to load, the generator's lines stay.
+  highlightCode(codeBlocks).catch(console.error);
 }
 
 // The stored theme is applied by a script in the head, before the first paint.

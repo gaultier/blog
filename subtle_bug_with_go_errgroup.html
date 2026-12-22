@@ -132,105 +132,105 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package main
-
-import (
-	&quot;context&quot;
-	&quot;fmt&quot;
-	&quot;io&quot;
-	&quot;net/http&quot;
-	&quot;os&quot;
-	&quot;slices&quot;
-	&quot;strings&quot;
-
-	&quot;golang.org/x/crypto/bcrypt&quot;
-	&quot;golang.org/x/sync/errgroup&quot;
-)
-
-// Best effort: if the external API is down, swallow the error: the user should be able to change their password nonetheless.
-func checkHaveIBeenPawned(ctx context.Context, pw string) error {
-	req, err := http.NewRequestWithContext(ctx, &quot;GET&quot;, &quot;http://localhost:8000/haveibeenpawned.txt&quot;, strings.NewReader(pw))
-	if err != nil {
-		return nil
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-
-	if err != nil {
-		return nil
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil
-	}
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil
-	}
-	lines := strings.Split(string(respBody), &quot;\n&quot;)
-
-	if slices.Contains(lines, pw) {
-		return fmt.Errorf(&quot;the password appears in a leak&quot;)
-	}
-
-	return nil
-}
-
-func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]byte, error) {
-	var newHash []byte
-
-	g, ctx := errgroup.WithContext(ctx)
-	// Do in parallel:
-	// - Compute the hash of the new password
-	// - Check that the new password is not the same as the old password
-	g.Go(func() error {
-		var err error
-		newHash, err = bcrypt.GenerateFromPassword([]byte(newPassword), 10)
-		return err
-	})
-	g.Go(func() error {
-		if err := bcrypt.CompareHashAndPassword(oldHash, []byte(newPassword)); err == nil {
-			return fmt.Errorf(&quot;old and new password are the same&quot;)
-		}
-		return nil
-	})
-
-	if err := g.Wait(); err != nil {
-		return nil, err
-	}
-
-	if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {
-		return nil, err
-	}
-
-	// Reject passwords that are too short.
-	// In real programs, this value should be much higher!
-	if len(newPassword) &lt; 4 {
-		return nil, fmt.Errorf(&quot;password is too short&quot;)
-	}
-
-	return newHash, nil
-}
-
-func main() {
-	ctx := context.Background()
-
-	oldPassword := &quot;hello, world&quot;
-	oldHash, err := bcrypt.GenerateFromPassword([]byte(oldPassword), 8)
-	if err != nil {
-		panic(err)
-	}
-
-	newPassword := os.Args[1]
-	newHash, err := changePassword(ctx, oldHash, newPassword)
-	if err != nil {
-		fmt.Printf(&quot;failed to change password: %v&quot;, err)
-	} else {
-		fmt.Printf(&quot;new password set: %s&quot;, string(newHash))
-	}
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import (</span>
+<span class="code-line">	&quot;context&quot;</span>
+<span class="code-line">	&quot;fmt&quot;</span>
+<span class="code-line">	&quot;io&quot;</span>
+<span class="code-line">	&quot;net/http&quot;</span>
+<span class="code-line">	&quot;os&quot;</span>
+<span class="code-line">	&quot;slices&quot;</span>
+<span class="code-line">	&quot;strings&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">	&quot;golang.org/x/crypto/bcrypt&quot;</span>
+<span class="code-line">	&quot;golang.org/x/sync/errgroup&quot;</span>
+<span class="code-line">)</span>
+<span class="code-line"></span>
+<span class="code-line">// Best effort: if the external API is down, swallow the error: the user should be able to change their password nonetheless.</span>
+<span class="code-line">func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span>
+<span class="code-line">	req, err := http.NewRequestWithContext(ctx, &quot;GET&quot;, &quot;http://localhost:8000/haveibeenpawned.txt&quot;, strings.NewReader(pw))</span>
+<span class="code-line">	if err != nil {</span>
+<span class="code-line">		return nil</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	resp, err := http.DefaultClient.Do(req)</span>
+<span class="code-line"></span>
+<span class="code-line">	if err != nil {</span>
+<span class="code-line">		return nil</span>
+<span class="code-line">	}</span>
+<span class="code-line">	defer resp.Body.Close()</span>
+<span class="code-line"></span>
+<span class="code-line">	if resp.StatusCode != http.StatusOK {</span>
+<span class="code-line">		return nil</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	respBody, err := io.ReadAll(resp.Body)</span>
+<span class="code-line">	if err != nil {</span>
+<span class="code-line">		return nil</span>
+<span class="code-line">	}</span>
+<span class="code-line">	lines := strings.Split(string(respBody), &quot;\n&quot;)</span>
+<span class="code-line"></span>
+<span class="code-line">	if slices.Contains(lines, pw) {</span>
+<span class="code-line">		return fmt.Errorf(&quot;the password appears in a leak&quot;)</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	return nil</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]byte, error) {</span>
+<span class="code-line">	var newHash []byte</span>
+<span class="code-line"></span>
+<span class="code-line">	g, ctx := errgroup.WithContext(ctx)</span>
+<span class="code-line">	// Do in parallel:</span>
+<span class="code-line">	// - Compute the hash of the new password</span>
+<span class="code-line">	// - Check that the new password is not the same as the old password</span>
+<span class="code-line">	g.Go(func() error {</span>
+<span class="code-line">		var err error</span>
+<span class="code-line">		newHash, err = bcrypt.GenerateFromPassword([]byte(newPassword), 10)</span>
+<span class="code-line">		return err</span>
+<span class="code-line">	})</span>
+<span class="code-line">	g.Go(func() error {</span>
+<span class="code-line">		if err := bcrypt.CompareHashAndPassword(oldHash, []byte(newPassword)); err == nil {</span>
+<span class="code-line">			return fmt.Errorf(&quot;old and new password are the same&quot;)</span>
+<span class="code-line">		}</span>
+<span class="code-line">		return nil</span>
+<span class="code-line">	})</span>
+<span class="code-line"></span>
+<span class="code-line">	if err := g.Wait(); err != nil {</span>
+<span class="code-line">		return nil, err</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {</span>
+<span class="code-line">		return nil, err</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	// Reject passwords that are too short.</span>
+<span class="code-line">	// In real programs, this value should be much higher!</span>
+<span class="code-line">	if len(newPassword) &lt; 4 {</span>
+<span class="code-line">		return nil, fmt.Errorf(&quot;password is too short&quot;)</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	return newHash, nil</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">func main() {</span>
+<span class="code-line">	ctx := context.Background()</span>
+<span class="code-line"></span>
+<span class="code-line">	oldPassword := &quot;hello, world&quot;</span>
+<span class="code-line">	oldHash, err := bcrypt.GenerateFromPassword([]byte(oldPassword), 8)</span>
+<span class="code-line">	if err != nil {</span>
+<span class="code-line">		panic(err)</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	newPassword := os.Args[1]</span>
+<span class="code-line">	newHash, err := changePassword(ctx, oldHash, newPassword)</span>
+<span class="code-line">	if err != nil {</span>
+<span class="code-line">		fmt.Printf(&quot;failed to change password: %v&quot;, err)</span>
+<span class="code-line">	} else {</span>
+<span class="code-line">		fmt.Printf(&quot;new password set: %s&quot;, string(newHash))</span>
+<span class="code-line">	}</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>I think it is pretty straightforward.</p>
 <p>We serve the static text file <code>haveibeenpawned.txt</code> using a HTTP server to act as the Have I Been Pawned API, it just contains one password per line e.g.:</p>
@@ -239,9 +239,9 @@ func main() {
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">hello
-abc123
-123456</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">hello</span>
+<span class="code-line">abc123</span>
+<span class="code-line">123456</span></code></pre>
 </div>
 <p>Let's try it then:</p>
 <div class="code-block">
@@ -249,20 +249,20 @@ abc123
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"># Serve the leaked password file
-$ python3 -m http.server -d . &amp;
-
-# Fine new password, succeeds
-$ go run main.go 'correct horse battery staple'
-new password set: $2a$10$6tIRwMIKaOZuzsT1dT3EVu5boCtautewpJYT6r5Fc6PV13i9ezcNS
-
-# Password too short
-$ go run main.go 'hi'
-failed to change password: password is too short
-
-# Leaked password
-$ go run main.go 'hello'
-new password set: $2a$10$pmOOg5VOFEIjFk47hstoQeFbgHFTzxChpsp77SuuE4yvlSK9Ds4SG⏎                         </code></pre>
+<pre><code class="language-shell"><span class="code-line"># Serve the leaked password file</span>
+<span class="code-line">$ python3 -m http.server -d . &amp;</span>
+<span class="code-line"></span>
+<span class="code-line"># Fine new password, succeeds</span>
+<span class="code-line">$ go run main.go 'correct horse battery staple'</span>
+<span class="code-line">new password set: $2a$10$6tIRwMIKaOZuzsT1dT3EVu5boCtautewpJYT6r5Fc6PV13i9ezcNS</span>
+<span class="code-line"></span>
+<span class="code-line"># Password too short</span>
+<span class="code-line">$ go run main.go 'hi'</span>
+<span class="code-line">failed to change password: password is too short</span>
+<span class="code-line"></span>
+<span class="code-line"># Leaked password</span>
+<span class="code-line">$ go run main.go 'hello'</span>
+<span class="code-line">new password set: $2a$10$pmOOg5VOFEIjFk47hstoQeFbgHFTzxChpsp77SuuE4yvlSK9Ds4SG⏎                         </span></code></pre>
 </div>
 <p>Wait, the last one should have been rejected, what's going on?</p>
 <h2 id="bug-investigation">
@@ -277,18 +277,18 @@ new password set: $2a$10$pmOOg5VOFEIjFk47hstoQeFbgHFTzxChpsp77SuuE4yvlSK9Ds4SG�
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff">diff --git a/main.go b/main.go
-index ae602df..17d0228 100644
---- a/main.go
-+++ b/main.go
-@@ -23,6 +23,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {
-        resp, err := http.DefaultClient.Do(req)
- 
-        if err != nil {
-+               fmt.Fprintf(os.Stderr, &quot;http request error: %v\n&quot;, err)
-                return nil
-        }
-        defer resp.Body.Close()</code></pre>
+<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
+<span class="code-line">index ae602df..17d0228 100644</span>
+<span class="code-line">--- a/main.go</span>
+<span class="code-line">+++ b/main.go</span>
+<span class="code-line">@@ -23,6 +23,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span>
+<span class="code-line">        resp, err := http.DefaultClient.Do(req)</span>
+<span class="code-line"> </span>
+<span class="code-line">        if err != nil {</span>
+<span class="code-line">+               fmt.Fprintf(os.Stderr, &quot;http request error: %v\n&quot;, err)</span>
+<span class="code-line">                return nil</span>
+<span class="code-line">        }</span>
+<span class="code-line">        defer resp.Body.Close()</span></code></pre>
 </div>
 <p>And we see:</p>
 <div class="code-block">
@@ -296,7 +296,7 @@ index ae602df..17d0228 100644
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">http request error: Get &quot;http://localhost:8000/haveibeenpawned.txt&quot;: context canceled</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">http request error: Get &quot;http://localhost:8000/haveibeenpawned.txt&quot;: context canceled</span></code></pre>
 </div>
 <p>Uh...what? We do not even have a timeout set! How can the context be canceled?</p>
 <p>At that point, a great colleague of mine helped me debug and found the issue. He sent me this one line from the <code>errgroup</code> <a href="https://pkg.go.dev/golang.org/x/sync/errgroup#Group.WithContext">documentation</a>:</p>
@@ -312,29 +312,29 @@ index ae602df..17d0228 100644
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff">diff --git a/main.go b/main.go
-index ae602df..74371a5 100644
---- a/main.go
-+++ b/main.go
-@@ -62,15 +62,14 @@ func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]
-                }
-                return nil
-        })
-+       g.Go(func() error {
-+               return checkHaveIBeenPawned(ctx, newPassword)
-+       })
- 
-        if err := g.Wait(); err != nil {
-                return nil, err
-        }
- 
--       if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {
--               return nil, err
--       }
--
-        // Reject passwords that are too short.
-        // In real programs, this value should be much higher!
-        if len(newPassword) &lt; 4 {</code></pre>
+<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
+<span class="code-line">index ae602df..74371a5 100644</span>
+<span class="code-line">--- a/main.go</span>
+<span class="code-line">+++ b/main.go</span>
+<span class="code-line">@@ -62,15 +62,14 @@ func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]</span>
+<span class="code-line">                }</span>
+<span class="code-line">                return nil</span>
+<span class="code-line">        })</span>
+<span class="code-line">+       g.Go(func() error {</span>
+<span class="code-line">+               return checkHaveIBeenPawned(ctx, newPassword)</span>
+<span class="code-line">+       })</span>
+<span class="code-line"> </span>
+<span class="code-line">        if err := g.Wait(); err != nil {</span>
+<span class="code-line">                return nil, err</span>
+<span class="code-line">        }</span>
+<span class="code-line"> </span>
+<span class="code-line">-       if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {</span>
+<span class="code-line">-               return nil, err</span>
+<span class="code-line">-       }</span>
+<span class="code-line">-</span>
+<span class="code-line">        // Reject passwords that are too short.</span>
+<span class="code-line">        // In real programs, this value should be much higher!</span>
+<span class="code-line">        if len(newPassword) &lt; 4 {</span></code></pre>
 </div>
 <p>Let's test it then:</p>
 <div class="code-block">
@@ -342,14 +342,14 @@ index ae602df..74371a5 100644
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"> $ go run main.go 'hi'
-failed to change password: password is too short
-
-$ go run main.go 'hello'
-failed to change password: the password appears in a leak
-
-$ go run main.go 'correct horse battery staple'
-new password set: $2a$10$.oyEO/cSmTWugfwdpoADYOB/AM.uHjz1HodOysS3ksIS.FS4RvTx.⏎                   </code></pre>
+<pre><code class="language-shell"><span class="code-line"> $ go run main.go 'hi'</span>
+<span class="code-line">failed to change password: password is too short</span>
+<span class="code-line"></span>
+<span class="code-line">$ go run main.go 'hello'</span>
+<span class="code-line">failed to change password: the password appears in a leak</span>
+<span class="code-line"></span>
+<span class="code-line">$ go run main.go 'correct horse battery staple'</span>
+<span class="code-line">new password set: $2a$10$.oyEO/cSmTWugfwdpoADYOB/AM.uHjz1HodOysS3ksIS.FS4RvTx.⏎                   </span></code></pre>
 </div>
 <p>It works correctly now!</p>
 <p>This is the fix I went for in the real production <a href="https://github.com/ory/kratos/commit/c7fedfe21f2e95f89b54ced34bf9b49bd5f64fb9">code</a>.</p>
@@ -363,19 +363,19 @@ new password set: $2a$10$.oyEO/cSmTWugfwdpoADYOB/AM.uHjz1HodOysS3ksIS.FS4RvTx.�
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff">diff --git a/main.go b/main.go
-index ae602df..6bcbfa3 100644
---- a/main.go
-+++ b/main.go
-@@ -47,7 +47,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {
- func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]byte, error) {
-        var newHash []byte
- 
--       g, ctx := errgroup.WithContext(ctx)
-+       g, _ := errgroup.WithContext(ctx)
-        // Do in parallel:
-        // - Compute the hash of the new password
-        // - Check that the new password is not the same as the old password</code></pre>
+<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
+<span class="code-line">index ae602df..6bcbfa3 100644</span>
+<span class="code-line">--- a/main.go</span>
+<span class="code-line">+++ b/main.go</span>
+<span class="code-line">@@ -47,7 +47,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span>
+<span class="code-line"> func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]byte, error) {</span>
+<span class="code-line">        var newHash []byte</span>
+<span class="code-line"> </span>
+<span class="code-line">-       g, ctx := errgroup.WithContext(ctx)</span>
+<span class="code-line">+       g, _ := errgroup.WithContext(ctx)</span>
+<span class="code-line">        // Do in parallel:</span>
+<span class="code-line">        // - Compute the hash of the new password</span>
+<span class="code-line">        // - Check that the new password is not the same as the old password</span></code></pre>
 </div>
 <p><em>This whole section talks about 'shadowing' but commenters have pointed out that the <a href="https://go.dev/ref/spec#Short_variable_declarations">Golang specification</a> actually calls it 'redeclaration'. So I kept the original wording, but feel free to replace in your head 'shadowing' by 'redeclaration'.</em></p>
 <p>Why does it work? Well, the <code>ctx</code> we get from <code>errgroup.WithContext(ctx)</code> is a child of the <code>ctx</code> passed to our function, and also shadows it in the current scope. Then, when we call <code>checkHaveIBeenPawned(ctx, newPassword)</code>, we use this child context that just got canceled by <code>g.Wait()</code> the line before. By not shadowing the parent context, the same call <code>checkHaveIBeenPawned(ctx, newPassword)</code> now uses this parent context, which has <em>not</em> been canceled in any way. So it works as expected. We could also name the two contexts differently to avoid this pitfall.</p>

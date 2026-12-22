@@ -95,14 +95,14 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">#!/bin/sh
-
-swift () {
-  echo &quot;Building Swift...&quot;
-  (cd &quot;./swift&quot; &amp;&amp; swift build)
-}
-
-swift</code></pre>
+<pre><code class="language-shell"><span class="code-line">#!/bin/sh</span>
+<span class="code-line"></span>
+<span class="code-line">swift () {</span>
+<span class="code-line">  echo &quot;Building Swift...&quot;</span>
+<span class="code-line">  (cd &quot;./swift&quot; &amp;&amp; swift build)</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">swift</span></code></pre>
 </div>
 <p>Now dear reader, take a guess at what is wrong here. Any ideas? Just a hint: the (marvelous) <a href="https://www.shellcheck.net">shellcheck</a> linter does not bat an eye here. Everything is fine...</p>
 <hr />
@@ -114,17 +114,17 @@ swift</code></pre>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff">--- test.sh	2026-03-04 17:50:38
-+++ test_fixed.sh	2026-03-04 17:50:34
-@@ -4,7 +4,7 @@
- 
- swift () {
-   echo &quot;Running Swift...&quot;
--  (cd &quot;my-swift-project&quot; &amp;&amp; swift build)
-+  (cd &quot;my-swift-project&quot; &amp;&amp; exec swift build)
- }
- 
- swift</code></pre>
+<pre><code class="language-diff"><span class="code-line">--- test.sh	2026-03-04 17:50:38</span>
+<span class="code-line">+++ test_fixed.sh	2026-03-04 17:50:34</span>
+<span class="code-line">@@ -4,7 +4,7 @@</span>
+<span class="code-line"> </span>
+<span class="code-line"> swift () {</span>
+<span class="code-line">   echo &quot;Running Swift...&quot;</span>
+<span class="code-line">-  (cd &quot;my-swift-project&quot; &amp;&amp; swift build)</span>
+<span class="code-line">+  (cd &quot;my-swift-project&quot; &amp;&amp; exec swift build)</span>
+<span class="code-line"> }</span>
+<span class="code-line"> </span>
+<span class="code-line"> swift</span></code></pre>
 </div>
 <p>Now, any language worth its salt will warn you that this is infinite recursion:</p>
 <div class="code-block">
@@ -132,13 +132,13 @@ swift</code></pre>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">fn main() {
-    println!(&quot;hello&quot;);
-
-    main();
-
-    [...]
-}</code></pre>
+<pre><code class="language-rust"><span class="code-line">fn main() {</span>
+<span class="code-line">    println!(&quot;hello&quot;);</span>
+<span class="code-line"></span>
+<span class="code-line">    main();</span>
+<span class="code-line"></span>
+<span class="code-line">    [...]</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>The compiler warns us:</p>
 <div class="code-block">
@@ -146,18 +146,18 @@ swift</code></pre>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ cargo c
-warning: function cannot return without recursing
-    --&gt; src/main.rs:1279:1
-     |
-1279 | fn main() {
-     | ^^^^^^^^^ cannot return without recursing
-...
-1282 |     main();
-     |     ------ recursive call site
-     |
-     = help: a `loop` may express intention better if this is on purpose
-     = note: `#[warn(unconditional_recursion)]` on by default</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ cargo c</span>
+<span class="code-line">warning: function cannot return without recursing</span>
+<span class="code-line">    --&gt; src/main.rs:1279:1</span>
+<span class="code-line">     |</span>
+<span class="code-line">1279 | fn main() {</span>
+<span class="code-line">     | ^^^^^^^^^ cannot return without recursing</span>
+<span class="code-line">...</span>
+<span class="code-line">1282 |     main();</span>
+<span class="code-line">     |     ------ recursive call site</span>
+<span class="code-line">     |</span>
+<span class="code-line">     = help: a `loop` may express intention better if this is on purpose</span>
+<span class="code-line">     = note: `#[warn(unconditional_recursion)]` on by default</span></code></pre>
 </div>
 <p>Ahem... While writing this article and testing with a few languages, I noticed Go does <strong>not</strong> warn us in this case... However third-party linters like <code>staticheck</code> do:</p>
 <div class="code-block">
@@ -165,9 +165,9 @@ warning: function cannot return without recursing
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build /tmp/main.go
-$ staticcheck /tmp/main.go
-/tmp/main.go:7:2: infinite recursive call (SA5007)</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build /tmp/main.go</span>
+<span class="code-line">$ staticcheck /tmp/main.go</span>
+<span class="code-line">/tmp/main.go:7:2: infinite recursive call (SA5007)</span></code></pre>
 </div>
 <p>So that will be my advice: the shell is fine for one-liners. Anything else, just use your favorite general purpose programming language (and accompanying linters), it'll be simpler, better, faster, stronger.</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

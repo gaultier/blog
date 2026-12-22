@@ -91,34 +91,34 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">fn decode_foo(input: &amp;[u8]) -&gt; Result&lt;(&amp;[u8], [u8; 33]), Error&gt; {
-    if input.len() &lt; 33 {
-        return Err(Error::InvalidData);
-    }
-
-    let (left, right) = input.split_at(33);
-    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err(err) =&gt; {
-            let err_s = err.to_string(); // &lt;= Here is the compilation error.
-            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err_s);
-            return Err(Error::InvalidData);
-        }
-    };
-
-    Ok((right, value))
-}</code></pre>
+<pre><code class="language-rust"><span class="code-line">fn decode_foo(input: &amp;[u8]) -&gt; Result&lt;(&amp;[u8], [u8; 33]), Error&gt; {</span>
+<span class="code-line">    if input.len() &lt; 33 {</span>
+<span class="code-line">        return Err(Error::InvalidData);</span>
+<span class="code-line">    }</span>
+<span class="code-line"></span>
+<span class="code-line">    let (left, right) = input.split_at(33);</span>
+<span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err) =&gt; {</span>
+<span class="code-line">            let err_s = err.to_string(); // &lt;= Here is the compilation error.</span>
+<span class="code-line">            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err_s);</span>
+<span class="code-line">            return Err(Error::InvalidData);</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span>
+<span class="code-line"></span>
+<span class="code-line">    Ok((right, value))</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">error[E0282]: type annotations needed
-  --&gt; src/main.rs:14:25
-   |
-14 |             let err_s = err.to_string();
-   |                         ^^^ cannot infer type</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">error[E0282]: type annotations needed</span>
+<span class="code-line">  --&gt; src/main.rs:14:25</span>
+<span class="code-line">   |</span>
+<span class="code-line">14 |             let err_s = err.to_string();</span>
+<span class="code-line">   |                         ^^^ cannot infer type</span></code></pre>
 </div>
 <p>This function parses a slice of bytes, and on error, logs the error. The real code is of course more complex but I could reduce the error to this minimal code.</p>
 <hr />
@@ -128,12 +128,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err(err: TryFromSliceError) =&gt; {
-            // [...]
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err: TryFromSliceError) =&gt; {</span>
+<span class="code-line">            // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <p>Which leads to this nice error:</p>
 <div class="code-block">
@@ -141,11 +141,11 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">error: expected one of `)`, `,`, `@`, or `|`, found `:`
-  --&gt; src/main.rs:15:16
-   |
-15 |         Err(err: TryFromSliceError) =&gt; {
-   |                ^ expected one of `)`, `,`, `@`, or `|`</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">error: expected one of `)`, `,`, `@`, or `|`, found `:`</span>
+<span class="code-line">  --&gt; src/main.rs:15:16</span>
+<span class="code-line">   |</span>
+<span class="code-line">15 |         Err(err: TryFromSliceError) =&gt; {</span>
+<span class="code-line">   |                ^ expected one of `)`, `,`, `@`, or `|`</span></code></pre>
 </div>
 <p>If you're feeling smart, thinking, 'Well that's because you did not use <code>inspect_err</code> or <code>map_err</code>!'. Well they suffer from the exact same problem: a type annotation is needed. However, since they use a lambda, the intuitive type annotation, like the one I tried, works. But not for <code>match</code>.</p>
 <hr />
@@ -155,12 +155,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err::&lt;_, TryFromSliceError&gt;(err) =&gt; {
-            // [...]
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err::&lt;_, TryFromSliceError&gt;(err) =&gt; {</span>
+<span class="code-line">            // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <p>Which works! And the same syntax can be applied to the <code>Ok</code> branch (per the link above) if needed. Note that this is a partial type annotation: we only care about the <code>Err</code> part of the <code>Result</code> type.</p>
 <p>That was a TIL for me. It's a bit of a weird syntax here. It's usually the syntax for type annotations on methods (more on that in a second).</p>
@@ -170,12 +170,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Result::&lt;_, TryFromSliceError&gt;::Err(err) =&gt; {
-          // [...]
-        }
-     };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Result::&lt;_, TryFromSliceError&gt;::Err(err) =&gt; {</span>
+<span class="code-line">          // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">     };</span></code></pre>
 </div>
 <hr />
 <p>Anyways, there's a much better way to solve this issue. We can simply  annotate the resulting variable outside of the whole match pattern, so that <code>rustc</code> knows which <code>try_into</code> method we are using:</p>
@@ -184,12 +184,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value: [u8; 33] = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err(err) =&gt; {
-          // [...]
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value: [u8; 33] = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err) =&gt; {</span>
+<span class="code-line">          // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <hr />
 <p>Or alternatively, as pointed out by a perceptive reader, annotate the <code>err</code> variable inside the body for the <code>Err</code> branch:</p>
@@ -198,15 +198,15 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err(err) =&gt; {
-            let err: TryFromSliceError = err; // &lt;= Here.
-            let err_s = err.to_string();
-            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err_s);
-            return Err(Error::InvalidData);
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err) =&gt; {</span>
+<span class="code-line">            let err: TryFromSliceError = err; // &lt;= Here.</span>
+<span class="code-line">            let err_s = err.to_string();</span>
+<span class="code-line">            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err_s);</span>
+<span class="code-line">            return Err(Error::InvalidData);</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <hr />
 <p>Another reader had a different idea: use a match binding, which mentions the error type explicitly (that only works if the error type is a struct):</p>
@@ -215,12 +215,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err(err @ TryFromSliceError { .. }) =&gt; {
-          // [...]
-        }
-     };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err @ TryFromSliceError { .. }) =&gt; {</span>
+<span class="code-line">          // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">     };</span></code></pre>
 </div>
 <p>Pretty succinct! This reader mentions this <a href="https://github.com/rust-lang/rfcs/pull/3753">PR</a> to expand this to all types, but that the general feedback is that the 'intuitive' syntax <code>Err(err: Bar) =&gt; {</code> should be possible instead.</p>
 <hr />
@@ -230,12 +230,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match TryInto::&lt;[u8; 33]&gt;::try_into(left) {
-        Ok(v) =&gt; v,
-        Err(err) =&gt; {
-          // [...]
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match TryInto::&lt;[u8; 33]&gt;::try_into(left) {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err) =&gt; {</span>
+<span class="code-line">          // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <hr />
 <p>Astute readers will think at this point that all of this is unnecessary: let's just have the <em>magic traits(tm)</em> do their wizardry. We do not convert the error to a string, we simply let <code>eprintln!</code> call <code>err.fmt()</code> under the hood, since <code>TryFromSliceError</code> implements the <code>Display</code> trait (which is why we could convert it to a <code>String</code> with <code>.to_string()</code>):</p>
@@ -244,13 +244,13 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err(err) =&gt; {
-            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err);
-            return Err(Error::InvalidData);
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err(err) =&gt; {</span>
+<span class="code-line">            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err);</span>
+<span class="code-line">            return Err(Error::InvalidData);</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <p>That works but in my case I really needed to convert the error to a <code>String</code>, to be able to pass it to C, which does not know anything about fancy traits.</p>
 <p>I find this issue interesting because it encapsulates well the joy and pain of writing Rust: match patterns are really handy, but they sometimes lead to weird syntax not found elsewhere in the Rust language (maybe due to the OCaml heritage?). Type inference is nice but sometimes the compiler/language server fails at inferring things you'd think they should really be able to infer. Traits and <code>into/try_into</code> are found everywhere in Rust code, but it's hard to know what type is being converted to what, especially when these are chained several times without any type annotation whatsoever.</p>
@@ -261,12 +261,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust">    let value = match left.try_into() {
-        Ok(v) =&gt; v,
-        Err::&lt;_, bool&gt;(err) =&gt; {
-          // [...]
-        }
-    };</code></pre>
+<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
+<span class="code-line">        Ok(v) =&gt; v,</span>
+<span class="code-line">        Err::&lt;_, bool&gt;(err) =&gt; {</span>
+<span class="code-line">          // [...]</span>
+<span class="code-line">        }</span>
+<span class="code-line">    };</span></code></pre>
 </div>
 <p>And the compiler helpfully gives us the type:</p>
 <div class="code-block">
@@ -274,11 +274,11 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">error[E0271]: type mismatch resolving `&lt;[u8; 33] as TryFrom&lt;&amp;[u8]&gt;&gt;::Error == bool`
-  --&gt; src/main.rs:11:28
-   |
-11 |     let value = match left.try_into() {
-   |                            ^^^^^^^^ expected `bool`, found `TryFromSliceError`</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">error[E0271]: type mismatch resolving `&lt;[u8; 33] as TryFrom&lt;&amp;[u8]&gt;&gt;::Error == bool`</span>
+<span class="code-line">  --&gt; src/main.rs:11:28</span>
+<span class="code-line">   |</span>
+<span class="code-line">11 |     let value = match left.try_into() {</span>
+<span class="code-line">   |                            ^^^^^^^^ expected `bool`, found `TryFromSliceError`</span></code></pre>
 </div>
 <p>So...it <em>does</em> actually know the type of <code>err</code>... You naughty compiler, playing games with me! It reminds me of this picture:</p>
 <p><img style="max-width: 50%; margin: 0 auto; display: block" src="coffee_or_tea.png" alt="Coffee or tea?">Coffee or tea?</p>

@@ -143,9 +143,9 @@ main are ignored.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build main.go
-$ file ./main
-./main: ELF 64-bit LSB executable [..] statically linked [..]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build main.go</span>
+<span class="code-line">$ file ./main</span>
+<span class="code-line">./main: ELF 64-bit LSB executable [..] statically linked [..]</span></code></pre>
 </div>
 <p>Now, let's add the <code>-buildmode=pie</code> option:</p>
 <div class="code-block">
@@ -153,9 +153,9 @@ $ file ./main
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build -buildmode=pie ./main.go
-$ file ./main
-./main: ELF 64-bit LSB pie executable [..] dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2 [..]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build -buildmode=pie ./main.go</span>
+<span class="code-line">$ file ./main</span>
+<span class="code-line">./main: ELF 64-bit LSB pie executable [..] dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2 [..]</span></code></pre>
 </div>
 <p>Ok, it worked, but also: why did we go from a statically linked to a dynamically linked executable? PIE should be orthogonal to static/dynamic linking! Or is it? We'll come back to that in a second.</p>
 <p>When we run our freshly built Go executable in a bare-bone Docker image (distroless), we get a nice cryptic error at runtime:</p>
@@ -164,7 +164,7 @@ $ file ./main
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">exec /home/nonroot/my-service: no such file or directory</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">exec /home/nonroot/my-service: no such file or directory</span></code></pre>
 </div>
 <p>Oh oh. Let's investigate.</p>
 <h3 id="a-helpful-mental-model">
@@ -187,18 +187,18 @@ $ file ./main
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ readelf --program-headers ./main
-[..]
-Elf file type is DYN (Position-Independent Executable file)
-[..]
-Program Headers:
-  Type           Offset             VirtAddr           PhysAddr
-                 FileSiz            MemSiz              Flags  Align
-  [..]
-  INTERP         0x0000000000000fe4 0x0000000000400fe4 0x0000000000400fe4
-                 0x000000000000001c 0x000000000000001c  R      0x1
-      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]
-  [..]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ readelf --program-headers ./main</span>
+<span class="code-line">[..]</span>
+<span class="code-line">Elf file type is DYN (Position-Independent Executable file)</span>
+<span class="code-line">[..]</span>
+<span class="code-line">Program Headers:</span>
+<span class="code-line">  Type           Offset             VirtAddr           PhysAddr</span>
+<span class="code-line">                 FileSiz            MemSiz              Flags  Align</span>
+<span class="code-line">  [..]</span>
+<span class="code-line">  INTERP         0x0000000000000fe4 0x0000000000400fe4 0x0000000000400fe4</span>
+<span class="code-line">                 0x000000000000001c 0x000000000000001c  R      0x1</span>
+<span class="code-line">      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]</span>
+<span class="code-line">  [..]</span></code></pre>
 </div>
 <p>Our newly built Go executable is in the second category: static linking, dynamic loading.</p>
 <p>And that's an issue because we deploy it in a distroless Docker container where there is not even a libc available or the loader <code>ld.so</code>.</p>
@@ -219,9 +219,9 @@ The loader loads at startup the sections of the executable at different places i
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#include &lt;stdio.h&gt;
-
-int main() { printf(&quot;%p %p hello!\n&quot;, &amp;main, &amp;printf); }</code></pre>
+<pre><code class="language-c"><span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">int main() { printf(&quot;%p %p hello!\n&quot;, &amp;main, &amp;printf); }</span></code></pre>
 </div>
 <p>We compile it, create an empty <code>chroot</code> with only our executable in it, and run it multiple times, to observe that the functions <code>main</code> and <code>printf</code> are indeed loaded in different places of memory each time:</p>
 <div class="code-block">
@@ -229,16 +229,16 @@ int main() { printf(&quot;%p %p hello!\n&quot;, &amp;main, &amp;printf); }</code
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ musl-gcc pie.c -fPIE -static-pie
-$ file ./a.out
-./a.out: ELF 64-bit LSB pie executable [..] static-pie linked [..]
-$ mkdir /tmp/scratch
-$ sudo chroot /tmp/scratch ./a.out
-0x7fcf33688419 0x7fcf336887e0 hello!
-$ sudo chroot /tmp/scratch ./a.out
-0x7f2b44f20419 0x7f2b44f207e0 hello!
-$ sudo chroot /tmp/scratch ./a.out
-0x7f891d95e419 0x7f891d95e7e0 hello!</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ musl-gcc pie.c -fPIE -static-pie</span>
+<span class="code-line">$ file ./a.out</span>
+<span class="code-line">./a.out: ELF 64-bit LSB pie executable [..] static-pie linked [..]</span>
+<span class="code-line">$ mkdir /tmp/scratch</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./a.out</span>
+<span class="code-line">0x7fcf33688419 0x7fcf336887e0 hello!</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./a.out</span>
+<span class="code-line">0x7f2b44f20419 0x7f2b44f207e0 hello!</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./a.out</span>
+<span class="code-line">0x7f891d95e419 0x7f891d95e7e0 hello!</span></code></pre>
 </div>
 <p>So... how does it work when no loader is present in the environment? Well, what is the only thing that we link in our bare-bone program? Libc! And what does libc contain? You guessed it, a loader!</p>
 <p>For musl, it's the file <code>ldso/dlstart.c</code> and that's the code that runs before our <code>main</code>. Effectively libc doubles as a loader. And when statically linked, the loader gets embedded in our application and runs at startup before our code.</p>
@@ -254,8 +254,8 @@ $ sudo chroot /tmp/scratch ./a.out
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ CGO_ENABLED=0 go build -buildmode=pie -ldflags '-linkmode external -extldflags &quot;-static-pie&quot;' main.go
--linkmode requires external (cgo) linking, but cgo is not enabled</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ CGO_ENABLED=0 go build -buildmode=pie -ldflags '-linkmode external -extldflags &quot;-static-pie&quot;' main.go</span>
+<span class="code-line">-linkmode requires external (cgo) linking, but cgo is not enabled</span></code></pre>
 </div>
 <p>We use <code>musl-gcc</code> again for simplicity but you can also use the Zig build system to automatically build musl from source, or provide your own build of musl, etc:</p>
 <div class="code-block">
@@ -263,9 +263,9 @@ $ sudo chroot /tmp/scratch ./a.out
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go
-$ file ./main
-./main: ELF 64-bit LSB pie executable [..] static-pie linked</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
+<span class="code-line">$ file ./main</span>
+<span class="code-line">./main: ELF 64-bit LSB pie executable [..] static-pie linked</span></code></pre>
 </div>
 <p>Yeah!</p>
 <p>We can check that it works in our empty <code>chroot</code> again. Here's is our Go program:</p>
@@ -274,15 +274,15 @@ $ file ./main
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">package main
-
-import (
-	&quot;fmt&quot;
-)
-
-func main() {
-	fmt.Println(main, fmt.Println, &quot;hello&quot;)
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">package main</span>
+<span class="code-line"></span>
+<span class="code-line">import (</span>
+<span class="code-line">	&quot;fmt&quot;</span>
+<span class="code-line">)</span>
+<span class="code-line"></span>
+<span class="code-line">func main() {</span>
+<span class="code-line">	fmt.Println(main, fmt.Println, &quot;hello&quot;)</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And here's how we build and run it:</p>
 <div class="code-block">
@@ -290,14 +290,14 @@ func main() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go
-$ cp ./main /tmp/scratch/
-$ sudo chroot /tmp/scratch ./main
-0x7f0701b17220 0x7f0701b122a0 hello
-$ sudo chroot /tmp/scratch ./main
-0x7f0f27f3b220 0x7f0f27f362a0 hello
-$ sudo chroot /tmp/scratch ./main
-0x7f61f8fd7220 0x7f61f8fd22a0 hello</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
+<span class="code-line">$ cp ./main /tmp/scratch/</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line">0x7f0701b17220 0x7f0701b122a0 hello</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line">0x7f0f27f3b220 0x7f0f27f362a0 hello</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line">0x7f61f8fd7220 0x7f61f8fd22a0 hello</span></code></pre>
 </div>
 <p>Compare that with the non-PIE default build where the function addresses are fixed:</p>
 <div class="code-block">
@@ -305,14 +305,14 @@ $ sudo chroot /tmp/scratch ./main
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ go build main.go
-$ cp ./main /tmp/scratch/
-$ sudo chroot /tmp/scratch ./main
-0x48f0e0 0x48a160 hello
-$ sudo chroot /tmp/scratch ./main
-0x48f0e0 0x48a160 hello
-$ sudo chroot /tmp/scratch ./main
-0x48f0e0 0x48a160 hello</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ go build main.go</span>
+<span class="code-line">$ cp ./main /tmp/scratch/</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line">0x48f0e0 0x48a160 hello</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line">0x48f0e0 0x48a160 hello</span>
+<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line">0x48f0e0 0x48a160 hello</span></code></pre>
 </div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>

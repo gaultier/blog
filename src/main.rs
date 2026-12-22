@@ -1901,13 +1901,15 @@ fn md_html_render<'a>(
                     lang,
                 )?;
 
-                // Lines are wrapped by main.js after highlighting, for their
-                // numbers.
+                // Each line in a span, numbered by CSS, even without
+                // JavaScript. main.js wraps them again after highlighting.
                 for (i, line) in value.lines().enumerate() {
                     if i > 0 {
                         content.push(b'\n');
                     }
+                    content.extend_from_slice(br#"<span class="code-line">"#);
                     text_sanitize_for_html_into(content, line, false);
+                    content.extend_from_slice(b"</span>");
                 }
                 writeln!(content, "</code></pre>\n</div>")?;
             }
@@ -4242,6 +4244,21 @@ mod tests {
             ),
             html
         );
+    }
+
+    #[test]
+    fn code_block_lines_are_spans() {
+        let html = render_md("```c\na < b\r\n\nc\n\n```\n").unwrap();
+        assert!(html.contains("<span>C</span>"));
+        // The `\r` dropped, and the last blank line too.
+        assert!(html.contains(concat!(
+            r#"<code class="language-c"><span class="code-line">a &lt; b</span>"#,
+            "\n",
+            r#"<span class="code-line"></span>"#,
+            "\n",
+            r#"<span class="code-line">c</span></code></pre>"#,
+            "\n</div>\n"
+        )));
     }
 
     #[test]

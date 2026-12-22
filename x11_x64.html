@@ -180,11 +180,11 @@ Do not edit it by hand.
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">%ifdef linux
-  %define SYSCALL_EXIT 60
-%elifdef freebsd
-  %define SYSCALL_EXIT 1
-%endif</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">%ifdef linux</span>
+<span class="code-line">  %define SYSCALL_EXIT 60</span>
+<span class="code-line">%elifdef freebsd</span>
+<span class="code-line">  %define SYSCALL_EXIT 1</span>
+<span class="code-line">%endif</span></code></pre>
 </div>
 <blockquote>
 <p><code>%define</code> and its variants are part of the macro system in <code>nasm</code>, which is powerful but we will only use it here to define constants, just like in C: <code>#define FOO 3</code>.</p>
@@ -213,14 +213,14 @@ Do not edit it by hand.
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Comments start with a semicolon!
-BITS 64 ; 64 bits.
-CPU X64 ; Target the x86_64 family of CPUs.
-
-section .text
-global _start
-_start:
-  xor rax, rax ; Set rax to 0. Not actually needed, it's just to avoid having an empty body.</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Comments start with a semicolon!</span>
+<span class="code-line">BITS 64 ; 64 bits.</span>
+<span class="code-line">CPU X64 ; Target the x86_64 family of CPUs.</span>
+<span class="code-line"></span>
+<span class="code-line">section .text</span>
+<span class="code-line">global _start</span>
+<span class="code-line">_start:</span>
+<span class="code-line">  xor rax, rax ; Set rax to 0. Not actually needed, it's just to avoid having an empty body.</span></code></pre>
 </div>
 <p><code>section .text</code> is telling <code>nasm</code> and the linker, that what follows is code that should be placed in the text section of the executable.</p>
 <p>We will soon have a <code>section .data</code> for our global variables.</p>
@@ -232,7 +232,7 @@ _start:
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main</span></code></pre>
 </div>
 <p><code>nasm</code> actually only produces an object file, so to get an executable out of it, we need to invoke the linker <code>ld</code>. The flag <code>-g</code> is telling <code>nasm</code> to produce debugging information which is immensely useful when writing raw assembly, since firing the debugger is often our only recourse in face of a bug.</p>
 <p><em>To remove the debugging information, we can pass <code>-s</code> to the linker, for example when we are about to ship our program and want to save a few KiB.</em></p>
@@ -242,8 +242,8 @@ _start:
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ file ./main
-main: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, with debug_info, not stripped</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ file ./main</span>
+<span class="code-line">main: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, with debug_info, not stripped</span></code></pre>
 </div>
 <p>We can see the different sections with <code>readelf -a ./main</code>, and it tells us that the <code>.text</code> section, which contains our code, is only 3 bytes long.</p>
 <p>Now, if we try to run our program, it will segfault. That's because we are expected by the operating system to exit (using the exit system call) ourselves (otherwise the CPU will keep executing whatever comes after our entry point until it hits an unmapped page, triggering a segfault). That's what libc does for us in C programs, so let's handle that:</p>
@@ -252,13 +252,13 @@ main: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, wi
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">%define SYSCALL_EXIT 60
-
-global _start:
-_start:
-  mov rax, SYSCALL_EXIT
-  mov rdi, 0
-  syscall</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">%define SYSCALL_EXIT 60</span>
+<span class="code-line"></span>
+<span class="code-line">global _start:</span>
+<span class="code-line">_start:</span>
+<span class="code-line">  mov rax, SYSCALL_EXIT</span>
+<span class="code-line">  mov rdi, 0</span>
+<span class="code-line">  syscall</span></code></pre>
 </div>
 <blockquote>
 <p><code>nasm</code> uses the Intel syntax: <code>&lt;instruction&gt; &lt;destination&gt;, &lt;source&gt;</code>, so <code>mov rdi, 0</code> puts 0 into the register <code>rdi</code>. Other assemblers use the AT&amp;T syntax which swaps the source and destination. My advice: pick one syntax and one assembler and stick to it, both syntaxes are fine and most tools have some support for both.</p>
@@ -279,8 +279,8 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ ./main; echo $?
-0</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ ./main; echo $?</span>
+<span class="code-line">0</span></code></pre>
 </div>
 <p>Changing <code>mov rdi, 0</code> to <code>mov rdi, 8</code> will now result in:</p>
 <div class="code-block">
@@ -288,8 +288,8 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ ./main; echo $?
-8</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ ./main; echo $?</span>
+<span class="code-line">8</span></code></pre>
 </div>
 <p>Another way to observe system calls made by a program is with <code>strace</code>, which will also prove very useful when troubleshooting. On some BSD, its equivalent is <code>truss</code> or <code>dtruss</code>.</p>
 <div class="code-block">
@@ -297,10 +297,10 @@ We then use the instruction <code>syscall</code> and check <code>rax</code> for 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ strace ./main
-execve(&quot;./main&quot;, [&quot;./main&quot;], 0x7ffc60e6bf10 /* 60 vars */) = 0
-exit(8)                                 = ?
-+++ exited with 8 +++</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ strace ./main</span>
+<span class="code-line">execve(&quot;./main&quot;, [&quot;./main&quot;], 0x7ffc60e6bf10 /* 60 vars */) = 0</span>
+<span class="code-line">exit(8)                                 = ?</span>
+<span class="code-line">+++ exited with 8 +++</span></code></pre>
 </div>
 <p>Let's change it back to 0 and continue.</p>
 <h2 id="a-stack-primer">
@@ -353,31 +353,31 @@ exit(8)                                 = ?
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">%define SYSCALL_WRITE 1
-%define STDOUT 1
-
-print_hello:
-  push rbp ; Save rbp on the stack to be able to restore it at the end of the function.
-  mov rbp, rsp ; Set rbp to rsp
-
-  sub rsp, 5 ; Reserve 5 bytes of space on the stack.
-  mov BYTE [rsp + 0], 'h' ; Set each byte on the stack to a string character.
-  mov BYTE [rsp + 1], 'e'
-  mov BYTE [rsp + 2], 'l'
-  mov BYTE [rsp + 3], 'l'
-  mov BYTE [rsp + 4], 'o'
-
-  ; Make the write syscall
-  mov rax, SYSCALL_WRITE
-  mov rdi, STDOUT ; Write to stdout.
-  lea rsi, [rsp] ; Address on the stack of the string.
-  mov rdx, 5 ; Pass the length of the string which is 5.
-  syscall
-
-  add rsp, 5 ; Restore the stack to its original value.
-
-  pop rbp ; Restore rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">%define SYSCALL_WRITE 1</span>
+<span class="code-line">%define STDOUT 1</span>
+<span class="code-line"></span>
+<span class="code-line">print_hello:</span>
+<span class="code-line">  push rbp ; Save rbp on the stack to be able to restore it at the end of the function.</span>
+<span class="code-line">  mov rbp, rsp ; Set rbp to rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 5 ; Reserve 5 bytes of space on the stack.</span>
+<span class="code-line">  mov BYTE [rsp + 0], 'h' ; Set each byte on the stack to a string character.</span>
+<span class="code-line">  mov BYTE [rsp + 1], 'e'</span>
+<span class="code-line">  mov BYTE [rsp + 2], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 3], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 4], 'o'</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Make the write syscall</span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, STDOUT ; Write to stdout.</span>
+<span class="code-line">  lea rsi, [rsp] ; Address on the stack of the string.</span>
+<span class="code-line">  mov rdx, 5 ; Pass the length of the string which is 5.</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 5 ; Restore the stack to its original value.</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp ; Restore rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <blockquote>
 <p><code>lea destination, source</code> loads the effective address of the source into the destination, which is how C pointers are implemented. To dereference a memory location we use square brackets. So, assuming we just have loaded an address into <code>rdi</code> with <code>lea</code>, e.g. <code>lea rdi, [hello_world]</code>, and we want to store the value at the address into <code>rax</code>, we do: <code>mov rax, [rdi]</code>. We usually have to tell <code>nasm</code> how many bytes to dereference with <code>BYTE</code>, <code>WORD</code>, <code>DWORD</code>, <code>QWORD</code> so: <code>mov rax, DWORD [rdi]</code>, because <code>nasm</code> does not keep track of the sizes of each variable. That's also what the C compiler does when we dereference a <code>int8_t</code>, <code>int16_t</code>, <code>int32_t</code>, and <code>int64_t</code> pointer, respectively.</p>
@@ -395,18 +395,18 @@ print_hello:
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">my_function:
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, N
-
-  [...]
-
-
-  add rsp, N
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">my_function:</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, N</span>
+<span class="code-line"></span>
+<span class="code-line">  [...]</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, N</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p><strong>Note</strong>: There is an optimization method that uses <code>rbp</code> as a standard register (with a C compiler, that's the flag <code>-fomit-frame-pointer</code>), which means we lose the information about the call stack. My advice is: never do this, it is no worth it.</p>
 <blockquote>
@@ -419,29 +419,29 @@ print_hello:
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">print_hello:
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 16
-  mov BYTE [rsp + 0], 'h'
-  mov BYTE [rsp + 1], 'e'
-  mov BYTE [rsp + 2], 'l'
-  mov BYTE [rsp + 3], 'l'
-  mov BYTE [rsp + 4], 'o'
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, STDOUT
-  lea rsi, [rsp]
-  mov rdx, 5
-  syscall
-
-  call print_world
-
-  add rsp, 16
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">print_hello:</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 16</span>
+<span class="code-line">  mov BYTE [rsp + 0], 'h'</span>
+<span class="code-line">  mov BYTE [rsp + 1], 'e'</span>
+<span class="code-line">  mov BYTE [rsp + 2], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 3], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 4], 'o'</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, STDOUT</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 5</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  call print_world</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>Since when we enter the function, the value of <code>rsp</code> is <code>16*N+8</code>, and pushing <code>rbp</code> increases it by 8, the stack pointer is 16 bytes aligned at the point of <code>sub rsp, 16</code>. Decrementing it by 16 (or a multiple of 16) keeps it 16 bytes aligned.</p>
 <p>We now can safely call another function from within <code>print_hello</code>:</p>
@@ -450,52 +450,52 @@ print_hello:
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">print_world:
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 16
-  mov BYTE [rsp + 0], ' '
-  mov BYTE [rsp + 1], 'w'
-  mov BYTE [rsp + 2], 'o'
-  mov BYTE [rsp + 3], 'r'
-  mov BYTE [rsp + 4], 'l'
-  mov BYTE [rsp + 5], 'd'
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, STDOUT
-  lea rsi, [rsp]
-  mov rdx, 6
-  syscall
-
-  add rsp, 16
-
-  pop rbp
-  ret
-
-print_hello:
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 16
-  mov BYTE [rsp + 0], 'h'
-  mov BYTE [rsp + 1], 'e'
-  mov BYTE [rsp + 2], 'l'
-  mov BYTE [rsp + 3], 'l'
-  mov BYTE [rsp + 4], 'o'
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, STDOUT
-  lea rsi, [rsp]
-  mov rdx, 5
-  syscall
-
-  call print_world
-
-  add rsp, 16
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">print_world:</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 16</span>
+<span class="code-line">  mov BYTE [rsp + 0], ' '</span>
+<span class="code-line">  mov BYTE [rsp + 1], 'w'</span>
+<span class="code-line">  mov BYTE [rsp + 2], 'o'</span>
+<span class="code-line">  mov BYTE [rsp + 3], 'r'</span>
+<span class="code-line">  mov BYTE [rsp + 4], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 5], 'd'</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, STDOUT</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 6</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">print_hello:</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 16</span>
+<span class="code-line">  mov BYTE [rsp + 0], 'h'</span>
+<span class="code-line">  mov BYTE [rsp + 1], 'e'</span>
+<span class="code-line">  mov BYTE [rsp + 2], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 3], 'l'</span>
+<span class="code-line">  mov BYTE [rsp + 4], 'o'</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, STDOUT</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 5</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  call print_world</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>And we get <code>hello world</code> as an output.</p>
 <p>Now, try to do <code>sub rsp, 5</code> in <code>print_hello</code>, and your program <em>may</em> crash. There is no guarantee, that's what makes it hard to track down.</p>
@@ -513,10 +513,10 @@ print_hello:
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">(gdb) p -100 &amp; -16
-$1 = -112
-(gdb) p -112 &amp; -16
-$2 = -112</code></pre>
+<pre><code class="language-shell"><span class="code-line">(gdb) p -100 &amp; -16</span>
+<span class="code-line">$1 = -112</span>
+<span class="code-line">(gdb) p -112 &amp; -16</span>
+<span class="code-line">$2 = -112</span></code></pre>
 </div>
 <p>Which translates in assembly to:</p>
 <div class="code-block">
@@ -524,8 +524,8 @@ $2 = -112</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">sub rsp, 100
-and rsp, -16</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">sub rsp, 100</span>
+<span class="code-line">and rsp, -16</span></code></pre>
 </div>
 <p>Finally, following those conventions means that our assembly functions can be safely called from C or other languages following the <a href="https://wiki.osdev.org/System_V_ABI">System V ABI</a>, without any modification, which is great.</p>
 <p><em>I have not talked about the red zone which is a 128 byte region at the bottom of the stack which our program is free to use as it pleases without having to change the stack pointer. In my opinion, it is not helpful and creates hard to track bugs, so I do not recommend to use it. To disable it entirely, run: <code>nasm -f elf64 -g main.nasm &amp;&amp; cc main.o -static -o main -mno-red-zone -nostdlib</code></em>.</p>
@@ -539,10 +539,10 @@ and rsp, -16</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">%define AF_UNIX 1
-%define SOCK_STREAM 1
-
-%define SYSCALL_SOCKET 41</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">%define AF_UNIX 1</span>
+<span class="code-line">%define SOCK_STREAM 1</span>
+<span class="code-line"></span>
+<span class="code-line">%define SYSCALL_SOCKET 41</span></code></pre>
 </div>
 <p>The <code>AF_UNIX</code> constant means we want a Unix domain socket, and <code>SOCK_STREAM</code> means <a href="https://en.wikipedia.org/wiki/Unix_domain_socket">stream-oriented</a>. We use a domain socket since we now that our server is running on the same machine and it should be faster, but we could change it to <code>AF_INET</code> to connect to a remote IPv4 address for example.</p>
 <p>We then fill the relevant registers with those values and invoke the system call:</p>
@@ -551,11 +551,11 @@ and rsp, -16</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  mov rax, SYSCALL_SOCKET
-  mov rdi, AF_UNIX ; Unix socket.
-  mov rsi, SOCK_STREAM ; Stream oriented.
-  mov rdx, 0 ; Automatic protocol.
-  syscall</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  mov rax, SYSCALL_SOCKET</span>
+<span class="code-line">  mov rdi, AF_UNIX ; Unix socket.</span>
+<span class="code-line">  mov rsi, SOCK_STREAM ; Stream oriented.</span>
+<span class="code-line">  mov rdx, 0 ; Automatic protocol.</span>
+<span class="code-line">  syscall</span></code></pre>
 </div>
 <p>The C equivalent would be: <code>socket(AF_UNIX, SOCK_STREAM, 0);</code>. So you see that if we fill the registers in the same order as the C function parameters, we stay close to what C code would do.</p>
 <p>The whole program now looks like this:</p>
@@ -564,31 +564,31 @@ and rsp, -16</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">BITS 64 ; 64 bits.
-CPU X64 ; Target the x86_64 family of CPUs.
-
-section .text
-
-%define AF_UNIX 1
-%define SOCK_STREAM 1
-
-%define SYSCALL_SOCKET 41
-%define SYSCALL_EXIT 60
-
-global _start:
-_start:
-  ; open a unix socket.
-  mov rax, SYSCALL_SOCKET
-  mov rdi, AF_UNIX ; Unix socket.
-  mov rsi, SOCK_STREAM ; Stream oriented.
-  mov rdx, 0 ; automatic protocol.
-  syscall
-
-
-  ; The end.
-  mov rax, SYSCALL_EXIT
-  mov rdi, 0
-  syscall</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">BITS 64 ; 64 bits.</span>
+<span class="code-line">CPU X64 ; Target the x86_64 family of CPUs.</span>
+<span class="code-line"></span>
+<span class="code-line">section .text</span>
+<span class="code-line"></span>
+<span class="code-line">%define AF_UNIX 1</span>
+<span class="code-line">%define SOCK_STREAM 1</span>
+<span class="code-line"></span>
+<span class="code-line">%define SYSCALL_SOCKET 41</span>
+<span class="code-line">%define SYSCALL_EXIT 60</span>
+<span class="code-line"></span>
+<span class="code-line">global _start:</span>
+<span class="code-line">_start:</span>
+<span class="code-line">  ; open a unix socket.</span>
+<span class="code-line">  mov rax, SYSCALL_SOCKET</span>
+<span class="code-line">  mov rdi, AF_UNIX ; Unix socket.</span>
+<span class="code-line">  mov rsi, SOCK_STREAM ; Stream oriented.</span>
+<span class="code-line">  mov rdx, 0 ; automatic protocol.</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  ; The end.</span>
+<span class="code-line">  mov rax, SYSCALL_EXIT</span>
+<span class="code-line">  mov rdi, 0</span>
+<span class="code-line">  syscall</span></code></pre>
 </div>
 <p>Building and running it under <code>strace</code> shows that it works and we get a socket with the file descriptor <code>3</code> (in this case, it might be different for you if you are following at home):</p>
 <div class="code-block">
@@ -596,12 +596,12 @@ _start:
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main 
-$ strace ./main
-execve(&quot;./main&quot;, [&quot;./main&quot;], 0x7ffe54dfe550 /* 60 vars */) = 0
-socket(AF_UNIX, SOCK_STREAM, 0)         = 3
-exit(0)                                 = ?
-+++ exited with 0 +++</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main </span>
+<span class="code-line">$ strace ./main</span>
+<span class="code-line">execve(&quot;./main&quot;, [&quot;./main&quot;], 0x7ffe54dfe550 /* 60 vars */) = 0</span>
+<span class="code-line">socket(AF_UNIX, SOCK_STREAM, 0)         = 3</span>
+<span class="code-line">exit(0)                                 = ?</span>
+<span class="code-line">+++ exited with 0 +++</span></code></pre>
 </div>
 <h2 id="connecting-to-the-server">
   <a class="title" href="#connecting-to-the-server">Connecting to the server</a>
@@ -614,8 +614,8 @@ exit(0)                                 = ?
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">x11_connect_to_server:
-  ; TODO</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">x11_connect_to_server:</span>
+<span class="code-line">  ; TODO</span></code></pre>
 </div>
 <p>In assembly, a function is simply a label we can jump to. But for clarity, both for readers of the code and tools, we can add a hint that this is a real function we can call, like this: <code>call x11_connect_to_server</code>. This will improve the call stack for example when using <code>strace -k</code>. This hint has the form (in <code>nasm</code>): <code>static &lt;name of the function&gt;:function</code>.</p>
 <p>Of course, we also need to add our standard function prolog and epilog:</p>
@@ -624,13 +624,13 @@ exit(0)                                 = ?
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">x11_connect_to_server:
-static x11_connect_to_server:function
-  push rbp
-  mov rbp, rsp
-  
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">x11_connect_to_server:</span>
+<span class="code-line">static x11_connect_to_server:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line">  </span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>An additional help when reading functions in assembly code is adding comments describing what parameters they accept and what is the return value, if any. Since there is no language level feature for this, we resort to comments:</p>
 <div class="code-block">
@@ -638,15 +638,15 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Create a UNIX domain socket and connect to the X11 server.
-; @returns The socket file descriptor.
-x11_connect_to_server:
-static x11_connect_to_server:function
-  push rbp
-  mov rbp, rsp
-  
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Create a UNIX domain socket and connect to the X11 server.</span>
+<span class="code-line">; @returns The socket file descriptor.</span>
+<span class="code-line">x11_connect_to_server:</span>
+<span class="code-line">static x11_connect_to_server:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line">  </span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>First, let's move the socket creation logic to our function and call it in the program:</p>
 <div class="code-block">
@@ -654,41 +654,41 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Create a UNIX domain socket and connect to the X11 server.
-; @returns The socket file descriptor.
-x11_connect_to_server:
-static x11_connect_to_server:function
-  push rbp
-  mov rbp, rsp
-  
-  ; Open a Unix socket: socket(2).
-  mov rax, SYSCALL_SOCKET
-  mov rdi, AF_UNIX ; Unix socket.
-  mov rsi, SOCK_STREAM ; Stream oriented.
-  mov rdx, 0 ; Automatic protocol.
-  syscall
-
-  cmp rax, 0
-  js die
-
-  mov rdi, rax ; Store socket fd in `rdi` for the remainder of the function.
-
-  pop rbp
-  ret
-
-die:
-  mov rax, SYSCALL_EXIT
-  mov rdi, 1
-  syscall
-
-_start:
-global _start:function
-  call x11_connect_to_server
-  
-  ; The end.
-  mov rax, SYSCALL_EXIT
-  mov rdi, 0
-  syscall</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Create a UNIX domain socket and connect to the X11 server.</span>
+<span class="code-line">; @returns The socket file descriptor.</span>
+<span class="code-line">x11_connect_to_server:</span>
+<span class="code-line">static x11_connect_to_server:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line">  </span>
+<span class="code-line">  ; Open a Unix socket: socket(2).</span>
+<span class="code-line">  mov rax, SYSCALL_SOCKET</span>
+<span class="code-line">  mov rdi, AF_UNIX ; Unix socket.</span>
+<span class="code-line">  mov rsi, SOCK_STREAM ; Stream oriented.</span>
+<span class="code-line">  mov rdx, 0 ; Automatic protocol.</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  js die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, rax ; Store socket fd in `rdi` for the remainder of the function.</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">die:</span>
+<span class="code-line">  mov rax, SYSCALL_EXIT</span>
+<span class="code-line">  mov rdi, 1</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">_start:</span>
+<span class="code-line">global _start:function</span>
+<span class="code-line">  call x11_connect_to_server</span>
+<span class="code-line">  </span>
+<span class="code-line">  ; The end.</span>
+<span class="code-line">  mov rax, SYSCALL_EXIT</span>
+<span class="code-line">  mov rdi, 0</span>
+<span class="code-line">  syscall</span></code></pre>
 </div>
 <p>The error checking is very simplistic: we only check that the return value of the system call (in <code>rax</code>) is what we expect, otherwise we exit the program with a non-zero code by jumping to the <code>die</code> section.</p>
 <blockquote>
@@ -709,10 +709,10 @@ global _start:function
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">  const sockaddr_un addr = {.sun_family = AF_UNIX,
-                            .sun_path = &quot;/tmp/.X11-unix/X0&quot;};
-  const int res =
-      connect(x11_socket_fd, (const struct sockaddr *)&amp;addr, sizeof(addr));</code></pre>
+<pre><code class="language-c"><span class="code-line">  const sockaddr_un addr = {.sun_family = AF_UNIX,</span>
+<span class="code-line">                            .sun_path = &quot;/tmp/.X11-unix/X0&quot;};</span>
+<span class="code-line">  const int res =</span>
+<span class="code-line">      connect(x11_socket_fd, (const struct sockaddr *)&amp;addr, sizeof(addr));</span></code></pre>
 </div>
 <p>How do we translate that to assembly, especially the string part?</p>
 <p>We could set each byte to each character of the string in the structure, on the stack, manually, one by one. Another <a href="https://en.wikibooks.org/wiki/X86_Assembly/Data_Transfer#Move_String">way</a> to do it is to use the <code>rep movsb</code> idiom, which instructs the CPU to copy a character from a string A to another string B, N times. This is exactly what we need!</p>
@@ -735,10 +735,10 @@ global _start:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">section .rodata
-
-sun_path: db &quot;/tmp/.X11-unix/X0&quot;, 0
-static sun_path:data</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">section .rodata</span>
+<span class="code-line"></span>
+<span class="code-line">sun_path: db &quot;/tmp/.X11-unix/X0&quot;, 0</span>
+<span class="code-line">static sun_path:data</span></code></pre>
 </div>
 <p>Then we copy the string:</p>
 <div class="code-block">
@@ -746,14 +746,14 @@ static sun_path:data</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX
-  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.
-  lea rsi, sun_path
-  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.
-  lea rdi, [rsp + 2]
-  cld ; Move forward
-  mov ecx, 19 ; Length is 19 with the null terminator.
-  rep movsb ; Copy.</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX</span>
+<span class="code-line">  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.</span>
+<span class="code-line">  lea rsi, sun_path</span>
+<span class="code-line">  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.</span>
+<span class="code-line">  lea rdi, [rsp + 2]</span>
+<span class="code-line">  cld ; Move forward</span>
+<span class="code-line">  mov ecx, 19 ; Length is 19 with the null terminator.</span>
+<span class="code-line">  rep movsb ; Copy.</span></code></pre>
 </div>
 <blockquote>
 <p><code>ecx</code> is the 32 bit form of the register <code>rcx</code>, meaning we only set here the lower 32 bits of the 64 bit register. <a href="https://wiki.osdev.org/CPU_Registers_x86-64">This handy table</a> lists all of the forms for all of the registers. But be cautious of the pitfall case of only setting a value in part of a register, and then using the whole register later. The rest of the bits that have not been set will contain some past value, which is hard to troubleshoot. The solution is to use <code>movzx</code> to zero extend, meaning setting the rest of the bits to 0. A good way to visualize this is to use <code>info registers</code> within gdb, and that will display for each register the value for each of its forms, e.g. for <code>rcx</code>, it will display the value for <code>rcx</code>, <code>ecx</code>, <code>cx</code>, <code>ch</code>, <code>cl</code>.</p>
@@ -765,52 +765,52 @@ static sun_path:data</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Create a UNIX domain socket and connect to the X11 server.
-; @returns The socket file descriptor.
-x11_connect_to_server:
-static x11_connect_to_server:function
-  push rbp
-  mov rbp, rsp 
-
-  ; Open a Unix socket: socket(2).
-  mov rax, SYSCALL_SOCKET
-  mov rdi, AF_UNIX ; Unix socket.
-  mov rsi, SOCK_STREAM ; Stream oriented.
-  mov rdx, 0 ; Automatic protocol.
-  syscall
-
-  cmp rax, 0
-  js die
-
-  mov rdi, rax ; Store socket fd in `rdi` for the remainder of the function.
-
-  sub rsp, 112 ; Store struct sockaddr_un on the stack.
-
-  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX
-  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.
-  lea rsi, sun_path
-  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.
-  lea rdi, [rsp + 2]
-  cld ; Move forward
-  mov ecx, 19 ; Length is 19 with the null terminator.
-  rep movsb ; Copy.
-
-  ; Connect to the server: connect(2).
-  mov rax, SYSCALL_CONNECT
-  mov rdi, r12
-  lea rsi, [rsp]
-  %define SIZEOF_SOCKADDR_UN 2+108
-  mov rdx, SIZEOF_SOCKADDR_UN
-  syscall
-
-  cmp rax, 0
-  jne die
-
-  mov rax, rdi ; Return the socket fd.
-
-  add rsp, 112
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Create a UNIX domain socket and connect to the X11 server.</span>
+<span class="code-line">; @returns The socket file descriptor.</span>
+<span class="code-line">x11_connect_to_server:</span>
+<span class="code-line">static x11_connect_to_server:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp </span>
+<span class="code-line"></span>
+<span class="code-line">  ; Open a Unix socket: socket(2).</span>
+<span class="code-line">  mov rax, SYSCALL_SOCKET</span>
+<span class="code-line">  mov rdi, AF_UNIX ; Unix socket.</span>
+<span class="code-line">  mov rsi, SOCK_STREAM ; Stream oriented.</span>
+<span class="code-line">  mov rdx, 0 ; Automatic protocol.</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  js die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, rax ; Store socket fd in `rdi` for the remainder of the function.</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 112 ; Store struct sockaddr_un on the stack.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX</span>
+<span class="code-line">  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.</span>
+<span class="code-line">  lea rsi, sun_path</span>
+<span class="code-line">  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.</span>
+<span class="code-line">  lea rdi, [rsp + 2]</span>
+<span class="code-line">  cld ; Move forward</span>
+<span class="code-line">  mov ecx, 19 ; Length is 19 with the null terminator.</span>
+<span class="code-line">  rep movsb ; Copy.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Connect to the server: connect(2).</span>
+<span class="code-line">  mov rax, SYSCALL_CONNECT</span>
+<span class="code-line">  mov rdi, r12</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  %define SIZEOF_SOCKADDR_UN 2+108</span>
+<span class="code-line">  mov rdx, SIZEOF_SOCKADDR_UN</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  jne die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, rdi ; Return the socket fd.</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 112</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>We are ready to talk to the X11 server!</p>
 <h2 id="sending-data-over-the-socket">
@@ -823,7 +823,7 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">%define SYSCALL_WRITE 1</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">%define SYSCALL_WRITE 1</span></code></pre>
 </div>
 <p>The C structure for the handshake in the case of success looks like this:</p>
 <div class="code-block">
@@ -831,14 +831,14 @@ static x11_connect_to_server:function
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">typedef struct {
-  u8 order;
-  u8 pad1;
-  u16 major, minor;
-  u16 auth_proto_len, auth_data_len;
-  u16 pad2;
-  // Optionally, authorization information follows, if `auth_proto_len` and `auth_data_len` are  not 0.
-} x11_connection_req_t;</code></pre>
+<pre><code class="language-c"><span class="code-line">typedef struct {</span>
+<span class="code-line">  u8 order;</span>
+<span class="code-line">  u8 pad1;</span>
+<span class="code-line">  u16 major, minor;</span>
+<span class="code-line">  u16 auth_proto_len, auth_data_len;</span>
+<span class="code-line">  u16 pad2;</span>
+<span class="code-line">  // Optionally, authorization information follows, if `auth_proto_len` and `auth_data_len` are  not 0.</span>
+<span class="code-line">} x11_connection_req_t;</span></code></pre>
 </div>
 <p><code>pad*</code> fields can be ignored since they are padding and their value is not read by the server.</p>
 <p>For our handshake, we need to set the <code>order</code> to be <code>l</code>, that is, little-endian, since X11 can be told to interpret message as big or little endian. Since x64 is little-endian, we do not want to have an endianness translation layer and so we stick to little-endian.</p>
@@ -849,7 +849,7 @@ static x11_connect_to_server:function
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">  x11_connection_req_t req = {.order = 'l', .major = 11};</code></pre>
+<pre><code class="language-c"><span class="code-line">  x11_connection_req_t req = {.order = 'l', .major = 11};</span></code></pre>
 </div>
 <p>This structure is only 12 bytes long, since we do not use authorization (we set all subsequent fields after the <code>minor_version</code> to 0).</p>
 <p>But since we will have to read the response from the server which is quite big (around 14 KiB during my testing), we will right away reserve a lot of space on the stack, 32 KiB, to be safe:</p>
@@ -858,18 +858,18 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  sub rsp, 1&lt;&lt;15
-  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.
-  mov BYTE [rsp + 1], 0
-  mov WORD [rsp + 2], 11
-  mov BYTE [rsp + 4], 0
-  mov BYTE [rsp + 5], 0
-  mov BYTE [rsp + 6], 0
-  mov BYTE [rsp + 7], 0
-  mov BYTE [rsp + 8], 0
-  mov BYTE [rsp + 9], 0
-  mov BYTE [rsp + 10], 0
-  mov BYTE [rsp + 11], 0</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  sub rsp, 1&lt;&lt;15</span>
+<span class="code-line">  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.</span>
+<span class="code-line">  mov BYTE [rsp + 1], 0</span>
+<span class="code-line">  mov WORD [rsp + 2], 11</span>
+<span class="code-line">  mov BYTE [rsp + 4], 0</span>
+<span class="code-line">  mov BYTE [rsp + 5], 0</span>
+<span class="code-line">  mov BYTE [rsp + 6], 0</span>
+<span class="code-line">  mov BYTE [rsp + 7], 0</span>
+<span class="code-line">  mov BYTE [rsp + 8], 0</span>
+<span class="code-line">  mov BYTE [rsp + 9], 0</span>
+<span class="code-line">  mov BYTE [rsp + 10], 0</span>
+<span class="code-line">  mov BYTE [rsp + 11], 0</span></code></pre>
 </div>
 <p>Then we send it to the server:</p>
 <div class="code-block">
@@ -877,15 +877,15 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  ; Send the handshake to the server: write(2).
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 12
-  syscall
-
-  cmp rax, 12 ; Check that all bytes were written.
-  jnz die</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  ; Send the handshake to the server: write(2).</span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 12</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 12 ; Check that all bytes were written.</span>
+<span class="code-line">  jnz die</span></code></pre>
 </div>
 <p>After that, we read the server response, which should be at first 8 bytes:</p>
 <div class="code-block">
@@ -893,20 +893,20 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  ; Read the server response: read(2).
-  ; Use the stack for the read buffer.
-  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 8
-  syscall
-
-  cmp rax, 8 ; Check that the server replied with 8 bytes.
-  jnz die
-
-  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).
-  jnz die</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  ; Read the server response: read(2).</span>
+<span class="code-line">  ; Use the stack for the read buffer.</span>
+<span class="code-line">  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.</span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 8</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 8 ; Check that the server replied with 8 bytes.</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).</span>
+<span class="code-line">  jnz die</span></code></pre>
 </div>
 <p>The first byte in the server response is <code>0</code> for failure and <code>1</code> for success (and <code>2</code> for authentication but we will not need it here).</p>
 <p>The server sends a big message with a lot of general information, which we will need for later, so we store certain fields in global variables located in the data section.</p>
@@ -916,19 +916,19 @@ static x11_connect_to_server:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">section .data
-
-id: dd 0
-static id:data
-
-id_base: dd 0
-static id_base:data
-
-id_mask: dd 0
-static id_mask:data
-
-root_visual_id: dd 0
-static root_visual_id:data</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">section .data</span>
+<span class="code-line"></span>
+<span class="code-line">id: dd 0</span>
+<span class="code-line">static id:data</span>
+<span class="code-line"></span>
+<span class="code-line">id_base: dd 0</span>
+<span class="code-line">static id_base:data</span>
+<span class="code-line"></span>
+<span class="code-line">id_mask: dd 0</span>
+<span class="code-line">static id_mask:data</span>
+<span class="code-line"></span>
+<span class="code-line">root_visual_id: dd 0</span>
+<span class="code-line">static root_visual_id:data</span></code></pre>
 </div>
 <p>Then we read the server response, and skip over the parts we are not interested in. This boils down to incrementing a pointer by a dynamic value, a few times. Note that since we do not do any checks here, that would be a great attack vector to trigger a stack overflow or such in our program.</p>
 <div class="code-block">
@@ -936,49 +936,49 @@ static root_visual_id:data</code></pre>
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  ; Read the rest of the server response: read(2).
-  ; Use the stack for the read buffer.
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 1&lt;&lt;15
-  syscall
-
-  cmp rax, 0 ; Check that the server replied with something.
-  jle die
-
-  ; Set id_base globally.
-  mov edx, DWORD [rsp + 4]
-  mov DWORD [id_base], edx
-
-  ; Set id_mask globally.
-  mov edx, DWORD [rsp + 8]
-  mov DWORD [id_mask], edx
-
-  ; Read the information we need, skip over the rest.
-  lea rdi, [rsp] ; Pointer that will skip over some data.
-  
-  mov cx, WORD [rsp + 16] ; Vendor length (v).
-  movzx rcx, cx
-
-  mov al, BYTE [rsp + 21]; Number of formats (n).
-  movzx rax, al ; Fill the rest of the register with zeroes to avoid garbage values.
-  imul rax, 8 ; sizeof(format) == 8
-
-  add rdi, 32 ; Skip the connection setup
-  add rdi, rcx ; Skip over the vendor information (v).
-
-  ; Skip over padding.
-  add rdi, 3
-  and rdi, -4
-
-  add rdi, rax ; Skip over the format information (n*8).
-
-  mov eax, DWORD [rdi] ; Store (and return) the window root id.
-
-  ; Set the root_visual_id globally.
-  mov edx, DWORD [rdi + 32]
-  mov DWORD [root_visual_id], edx</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  ; Read the rest of the server response: read(2).</span>
+<span class="code-line">  ; Use the stack for the read buffer.</span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 1&lt;&lt;15</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0 ; Check that the server replied with something.</span>
+<span class="code-line">  jle die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set id_base globally.</span>
+<span class="code-line">  mov edx, DWORD [rsp + 4]</span>
+<span class="code-line">  mov DWORD [id_base], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set id_mask globally.</span>
+<span class="code-line">  mov edx, DWORD [rsp + 8]</span>
+<span class="code-line">  mov DWORD [id_mask], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the information we need, skip over the rest.</span>
+<span class="code-line">  lea rdi, [rsp] ; Pointer that will skip over some data.</span>
+<span class="code-line">  </span>
+<span class="code-line">  mov cx, WORD [rsp + 16] ; Vendor length (v).</span>
+<span class="code-line">  movzx rcx, cx</span>
+<span class="code-line"></span>
+<span class="code-line">  mov al, BYTE [rsp + 21]; Number of formats (n).</span>
+<span class="code-line">  movzx rax, al ; Fill the rest of the register with zeroes to avoid garbage values.</span>
+<span class="code-line">  imul rax, 8 ; sizeof(format) == 8</span>
+<span class="code-line"></span>
+<span class="code-line">  add rdi, 32 ; Skip the connection setup</span>
+<span class="code-line">  add rdi, rcx ; Skip over the vendor information (v).</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Skip over padding.</span>
+<span class="code-line">  add rdi, 3</span>
+<span class="code-line">  and rdi, -4</span>
+<span class="code-line"></span>
+<span class="code-line">  add rdi, rax ; Skip over the format information (n*8).</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, DWORD [rdi] ; Store (and return) the window root id.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set the root_visual_id globally.</span>
+<span class="code-line">  mov edx, DWORD [rdi + 32]</span>
+<span class="code-line">  mov DWORD [root_visual_id], edx</span></code></pre>
 </div>
 <hr />
 <p>A small aside about padding, <a href="https://github.com/gaultier/blog/issues/6">thanks to a perspicacious reader</a>:</p>
@@ -991,7 +991,7 @@ static root_visual_id:data</code></pre>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#define ROUNDUP(nbytes, pad) (((nbytes) + ((pad)-1)) &amp; ~(long)((pad)-1))</code></pre>
+<pre><code class="language-c"><span class="code-line">#define ROUNDUP(nbytes, pad) (((nbytes) + ((pad)-1)) &amp; ~(long)((pad)-1))</span></code></pre>
 </div>
 <p>And it should be used so:</p>
 <div class="code-block">
@@ -999,13 +999,13 @@ static root_visual_id:data</code></pre>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">assert(ROUNDUP(0, 4) == 0);
-assert(ROUNDUP(1, 4) == 4);
-assert(ROUNDUP(2, 4) == 4);
-assert(ROUNDUP(3, 4) == 4);
-assert(ROUNDUP(4, 4) == 4);
-assert(ROUNDUP(5, 4) == 8);
-// etc</code></pre>
+<pre><code class="language-c"><span class="code-line">assert(ROUNDUP(0, 4) == 0);</span>
+<span class="code-line">assert(ROUNDUP(1, 4) == 4);</span>
+<span class="code-line">assert(ROUNDUP(2, 4) == 4);</span>
+<span class="code-line">assert(ROUNDUP(3, 4) == 4);</span>
+<span class="code-line">assert(ROUNDUP(4, 4) == 4);</span>
+<span class="code-line">assert(ROUNDUP(5, 4) == 8);</span>
+<span class="code-line">// etc</span></code></pre>
 </div>
 <p>This works, but is kind of complex. If we look at this output when compiling this code, we see that <code>gcc</code> smartly optimizes this macro down to:</p>
 <div class="code-block">
@@ -1013,8 +1013,8 @@ assert(ROUNDUP(5, 4) == 8);
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">  add     eax, 3
-  and     eax, -4</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">  add     eax, 3</span>
+<span class="code-line">  and     eax, -4</span></code></pre>
 </div>
 <p>So we use this form.</p>
 <hr />
@@ -1024,99 +1024,99 @@ assert(ROUNDUP(5, 4) == 8);
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Send the handshake to the X11 server and read the returned system information.
-; @param rdi The socket file descriptor
-; @returns The window root id (uint32_t) in rax.
-x11_send_handshake:
-static x11_send_handshake:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 1&lt;&lt;15
-  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.
-  mov BYTE [rsp + 1], 0
-  mov WORD [rsp + 2], 11
-  mov BYTE [rsp + 4], 0
-  mov BYTE [rsp + 5], 0
-  mov BYTE [rsp + 6], 0
-  mov BYTE [rsp + 7], 0
-  mov BYTE [rsp + 8], 0
-  mov BYTE [rsp + 9], 0
-  mov BYTE [rsp + 10], 0
-  mov BYTE [rsp + 11], 0
-
-  ; Send the handshake to the server: write(2).
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 12
-  syscall
-
-  cmp rax, 12 ; Check that all bytes were written.
-  jnz die
-
-  ; Read the server response: read(2).
-  ; Use the stack for the read buffer.
-  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 8
-  syscall
-
-  cmp rax, 8 ; Check that the server replied with 8 bytes.
-  jnz die
-
-  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).
-  jnz die
-
-  ; Read the rest of the server response: read(2).
-  ; Use the stack for the read buffer.
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 1&lt;&lt;15
-  syscall
-
-  cmp rax, 0 ; Check that the server replied with something.
-  jle die
-
-  ; Set id_base globally.
-  mov edx, DWORD [rsp + 4]
-  mov DWORD [id_base], edx
-
-  ; Set id_mask globally.
-  mov edx, DWORD [rsp + 8]
-  mov DWORD [id_mask], edx
-
-  ; Read the information we need, skip over the rest.
-  lea rdi, [rsp] ; Pointer that will skip over some data.
-  
-  mov cx, WORD [rsp + 16] ; Vendor length (v).
-  movzx rcx, cx
-
-  mov al, BYTE [rsp + 21]; Number of formats (n).
-  movzx rax, al ; Fill the rest of the register with zeroes to avoid garbage values.
-  imul rax, 8 ; sizeof(format) == 8
-
-  add rdi, 32 ; Skip the connection setup
-  add rdi, rcx ; Skip over the vendor information (v).
-
-  ; Skip over padding.
-  add rdi, 3
-  and rdi, -4
-
-  add rdi, rax ; Skip over the format information (n*8).
-
-  mov eax, DWORD [rdi] ; Store (and return) the window root id.
-
-  ; Set the root_visual_id globally.
-  mov edx, DWORD [rdi + 32]
-  mov DWORD [root_visual_id], edx
-
-  add rsp, 1&lt;&lt;15
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Send the handshake to the X11 server and read the returned system information.</span>
+<span class="code-line">; @param rdi The socket file descriptor</span>
+<span class="code-line">; @returns The window root id (uint32_t) in rax.</span>
+<span class="code-line">x11_send_handshake:</span>
+<span class="code-line">static x11_send_handshake:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 1&lt;&lt;15</span>
+<span class="code-line">  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.</span>
+<span class="code-line">  mov BYTE [rsp + 1], 0</span>
+<span class="code-line">  mov WORD [rsp + 2], 11</span>
+<span class="code-line">  mov BYTE [rsp + 4], 0</span>
+<span class="code-line">  mov BYTE [rsp + 5], 0</span>
+<span class="code-line">  mov BYTE [rsp + 6], 0</span>
+<span class="code-line">  mov BYTE [rsp + 7], 0</span>
+<span class="code-line">  mov BYTE [rsp + 8], 0</span>
+<span class="code-line">  mov BYTE [rsp + 9], 0</span>
+<span class="code-line">  mov BYTE [rsp + 10], 0</span>
+<span class="code-line">  mov BYTE [rsp + 11], 0</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Send the handshake to the server: write(2).</span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 12</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 12 ; Check that all bytes were written.</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the server response: read(2).</span>
+<span class="code-line">  ; Use the stack for the read buffer.</span>
+<span class="code-line">  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.</span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 8</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 8 ; Check that the server replied with 8 bytes.</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the rest of the server response: read(2).</span>
+<span class="code-line">  ; Use the stack for the read buffer.</span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 1&lt;&lt;15</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0 ; Check that the server replied with something.</span>
+<span class="code-line">  jle die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set id_base globally.</span>
+<span class="code-line">  mov edx, DWORD [rsp + 4]</span>
+<span class="code-line">  mov DWORD [id_base], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set id_mask globally.</span>
+<span class="code-line">  mov edx, DWORD [rsp + 8]</span>
+<span class="code-line">  mov DWORD [id_mask], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the information we need, skip over the rest.</span>
+<span class="code-line">  lea rdi, [rsp] ; Pointer that will skip over some data.</span>
+<span class="code-line">  </span>
+<span class="code-line">  mov cx, WORD [rsp + 16] ; Vendor length (v).</span>
+<span class="code-line">  movzx rcx, cx</span>
+<span class="code-line"></span>
+<span class="code-line">  mov al, BYTE [rsp + 21]; Number of formats (n).</span>
+<span class="code-line">  movzx rax, al ; Fill the rest of the register with zeroes to avoid garbage values.</span>
+<span class="code-line">  imul rax, 8 ; sizeof(format) == 8</span>
+<span class="code-line"></span>
+<span class="code-line">  add rdi, 32 ; Skip the connection setup</span>
+<span class="code-line">  add rdi, rcx ; Skip over the vendor information (v).</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Skip over padding.</span>
+<span class="code-line">  add rdi, 3</span>
+<span class="code-line">  and rdi, -4</span>
+<span class="code-line"></span>
+<span class="code-line">  add rdi, rax ; Skip over the format information (n*8).</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, DWORD [rdi] ; Store (and return) the window root id.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set the root_visual_id globally.</span>
+<span class="code-line">  mov edx, DWORD [rdi + 32]</span>
+<span class="code-line">  mov DWORD [root_visual_id], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 1&lt;&lt;15</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <blockquote>
 <p>From this point on, I will assume you are familiar with the basics of assembly and X11 and will not go as much into details.</p>
@@ -1133,26 +1133,26 @@ static x11_send_handshake:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Increment the global id.
-; @return The new id.
-x11_next_id:
-static x11_next_id:function
-  push rbp
-  mov rbp, rsp
-
-  mov eax, DWORD [id] ; Load global id.
-
-  mov edi, DWORD [id_base] ; Load global id_base.
-  mov edx, DWORD [id_mask] ; Load global id_mask.
-
-  ; Return: id_mask &amp; (id) | id_base
-  and eax, edx
-  or eax, edi
-
-  add DWORD [id], 1 ; Increment id.
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Increment the global id.</span>
+<span class="code-line">; @return The new id.</span>
+<span class="code-line">x11_next_id:</span>
+<span class="code-line">static x11_next_id:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, DWORD [id] ; Load global id.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov edi, DWORD [id_base] ; Load global id_base.</span>
+<span class="code-line">  mov edx, DWORD [id_mask] ; Load global id_mask.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Return: id_mask &amp; (id) | id_base</span>
+<span class="code-line">  and eax, edx</span>
+<span class="code-line">  or eax, edi</span>
+<span class="code-line"></span>
+<span class="code-line">  add DWORD [id], 1 ; Increment id.</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <h2 id="opening-a-font">
   <a class="title" href="#opening-a-font">Opening a font</a>
@@ -1166,43 +1166,43 @@ static x11_next_id:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Open the font on the server side.
-; @param rdi The socket file descriptor.
-; @param esi The font id.
-x11_open_font:
-static x11_open_font:function
-  push rbp
-  mov rbp, rsp
-
-  %define OPEN_FONT_NAME_BYTE_COUNT 5
-  %define OPEN_FONT_PADDING ((4 - (OPEN_FONT_NAME_BYTE_COUNT % 4)) % 4)
-  %define OPEN_FONT_PACKET_U32_COUNT (3 + (OPEN_FONT_NAME_BYTE_COUNT + OPEN_FONT_PADDING) / 4)
-  %define X11_OP_REQ_OPEN_FONT 0x2d
-
-  sub rsp, 6*8
-  mov DWORD [rsp + 0*4], X11_OP_REQ_OPEN_FONT | (OPEN_FONT_NAME_BYTE_COUNT &lt;&lt; 16)
-  mov DWORD [rsp + 1*4], esi
-  mov DWORD [rsp + 2*4], OPEN_FONT_NAME_BYTE_COUNT
-  mov BYTE [rsp + 3*4 + 0], 'f'
-  mov BYTE [rsp + 3*4 + 1], 'i'
-  mov BYTE [rsp + 3*4 + 2], 'x'
-  mov BYTE [rsp + 3*4 + 3], 'e'
-  mov BYTE [rsp + 3*4 + 4], 'd'
-
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, OPEN_FONT_PACKET_U32_COUNT*4
-  syscall
-
-  cmp rax, OPEN_FONT_PACKET_U32_COUNT*4
-  jnz die
-
-  add rsp, 6*8
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Open the font on the server side.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The font id.</span>
+<span class="code-line">x11_open_font:</span>
+<span class="code-line">static x11_open_font:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  %define OPEN_FONT_NAME_BYTE_COUNT 5</span>
+<span class="code-line">  %define OPEN_FONT_PADDING ((4 - (OPEN_FONT_NAME_BYTE_COUNT % 4)) % 4)</span>
+<span class="code-line">  %define OPEN_FONT_PACKET_U32_COUNT (3 + (OPEN_FONT_NAME_BYTE_COUNT + OPEN_FONT_PADDING) / 4)</span>
+<span class="code-line">  %define X11_OP_REQ_OPEN_FONT 0x2d</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 6*8</span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_OPEN_FONT | (OPEN_FONT_NAME_BYTE_COUNT &lt;&lt; 16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], OPEN_FONT_NAME_BYTE_COUNT</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 0], 'f'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 1], 'i'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 2], 'x'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 3], 'e'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 4], 'd'</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, OPEN_FONT_PACKET_U32_COUNT*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, OPEN_FONT_PACKET_U32_COUNT*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 6*8</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <h2 id="creating-a-graphical-context">
   <a class="title" href="#creating-a-graphical-context">Creating a graphical context</a>
@@ -1216,50 +1216,50 @@ static x11_open_font:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Create a X11 graphical context.
-; @param rdi The socket file descriptor.
-; @param esi The graphical context id.
-; @param edx The window root id.
-; @param ecx The font id.
-x11_create_gc:
-static x11_create_gc:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 8*8
-
-%define X11_OP_REQ_CREATE_GC 0x37
-%define X11_FLAG_GC_BG 0x00000004
-%define X11_FLAG_GC_FG 0x00000008
-%define X11_FLAG_GC_FONT 0x00004000
-%define X11_FLAG_GC_EXPOSE 0x00010000
-
-%define CREATE_GC_FLAGS X11_FLAG_GC_BG | X11_FLAG_GC_FG | X11_FLAG_GC_FONT
-%define CREATE_GC_PACKET_FLAG_COUNT 3
-%define CREATE_GC_PACKET_U32_COUNT (4 + CREATE_GC_PACKET_FLAG_COUNT)
-%define MY_COLOR_RGB 0x0000ffff
-
-  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_GC | (CREATE_GC_PACKET_U32_COUNT&lt;&lt;16)
-  mov DWORD [rsp + 1*4], esi
-  mov DWORD [rsp + 2*4], edx
-  mov DWORD [rsp + 3*4], CREATE_GC_FLAGS
-  mov DWORD [rsp + 4*4], MY_COLOR_RGB
-  mov DWORD [rsp + 5*4], 0
-  mov DWORD [rsp + 6*4], ecx
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, CREATE_GC_PACKET_U32_COUNT*4
-  syscall
-
-  cmp rax, CREATE_GC_PACKET_U32_COUNT*4
-  jnz die
-  
-  add rsp, 8*8
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Create a X11 graphical context.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The graphical context id.</span>
+<span class="code-line">; @param edx The window root id.</span>
+<span class="code-line">; @param ecx The font id.</span>
+<span class="code-line">x11_create_gc:</span>
+<span class="code-line">static x11_create_gc:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 8*8</span>
+<span class="code-line"></span>
+<span class="code-line">%define X11_OP_REQ_CREATE_GC 0x37</span>
+<span class="code-line">%define X11_FLAG_GC_BG 0x00000004</span>
+<span class="code-line">%define X11_FLAG_GC_FG 0x00000008</span>
+<span class="code-line">%define X11_FLAG_GC_FONT 0x00004000</span>
+<span class="code-line">%define X11_FLAG_GC_EXPOSE 0x00010000</span>
+<span class="code-line"></span>
+<span class="code-line">%define CREATE_GC_FLAGS X11_FLAG_GC_BG | X11_FLAG_GC_FG | X11_FLAG_GC_FONT</span>
+<span class="code-line">%define CREATE_GC_PACKET_FLAG_COUNT 3</span>
+<span class="code-line">%define CREATE_GC_PACKET_U32_COUNT (4 + CREATE_GC_PACKET_FLAG_COUNT)</span>
+<span class="code-line">%define MY_COLOR_RGB 0x0000ffff</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_GC | (CREATE_GC_PACKET_U32_COUNT&lt;&lt;16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], edx</span>
+<span class="code-line">  mov DWORD [rsp + 3*4], CREATE_GC_FLAGS</span>
+<span class="code-line">  mov DWORD [rsp + 4*4], MY_COLOR_RGB</span>
+<span class="code-line">  mov DWORD [rsp + 5*4], 0</span>
+<span class="code-line">  mov DWORD [rsp + 6*4], ecx</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, CREATE_GC_PACKET_U32_COUNT*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, CREATE_GC_PACKET_U32_COUNT*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line">  </span>
+<span class="code-line">  add rsp, 8*8</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <h2 id="creating-the-window">
   <a class="title" href="#creating-the-window">Creating the window</a>
@@ -1273,56 +1273,56 @@ We also provide the desired x and y coordinates of the window, as well as the de
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Create the X11 window.
-; @param rdi The socket file descriptor.
-; @param esi The new window id.
-; @param edx The window root id.
-; @param ecx The root visual id.
-; @param r8d Packed x and y.
-; @param r9d Packed w and h.
-x11_create_window:
-static x11_create_window:function
-  push rbp
-  mov rbp, rsp
-
-  %define X11_OP_REQ_CREATE_WINDOW 0x01
-  %define X11_FLAG_WIN_BG_COLOR 0x00000002
-  %define X11_EVENT_FLAG_KEY_RELEASE 0x0002
-  %define X11_EVENT_FLAG_EXPOSURE 0x8000
-  %define X11_FLAG_WIN_EVENT 0x00000800
-  
-  %define CREATE_WINDOW_FLAG_COUNT 2
-  %define CREATE_WINDOW_PACKET_U32_COUNT (8 + CREATE_WINDOW_FLAG_COUNT)
-  %define CREATE_WINDOW_BORDER 1
-  %define CREATE_WINDOW_GROUP 1
-
-  sub rsp, 12*8
-
-  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_WINDOW | (CREATE_WINDOW_PACKET_U32_COUNT &lt;&lt; 16)
-  mov DWORD [rsp + 1*4], esi
-  mov DWORD [rsp + 2*4], edx
-  mov DWORD [rsp + 3*4], r8d
-  mov DWORD [rsp + 4*4], r9d
-  mov DWORD [rsp + 5*4], CREATE_WINDOW_GROUP | (CREATE_WINDOW_BORDER &lt;&lt; 16)
-  mov DWORD [rsp + 6*4], ecx
-  mov DWORD [rsp + 7*4], X11_FLAG_WIN_BG_COLOR | X11_FLAG_WIN_EVENT
-  mov DWORD [rsp + 8*4], 0
-  mov DWORD [rsp + 9*4], X11_EVENT_FLAG_KEY_RELEASE | X11_EVENT_FLAG_EXPOSURE
-
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, CREATE_WINDOW_PACKET_U32_COUNT*4
-  syscall
-
-  cmp rax, CREATE_WINDOW_PACKET_U32_COUNT*4
-  jnz die
-
-  add rsp, 12*8
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Create the X11 window.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The new window id.</span>
+<span class="code-line">; @param edx The window root id.</span>
+<span class="code-line">; @param ecx The root visual id.</span>
+<span class="code-line">; @param r8d Packed x and y.</span>
+<span class="code-line">; @param r9d Packed w and h.</span>
+<span class="code-line">x11_create_window:</span>
+<span class="code-line">static x11_create_window:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  %define X11_OP_REQ_CREATE_WINDOW 0x01</span>
+<span class="code-line">  %define X11_FLAG_WIN_BG_COLOR 0x00000002</span>
+<span class="code-line">  %define X11_EVENT_FLAG_KEY_RELEASE 0x0002</span>
+<span class="code-line">  %define X11_EVENT_FLAG_EXPOSURE 0x8000</span>
+<span class="code-line">  %define X11_FLAG_WIN_EVENT 0x00000800</span>
+<span class="code-line">  </span>
+<span class="code-line">  %define CREATE_WINDOW_FLAG_COUNT 2</span>
+<span class="code-line">  %define CREATE_WINDOW_PACKET_U32_COUNT (8 + CREATE_WINDOW_FLAG_COUNT)</span>
+<span class="code-line">  %define CREATE_WINDOW_BORDER 1</span>
+<span class="code-line">  %define CREATE_WINDOW_GROUP 1</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 12*8</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_WINDOW | (CREATE_WINDOW_PACKET_U32_COUNT &lt;&lt; 16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], edx</span>
+<span class="code-line">  mov DWORD [rsp + 3*4], r8d</span>
+<span class="code-line">  mov DWORD [rsp + 4*4], r9d</span>
+<span class="code-line">  mov DWORD [rsp + 5*4], CREATE_WINDOW_GROUP | (CREATE_WINDOW_BORDER &lt;&lt; 16)</span>
+<span class="code-line">  mov DWORD [rsp + 6*4], ecx</span>
+<span class="code-line">  mov DWORD [rsp + 7*4], X11_FLAG_WIN_BG_COLOR | X11_FLAG_WIN_EVENT</span>
+<span class="code-line">  mov DWORD [rsp + 8*4], 0</span>
+<span class="code-line">  mov DWORD [rsp + 9*4], X11_EVENT_FLAG_KEY_RELEASE | X11_EVENT_FLAG_EXPOSURE</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, CREATE_WINDOW_PACKET_U32_COUNT*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, CREATE_WINDOW_PACKET_U32_COUNT*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 12*8</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <h2 id="mapping-the-window">
   <a class="title" href="#mapping-the-window">Mapping the window</a>
@@ -1335,33 +1335,33 @@ static x11_create_window:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Map a X11 window.
-; @param rdi The socket file descriptor.
-; @param esi The window id.
-x11_map_window:
-static x11_map_window:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 16
-
-  %define X11_OP_REQ_MAP_WINDOW 0x08
-  mov DWORD [rsp + 0*4], X11_OP_REQ_MAP_WINDOW | (2&lt;&lt;16)
-  mov DWORD [rsp + 1*4], esi
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 2*4
-  syscall
-
-  cmp rax, 2*4
-  jnz die
-
-  add rsp, 16
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Map a X11 window.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The window id.</span>
+<span class="code-line">x11_map_window:</span>
+<span class="code-line">static x11_map_window:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  %define X11_OP_REQ_MAP_WINDOW 0x08</span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_MAP_WINDOW | (2&lt;&lt;16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 2*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 2*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>We now have a black window:</p>
 <p><img src="x11_x64_black_window.png" alt="Black window" width="1179" height="775" loading="lazy" decoding="async" /></p>
@@ -1383,37 +1383,37 @@ The solution is to use the <code>poll(2)</code> system call to be awoken by the 
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Set a file descriptor in non-blocking mode.
-; @param rdi The file descriptor.
-set_fd_non_blocking:
-static set_fd_non_blocking:function
-  push rbp
-  mov rbp, rsp
-
-  mov rax, SYSCALL_FCNTL
-  mov rdi, rdi 
-  mov rsi, F_GETFL
-  mov rdx, 0
-  syscall
-
-  cmp rax, 0
-  jl die
-
-  ; `or` the current file status flag with O_NONBLOCK.
-  mov rdx, rax
-  or rdx, O_NONBLOCK
-
-  mov rax, SYSCALL_FCNTL
-  mov rdi, rdi 
-  mov rsi, F_SETFL
-  mov rdx, rdx
-  syscall
-
-  cmp rax, 0
-  jl die
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Set a file descriptor in non-blocking mode.</span>
+<span class="code-line">; @param rdi The file descriptor.</span>
+<span class="code-line">set_fd_non_blocking:</span>
+<span class="code-line">static set_fd_non_blocking:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_FCNTL</span>
+<span class="code-line">  mov rdi, rdi </span>
+<span class="code-line">  mov rsi, F_GETFL</span>
+<span class="code-line">  mov rdx, 0</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  jl die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; `or` the current file status flag with O_NONBLOCK.</span>
+<span class="code-line">  mov rdx, rax</span>
+<span class="code-line">  or rdx, O_NONBLOCK</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_FCNTL</span>
+<span class="code-line">  mov rdi, rdi </span>
+<span class="code-line">  mov rsi, F_SETFL</span>
+<span class="code-line">  mov rdx, rdx</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  jl die</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>Then, we write a small function to read data on the socket. For simplicity, we only read 32 bytes of data, because most messages from X11 are of this size. We also return the first byte which contains the event type.</p>
 <div class="code-block">
@@ -1421,30 +1421,30 @@ static set_fd_non_blocking:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Read the X11 server reply.
-; @return The message code in al.
-x11_read_reply:
-static x11_read_reply:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 32
-  
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 32
-  syscall
-
-  cmp rax, 1
-  jle die
-
-  mov al, BYTE [rsp]
-
-  add rsp, 32
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Read the X11 server reply.</span>
+<span class="code-line">; @return The message code in al.</span>
+<span class="code-line">x11_read_reply:</span>
+<span class="code-line">static x11_read_reply:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 32</span>
+<span class="code-line">  </span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 32</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 1</span>
+<span class="code-line">  jle die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov al, BYTE [rsp]</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 32</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>We now can poll. If an error occurs or the other side has closed their end of the socket, we exit the program.</p>
 <div class="code-block">
@@ -1452,54 +1452,54 @@ static x11_read_reply:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Poll indefinitely messages from the X11 server with poll(2).
-; @param rdi The socket file descriptor.
-; @param esi The window id.
-; @param edx The gc id.
-poll_messages:
-static poll_messages:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 32
-
-  %define POLLIN 0x001
-  %define POLLPRI 0x002
-  %define POLLOUT 0x004
-  %define POLLERR  0x008
-  %define POLLHUP  0x010
-  %define POLLNVAL 0x020
-
-  mov DWORD [rsp + 0*4], edi
-  mov DWORD [rsp + 1*4], POLLIN
-
-  mov DWORD [rsp + 16], esi ; window id
-  mov DWORD [rsp + 20], edx ; gc id
-
-  .loop:
-    mov rax, SYSCALL_POLL
-    lea rdi, [rsp]
-    mov rsi, 1
-    mov rdx, -1
-    syscall
-
-    cmp rax, 0
-    jle die
-
-    cmp DWORD [rsp + 2*4], POLLERR  
-    je die
-
-    cmp DWORD [rsp + 2*4], POLLHUP  
-    je die
-
-    mov rdi, [rsp + 0*4]
-    call x11_read_reply
-
-    jmp .loop
-
-  add rsp, 32
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Poll indefinitely messages from the X11 server with poll(2).</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The window id.</span>
+<span class="code-line">; @param edx The gc id.</span>
+<span class="code-line">poll_messages:</span>
+<span class="code-line">static poll_messages:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 32</span>
+<span class="code-line"></span>
+<span class="code-line">  %define POLLIN 0x001</span>
+<span class="code-line">  %define POLLPRI 0x002</span>
+<span class="code-line">  %define POLLOUT 0x004</span>
+<span class="code-line">  %define POLLERR  0x008</span>
+<span class="code-line">  %define POLLHUP  0x010</span>
+<span class="code-line">  %define POLLNVAL 0x020</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 0*4], edi</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], POLLIN</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 16], esi ; window id</span>
+<span class="code-line">  mov DWORD [rsp + 20], edx ; gc id</span>
+<span class="code-line"></span>
+<span class="code-line">  .loop:</span>
+<span class="code-line">    mov rax, SYSCALL_POLL</span>
+<span class="code-line">    lea rdi, [rsp]</span>
+<span class="code-line">    mov rsi, 1</span>
+<span class="code-line">    mov rdx, -1</span>
+<span class="code-line">    syscall</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp rax, 0</span>
+<span class="code-line">    jle die</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp DWORD [rsp + 2*4], POLLERR  </span>
+<span class="code-line">    je die</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp DWORD [rsp + 2*4], POLLHUP  </span>
+<span class="code-line">    je die</span>
+<span class="code-line"></span>
+<span class="code-line">    mov rdi, [rsp + 0*4]</span>
+<span class="code-line">    call x11_read_reply</span>
+<span class="code-line"></span>
+<span class="code-line">    jmp .loop</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 32</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <h2 id="drawing-text">
   <a class="title" href="#drawing-text">Drawing text</a>
@@ -1512,72 +1512,72 @@ static poll_messages:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Draw text in a X11 window with server-side text rendering.
-; @param rdi The socket file descriptor.
-; @param rsi The text string.
-; @param edx The text string length in bytes.
-; @param ecx The window id.
-; @param r8d The gc id.
-; @param r9d Packed x and y.
-x11_draw_text:
-static x11_draw_text:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 1024
-
-  mov DWORD [rsp + 1*4], ecx ; Store the window id directly in the packet data on the stack.
-  mov DWORD [rsp + 2*4], r8d ; Store the gc id directly in the packet data on the stack.
-  mov DWORD [rsp + 3*4], r9d ; Store x, y directly in the packet data on the stack.
-
-  mov r8d, edx ; Store the string length in r8 since edx will be overwritten next.
-  mov QWORD [rsp + 1024 - 8], rdi ; Store the socket file descriptor on the stack to free the register.
-
-  ; Compute padding and packet u32 count with division and modulo 4.
-  mov eax, edx ; Put dividend in eax.
-  mov ecx, 4 ; Put divisor in ecx.
-  cdq ; Sign extend.
-  idiv ecx ; Compute eax / ecx, and put the remainder (i.e. modulo) in edx.
-  ; LLVM optimizer magic: `(4-x)%4 == -x &amp; 3`, for some reason.
-  neg edx
-  and edx, 3
-  mov r9d, edx ; Store padding in r9.
-
-  mov eax, r8d 
-  add eax, r9d
-  shr eax, 2 ; Compute: eax /= 4
-  add eax, 4 ; eax now contains the packet u32 count.
-
-
-  %define X11_OP_REQ_IMAGE_TEXT8 0x4c
-  mov DWORD [rsp + 0*4], r8d
-  shl DWORD [rsp + 0*4], 8
-  or DWORD [rsp + 0*4], X11_OP_REQ_IMAGE_TEXT8
-  mov ecx, eax
-  shl ecx, 16
-  or [rsp + 0*4], ecx
-
-  ; Copy the text string into the packet data on the stack.
-  mov rsi, rsi ; Source string in rsi.
-  lea rdi, [rsp + 4*4] ; Destination
-  cld ; Move forward
-  mov ecx, r8d ; String length.
-  rep movsb ; Copy.
-
-  mov rdx, rax ; packet u32 count
-  imul rdx, 4
-  mov rax, SYSCALL_WRITE
-  mov rdi, QWORD [rsp + 1024 - 8] ; fd
-  lea rsi, [rsp]
-  syscall
-
-  cmp rax, rdx
-  jnz die
-
-  add rsp, 1024
-
-  pop rbp
-  ret</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Draw text in a X11 window with server-side text rendering.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param rsi The text string.</span>
+<span class="code-line">; @param edx The text string length in bytes.</span>
+<span class="code-line">; @param ecx The window id.</span>
+<span class="code-line">; @param r8d The gc id.</span>
+<span class="code-line">; @param r9d Packed x and y.</span>
+<span class="code-line">x11_draw_text:</span>
+<span class="code-line">static x11_draw_text:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 1024</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 1*4], ecx ; Store the window id directly in the packet data on the stack.</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], r8d ; Store the gc id directly in the packet data on the stack.</span>
+<span class="code-line">  mov DWORD [rsp + 3*4], r9d ; Store x, y directly in the packet data on the stack.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov r8d, edx ; Store the string length in r8 since edx will be overwritten next.</span>
+<span class="code-line">  mov QWORD [rsp + 1024 - 8], rdi ; Store the socket file descriptor on the stack to free the register.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Compute padding and packet u32 count with division and modulo 4.</span>
+<span class="code-line">  mov eax, edx ; Put dividend in eax.</span>
+<span class="code-line">  mov ecx, 4 ; Put divisor in ecx.</span>
+<span class="code-line">  cdq ; Sign extend.</span>
+<span class="code-line">  idiv ecx ; Compute eax / ecx, and put the remainder (i.e. modulo) in edx.</span>
+<span class="code-line">  ; LLVM optimizer magic: `(4-x)%4 == -x &amp; 3`, for some reason.</span>
+<span class="code-line">  neg edx</span>
+<span class="code-line">  and edx, 3</span>
+<span class="code-line">  mov r9d, edx ; Store padding in r9.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, r8d </span>
+<span class="code-line">  add eax, r9d</span>
+<span class="code-line">  shr eax, 2 ; Compute: eax /= 4</span>
+<span class="code-line">  add eax, 4 ; eax now contains the packet u32 count.</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  %define X11_OP_REQ_IMAGE_TEXT8 0x4c</span>
+<span class="code-line">  mov DWORD [rsp + 0*4], r8d</span>
+<span class="code-line">  shl DWORD [rsp + 0*4], 8</span>
+<span class="code-line">  or DWORD [rsp + 0*4], X11_OP_REQ_IMAGE_TEXT8</span>
+<span class="code-line">  mov ecx, eax</span>
+<span class="code-line">  shl ecx, 16</span>
+<span class="code-line">  or [rsp + 0*4], ecx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Copy the text string into the packet data on the stack.</span>
+<span class="code-line">  mov rsi, rsi ; Source string in rsi.</span>
+<span class="code-line">  lea rdi, [rsp + 4*4] ; Destination</span>
+<span class="code-line">  cld ; Move forward</span>
+<span class="code-line">  mov ecx, r8d ; String length.</span>
+<span class="code-line">  rep movsb ; Copy.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdx, rax ; packet u32 count</span>
+<span class="code-line">  imul rdx, 4</span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, QWORD [rsp + 1024 - 8] ; fd</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, rdx</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 1024</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span></code></pre>
 </div>
 <p>We then call this function inside the polling loop, and we store the 'exposed' state in a boolean on the stack to know whether we should render the text or not:</p>
 <div class="code-block">
@@ -1585,28 +1585,28 @@ static x11_draw_text:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">    %define X11_EVENT_EXPOSURE 0xc
-    cmp eax, X11_EVENT_EXPOSURE
-    jnz .received_other_event
-
-    .received_exposed_event:
-    mov BYTE [rsp + 24], 1 ; Mark as exposed.
-
-    .received_other_event:
-
-    cmp BYTE [rsp + 24], 1 ; exposed?
-    jnz .loop
-
-    .draw_text:
-      mov rdi, [rsp + 0*4] ; socket fd
-      lea rsi, [hello_world] ; string
-      mov edx, 13 ; length
-      mov ecx, [rsp + 16] ; window id
-      mov r8d, [rsp + 20] ; gc id
-      mov r9d, 100 ; x
-      shl r9d, 16
-      or r9d, 100 ; y
-      call x11_draw_text</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">    %define X11_EVENT_EXPOSURE 0xc</span>
+<span class="code-line">    cmp eax, X11_EVENT_EXPOSURE</span>
+<span class="code-line">    jnz .received_other_event</span>
+<span class="code-line"></span>
+<span class="code-line">    .received_exposed_event:</span>
+<span class="code-line">    mov BYTE [rsp + 24], 1 ; Mark as exposed.</span>
+<span class="code-line"></span>
+<span class="code-line">    .received_other_event:</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp BYTE [rsp + 24], 1 ; exposed?</span>
+<span class="code-line">    jnz .loop</span>
+<span class="code-line"></span>
+<span class="code-line">    .draw_text:</span>
+<span class="code-line">      mov rdi, [rsp + 0*4] ; socket fd</span>
+<span class="code-line">      lea rsi, [hello_world] ; string</span>
+<span class="code-line">      mov edx, 13 ; length</span>
+<span class="code-line">      mov ecx, [rsp + 16] ; window id</span>
+<span class="code-line">      mov r8d, [rsp + 20] ; gc id</span>
+<span class="code-line">      mov r9d, 100 ; x</span>
+<span class="code-line">      shl r9d, 16</span>
+<span class="code-line">      or r9d, 100 ; y</span>
+<span class="code-line">      call x11_draw_text</span></code></pre>
 </div>
 <p>Finally, we see our <code>Hello, world!</code> text displayed inside the window:</p>
 <p><img src="x11_x64_final.png" alt="Result" width="1179" height="775" loading="lazy" decoding="async" /></p>
@@ -1640,638 +1640,638 @@ static x11_draw_text:function
     <span>X86asm</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-x86asm">; Build with: nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main 
-
-BITS 64 ; 64 bits.
-CPU X64 ; Target the x86_64 family of CPUs.
-
-section .rodata
-
-sun_path: db &quot;/tmp/.X11-unix/X0&quot;, 0
-static sun_path:data
-
-hello_world: db &quot;Hello, world!&quot;
-static hello_world:data
-
-section .data
-
-id: dd 0
-static id:data
-
-id_base: dd 0
-static id_base:data
-
-id_mask: dd 0
-static id_mask:data
-
-root_visual_id: dd 0
-static root_visual_id:data
-
-
-section .text
-
-%define AF_UNIX 1
-%define SOCK_STREAM 1
-
-%define SYSCALL_READ 0
-%define SYSCALL_WRITE 1
-%define SYSCALL_POLL 7
-%define SYSCALL_SOCKET 41
-%define SYSCALL_CONNECT 42
-%define SYSCALL_EXIT 60
-%define SYSCALL_FCNTL 72
-
-; Create a UNIX domain socket and connect to the X11 server.
-; @returns The socket file descriptor.
-x11_connect_to_server:
-static x11_connect_to_server:function
-  push rbp
-  mov rbp, rsp 
-
-  ; Open a Unix socket: socket(2).
-  mov rax, SYSCALL_SOCKET
-  mov rdi, AF_UNIX ; Unix socket.
-  mov rsi, SOCK_STREAM ; Stream oriented.
-  mov rdx, 0 ; Automatic protocol.
-  syscall
-
-  cmp rax, 0
-  js die
-
-  mov rdi, rax ; Store socket fd in `rdi` for the remainder of the function.
-
-  sub rsp, 112 ; Store struct sockaddr_un on the stack.
-
-  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX
-  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.
-  lea rsi, sun_path
-  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.
-  lea rdi, [rsp + 2]
-  cld ; Move forward
-  mov ecx, 19 ; Length is 19 with the null terminator.
-  rep movsb ; Copy.
-
-  ; Connect to the server: connect(2).
-  mov rax, SYSCALL_CONNECT
-  mov rdi, r12
-  lea rsi, [rsp]
-  %define SIZEOF_SOCKADDR_UN 2+108
-  mov rdx, SIZEOF_SOCKADDR_UN
-  syscall
-
-  cmp rax, 0
-  jne die
-
-  mov rax, rdi ; Return the socket fd.
-
-  add rsp, 112
-  pop rbp
-  ret
-
-; Send the handshake to the X11 server and read the returned system information.
-; @param rdi The socket file descriptor
-; @returns The window root id (uint32_t) in rax.
-x11_send_handshake:
-static x11_send_handshake:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 1&lt;&lt;15
-  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.
-  mov BYTE [rsp + 1], 0
-  mov WORD [rsp + 2], 11
-  mov BYTE [rsp + 4], 0
-  mov BYTE [rsp + 5], 0
-  mov BYTE [rsp + 6], 0
-  mov BYTE [rsp + 7], 0
-  mov BYTE [rsp + 8], 0
-  mov BYTE [rsp + 9], 0
-  mov BYTE [rsp + 10], 0
-  mov BYTE [rsp + 11], 0
-
-  ; Send the handshake to the server: write(2).
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 12
-  syscall
-
-  cmp rax, 12 ; Check that all bytes were written.
-  jnz die
-
-  ; Read the server response: read(2).
-  ; Use the stack for the read buffer.
-  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 8
-  syscall
-
-  cmp rax, 8 ; Check that the server replied with 8 bytes.
-  jnz die
-
-  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).
-  jnz die
-
-  ; Read the rest of the server response: read(2).
-  ; Use the stack for the read buffer.
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 1&lt;&lt;15
-  syscall
-
-  cmp rax, 0 ; Check that the server replied with something.
-  jle die
-
-  ; Set id_base globally.
-  mov edx, DWORD [rsp + 4]
-  mov DWORD [id_base], edx
-
-  ; Set id_mask globally.
-  mov edx, DWORD [rsp + 8]
-  mov DWORD [id_mask], edx
-
-  ; Read the information we need, skip over the rest.
-  lea rdi, [rsp] ; Pointer that will skip over some data.
-  
-  mov cx, WORD [rsp + 16] ; Vendor length (v).
-  movzx rcx, cx
-
-  mov al, BYTE [rsp + 21]; Number of formats (n).
-  movzx rax, al ; Fill the rest of the register with zeroes to avoid garbage values.
-  imul rax, 8 ; sizeof(format) == 8
-
-  add rdi, 32 ; Skip the connection setup
-
-  ; Skip over padding.
-  add rdi, 3
-  and rdi, -4
-
-  add rdi, rcx ; Skip over the vendor information (v).
-  add rdi, rax ; Skip over the format information (n*8).
-
-  mov eax, DWORD [rdi] ; Store (and return) the window root id.
-
-  ; Set the root_visual_id globally.
-  mov edx, DWORD [rdi + 32]
-  mov DWORD [root_visual_id], edx
-
-  add rsp, 1&lt;&lt;15
-  pop rbp
-  ret
-
-; Increment the global id.
-; @return The new id.
-x11_next_id:
-static x11_next_id:function
-  push rbp
-  mov rbp, rsp
-
-  mov eax, DWORD [id] ; Load global id.
-
-  mov edi, DWORD [id_base] ; Load global id_base.
-  mov edx, DWORD [id_mask] ; Load global id_mask.
-
-  ; Return: id_mask &amp; (id) | id_base
-  and eax, edx
-  or eax, edi
-
-  add DWORD [id], 1 ; Increment id.
-
-  pop rbp
-  ret
-
-; Open the font on the server side.
-; @param rdi The socket file descriptor.
-; @param esi The font id.
-x11_open_font:
-static x11_open_font:function
-  push rbp
-  mov rbp, rsp
-
-  %define OPEN_FONT_NAME_BYTE_COUNT 5
-  %define OPEN_FONT_PADDING ((4 - (OPEN_FONT_NAME_BYTE_COUNT % 4)) % 4)
-  %define OPEN_FONT_PACKET_U32_COUNT (3 + (OPEN_FONT_NAME_BYTE_COUNT + OPEN_FONT_PADDING) / 4)
-  %define X11_OP_REQ_OPEN_FONT 0x2d
-
-  sub rsp, 6*8
-  mov DWORD [rsp + 0*4], X11_OP_REQ_OPEN_FONT | (OPEN_FONT_NAME_BYTE_COUNT &lt;&lt; 16)
-  mov DWORD [rsp + 1*4], esi
-  mov DWORD [rsp + 2*4], OPEN_FONT_NAME_BYTE_COUNT
-  mov BYTE [rsp + 3*4 + 0], 'f'
-  mov BYTE [rsp + 3*4 + 1], 'i'
-  mov BYTE [rsp + 3*4 + 2], 'x'
-  mov BYTE [rsp + 3*4 + 3], 'e'
-  mov BYTE [rsp + 3*4 + 4], 'd'
-
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, OPEN_FONT_PACKET_U32_COUNT*4
-  syscall
-
-  cmp rax, OPEN_FONT_PACKET_U32_COUNT*4
-  jnz die
-
-  add rsp, 6*8
-
-  pop rbp
-  ret
-
-; Create a X11 graphical context.
-; @param rdi The socket file descriptor.
-; @param esi The graphical context id.
-; @param edx The window root id.
-; @param ecx The font id.
-x11_create_gc:
-static x11_create_gc:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 8*8
-
-%define X11_OP_REQ_CREATE_GC 0x37
-%define X11_FLAG_GC_BG 0x00000004
-%define X11_FLAG_GC_FG 0x00000008
-%define X11_FLAG_GC_FONT 0x00004000
-%define X11_FLAG_GC_EXPOSE 0x00010000
-
-%define CREATE_GC_FLAGS X11_FLAG_GC_BG | X11_FLAG_GC_FG | X11_FLAG_GC_FONT
-%define CREATE_GC_PACKET_FLAG_COUNT 3
-%define CREATE_GC_PACKET_U32_COUNT (4 + CREATE_GC_PACKET_FLAG_COUNT)
-%define MY_COLOR_RGB 0x0000ffff
-
-  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_GC | (CREATE_GC_PACKET_U32_COUNT&lt;&lt;16)
-  mov DWORD [rsp + 1*4], esi
-  mov DWORD [rsp + 2*4], edx
-  mov DWORD [rsp + 3*4], CREATE_GC_FLAGS
-  mov DWORD [rsp + 4*4], MY_COLOR_RGB
-  mov DWORD [rsp + 5*4], 0
-  mov DWORD [rsp + 6*4], ecx
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, CREATE_GC_PACKET_U32_COUNT*4
-  syscall
-
-  cmp rax, CREATE_GC_PACKET_U32_COUNT*4
-  jnz die
-  
-  add rsp, 8*8
-
-  pop rbp
-  ret
-
-; Create the X11 window.
-; @param rdi The socket file descriptor.
-; @param esi The new window id.
-; @param edx The window root id.
-; @param ecx The root visual id.
-; @param r8d Packed x and y.
-; @param r9d Packed w and h.
-x11_create_window:
-static x11_create_window:function
-  push rbp
-  mov rbp, rsp
-
-  %define X11_OP_REQ_CREATE_WINDOW 0x01
-  %define X11_FLAG_WIN_BG_COLOR 0x00000002
-  %define X11_EVENT_FLAG_KEY_RELEASE 0x0002
-  %define X11_EVENT_FLAG_EXPOSURE 0x8000
-  %define X11_FLAG_WIN_EVENT 0x00000800
-  
-  %define CREATE_WINDOW_FLAG_COUNT 2
-  %define CREATE_WINDOW_PACKET_U32_COUNT (8 + CREATE_WINDOW_FLAG_COUNT)
-  %define CREATE_WINDOW_BORDER 1
-  %define CREATE_WINDOW_GROUP 1
-
-  sub rsp, 12*8
-
-  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_WINDOW | (CREATE_WINDOW_PACKET_U32_COUNT &lt;&lt; 16)
-  mov DWORD [rsp + 1*4], esi
-  mov DWORD [rsp + 2*4], edx
-  mov DWORD [rsp + 3*4], r8d
-  mov DWORD [rsp + 4*4], r9d
-  mov DWORD [rsp + 5*4], CREATE_WINDOW_GROUP | (CREATE_WINDOW_BORDER &lt;&lt; 16)
-  mov DWORD [rsp + 6*4], ecx
-  mov DWORD [rsp + 7*4], X11_FLAG_WIN_BG_COLOR | X11_FLAG_WIN_EVENT
-  mov DWORD [rsp + 8*4], 0
-  mov DWORD [rsp + 9*4], X11_EVENT_FLAG_KEY_RELEASE | X11_EVENT_FLAG_EXPOSURE
-
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, CREATE_WINDOW_PACKET_U32_COUNT*4
-  syscall
-
-  cmp rax, CREATE_WINDOW_PACKET_U32_COUNT*4
-  jnz die
-
-  add rsp, 12*8
-
-  pop rbp
-  ret
-
-; Map a X11 window.
-; @param rdi The socket file descriptor.
-; @param esi The window id.
-x11_map_window:
-static x11_map_window:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 16
-
-  %define X11_OP_REQ_MAP_WINDOW 0x08
-  mov DWORD [rsp + 0*4], X11_OP_REQ_MAP_WINDOW | (2&lt;&lt;16)
-  mov DWORD [rsp + 1*4], esi
-
-  mov rax, SYSCALL_WRITE
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 2*4
-  syscall
-
-  cmp rax, 2*4
-  jnz die
-
-  add rsp, 16
-
-  pop rbp
-  ret
-
-; Read the X11 server reply.
-; @return The message code in al.
-x11_read_reply:
-static x11_read_reply:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 32
-
-  mov rax, SYSCALL_READ
-  mov rdi, rdi
-  lea rsi, [rsp]
-  mov rdx, 32
-  syscall
-
-  cmp rax, 1
-  jle die
-
-  mov al, BYTE [rsp]
-
-  add rsp, 32
-
-  pop rbp
-  ret
-
-die:
-  mov rax, SYSCALL_EXIT
-  mov rdi, 1
-  syscall
-
-
-; Set a file descriptor in non-blocking mode.
-; @param rdi The file descriptor.
-set_fd_non_blocking:
-static set_fd_non_blocking:function
-  push rbp
-  mov rbp, rsp
-
-  %define F_GETFL 3
-  %define F_SETFL 4
-
-  %define O_NONBLOCK 2048
-
-  mov rax, SYSCALL_FCNTL
-  mov rdi, rdi 
-  mov rsi, F_GETFL
-  mov rdx, 0
-  syscall
-
-  cmp rax, 0
-  jl die
-
-  ; `or` the current file status flag with O_NONBLOCK.
-  mov rdx, rax
-  or rdx, O_NONBLOCK
-
-  mov rax, SYSCALL_FCNTL
-  mov rdi, rdi 
-  mov rsi, F_SETFL
-  mov rdx, rdx
-  syscall
-
-  cmp rax, 0
-  jl die
-
-  pop rbp
-  ret
-
-; Poll indefinitely messages from the X11 server with poll(2).
-; @param rdi The socket file descriptor.
-; @param esi The window id.
-; @param edx The gc id.
-poll_messages:
-static poll_messages:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 32
-
-  %define POLLIN 0x001
-  %define POLLPRI 0x002
-  %define POLLOUT 0x004
-  %define POLLERR  0x008
-  %define POLLHUP  0x010
-  %define POLLNVAL 0x020
-
-  mov DWORD [rsp + 0*4], edi
-  mov DWORD [rsp + 1*4], POLLIN
-
-  mov DWORD [rsp + 16], esi ; window id
-  mov DWORD [rsp + 20], edx ; gc id
-  mov BYTE [rsp + 24], 0 ; exposed? (boolean)
-
-  .loop:
-    mov rax, SYSCALL_POLL
-    lea rdi, [rsp]
-    mov rsi, 1
-    mov rdx, -1
-    syscall
-
-    cmp rax, 0
-    jle die
-
-    cmp DWORD [rsp + 2*4], POLLERR  
-    je die
-
-    cmp DWORD [rsp + 2*4], POLLHUP  
-    je die
-
-    mov rdi, [rsp + 0*4]
-    call x11_read_reply
-
-    %define X11_EVENT_EXPOSURE 0xc
-    cmp eax, X11_EVENT_EXPOSURE
-    jnz .received_other_event
-
-    .received_exposed_event:
-    mov BYTE [rsp + 24], 1 ; Mark as exposed.
-
-    .received_other_event:
-
-    cmp BYTE [rsp + 24], 1 ; exposed?
-    jnz .loop
-
-    .draw_text:
-      mov rdi, [rsp + 0*4] ; socket fd
-      lea rsi, [hello_world] ; string
-      mov edx, 13 ; length
-      mov ecx, [rsp + 16] ; window id
-      mov r8d, [rsp + 20] ; gc id
-      mov r9d, 100 ; x
-      shl r9d, 16
-      or r9d, 100 ; y
-      call x11_draw_text
-
-
-    jmp .loop
-
-
-  add rsp, 32
-  pop rbp
-  ret
-
-; Draw text in a X11 window with server-side text rendering.
-; @param rdi The socket file descriptor.
-; @param rsi The text string.
-; @param edx The text string length in bytes.
-; @param ecx The window id.
-; @param r8d The gc id.
-; @param r9d Packed x and y.
-x11_draw_text:
-static x11_draw_text:function
-  push rbp
-  mov rbp, rsp
-
-  sub rsp, 1024
-
-  mov DWORD [rsp + 1*4], ecx ; Store the window id directly in the packet data on the stack.
-  mov DWORD [rsp + 2*4], r8d ; Store the gc id directly in the packet data on the stack.
-  mov DWORD [rsp + 3*4], r9d ; Store x, y directly in the packet data on the stack.
-
-  mov r8d, edx ; Store the string length in r8 since edx will be overwritten next.
-  mov QWORD [rsp + 1024 - 8], rdi ; Store the socket file descriptor on the stack to free the register.
-
-  ; Compute padding and packet u32 count with division and modulo 4.
-  mov eax, edx ; Put dividend in eax.
-  mov ecx, 4 ; Put divisor in ecx.
-  cdq ; Sign extend.
-  idiv ecx ; Compute eax / ecx, and put the remainder (i.e. modulo) in edx.
-  ; LLVM optimizer magic: `(4-x)%4 == -x &amp; 3`, for some reason.
-  neg edx
-  and edx, 3
-  mov r9d, edx ; Store padding in r9.
-
-  mov eax, r8d 
-  add eax, r9d
-  shr eax, 2 ; Compute: eax /= 4
-  add eax, 4 ; eax now contains the packet u32 count.
-
-
-  %define X11_OP_REQ_IMAGE_TEXT8 0x4c
-  mov DWORD [rsp + 0*4], r8d
-  shl DWORD [rsp + 0*4], 8
-  or DWORD [rsp + 0*4], X11_OP_REQ_IMAGE_TEXT8
-  mov ecx, eax
-  shl ecx, 16
-  or [rsp + 0*4], ecx
-
-  ; Copy the text string into the packet data on the stack.
-  mov rsi, rsi ; Source string in rsi.
-  lea rdi, [rsp + 4*4] ; Destination
-  cld ; Move forward
-  mov ecx, r8d ; String length.
-  rep movsb ; Copy.
-
-  mov rdx, rax ; packet u32 count
-  imul rdx, 4
-  mov rax, SYSCALL_WRITE
-  mov rdi, QWORD [rsp + 1024 - 8] ; fd
-  lea rsi, [rsp]
-  syscall
-
-  cmp rax, rdx
-  jnz die
-
-  add rsp, 1024
-
-  pop rbp
-  ret
-
-_start:
-global _start:function
-  call x11_connect_to_server
-  mov r15, rax ; Store the socket file descriptor in r15.
-
-  mov rdi, rax
-  call x11_send_handshake
-
-  mov r12d, eax ; Store the window root id in r12.
-
-  call x11_next_id
-  mov r13d, eax ; Store the gc_id in r13.
-
-  call x11_next_id
-  mov r14d, eax ; Store the font_id in r14.
-
-  mov rdi, r15
-  mov esi, r14d
-  call x11_open_font
-
-
-  mov rdi, r15
-  mov esi, r13d
-  mov edx, r12d
-  mov ecx, r14d
-  call x11_create_gc
-
-  call x11_next_id
-  
-  mov ebx, eax ; Store the window id in ebx.
-
-  mov rdi, r15 ; socket fd
-  mov esi, eax
-  mov edx, r12d
-  mov ecx, [root_visual_id]
-  mov r8d, 200 | (200 &lt;&lt; 16) ; x and y are 200
-  %define WINDOW_W 800
-  %define WINDOW_H 600
-  mov r9d, WINDOW_W | (WINDOW_H &lt;&lt; 16)
-  call x11_create_window
-
-  mov rdi, r15 ; socket fd
-  mov esi, ebx
-  call x11_map_window
-
-  mov rdi, r15 ; socket fd
-  call set_fd_non_blocking
-
-  mov rdi, r15 ; socket fd
-  mov esi, ebx ; window id
-  mov edx, r13d ; gc id
-  call poll_messages
-
-  ; The end.
-  mov rax, SYSCALL_EXIT
-  mov rdi, 0
-  syscall</code></pre>
+<pre><code class="language-x86asm"><span class="code-line">; Build with: nasm -f elf64 -g main.nasm &amp;&amp; ld main.o -static -o main </span>
+<span class="code-line"></span>
+<span class="code-line">BITS 64 ; 64 bits.</span>
+<span class="code-line">CPU X64 ; Target the x86_64 family of CPUs.</span>
+<span class="code-line"></span>
+<span class="code-line">section .rodata</span>
+<span class="code-line"></span>
+<span class="code-line">sun_path: db &quot;/tmp/.X11-unix/X0&quot;, 0</span>
+<span class="code-line">static sun_path:data</span>
+<span class="code-line"></span>
+<span class="code-line">hello_world: db &quot;Hello, world!&quot;</span>
+<span class="code-line">static hello_world:data</span>
+<span class="code-line"></span>
+<span class="code-line">section .data</span>
+<span class="code-line"></span>
+<span class="code-line">id: dd 0</span>
+<span class="code-line">static id:data</span>
+<span class="code-line"></span>
+<span class="code-line">id_base: dd 0</span>
+<span class="code-line">static id_base:data</span>
+<span class="code-line"></span>
+<span class="code-line">id_mask: dd 0</span>
+<span class="code-line">static id_mask:data</span>
+<span class="code-line"></span>
+<span class="code-line">root_visual_id: dd 0</span>
+<span class="code-line">static root_visual_id:data</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">section .text</span>
+<span class="code-line"></span>
+<span class="code-line">%define AF_UNIX 1</span>
+<span class="code-line">%define SOCK_STREAM 1</span>
+<span class="code-line"></span>
+<span class="code-line">%define SYSCALL_READ 0</span>
+<span class="code-line">%define SYSCALL_WRITE 1</span>
+<span class="code-line">%define SYSCALL_POLL 7</span>
+<span class="code-line">%define SYSCALL_SOCKET 41</span>
+<span class="code-line">%define SYSCALL_CONNECT 42</span>
+<span class="code-line">%define SYSCALL_EXIT 60</span>
+<span class="code-line">%define SYSCALL_FCNTL 72</span>
+<span class="code-line"></span>
+<span class="code-line">; Create a UNIX domain socket and connect to the X11 server.</span>
+<span class="code-line">; @returns The socket file descriptor.</span>
+<span class="code-line">x11_connect_to_server:</span>
+<span class="code-line">static x11_connect_to_server:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp </span>
+<span class="code-line"></span>
+<span class="code-line">  ; Open a Unix socket: socket(2).</span>
+<span class="code-line">  mov rax, SYSCALL_SOCKET</span>
+<span class="code-line">  mov rdi, AF_UNIX ; Unix socket.</span>
+<span class="code-line">  mov rsi, SOCK_STREAM ; Stream oriented.</span>
+<span class="code-line">  mov rdx, 0 ; Automatic protocol.</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  js die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, rax ; Store socket fd in `rdi` for the remainder of the function.</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 112 ; Store struct sockaddr_un on the stack.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov WORD [rsp], AF_UNIX ; Set sockaddr_un.sun_family to AF_UNIX</span>
+<span class="code-line">  ; Fill sockaddr_un.sun_path with: &quot;/tmp/.X11-unix/X0&quot;.</span>
+<span class="code-line">  lea rsi, sun_path</span>
+<span class="code-line">  mov r12, rdi ; Save the socket file descriptor in `rdi` in `r12`.</span>
+<span class="code-line">  lea rdi, [rsp + 2]</span>
+<span class="code-line">  cld ; Move forward</span>
+<span class="code-line">  mov ecx, 19 ; Length is 19 with the null terminator.</span>
+<span class="code-line">  rep movsb ; Copy.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Connect to the server: connect(2).</span>
+<span class="code-line">  mov rax, SYSCALL_CONNECT</span>
+<span class="code-line">  mov rdi, r12</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  %define SIZEOF_SOCKADDR_UN 2+108</span>
+<span class="code-line">  mov rdx, SIZEOF_SOCKADDR_UN</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  jne die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, rdi ; Return the socket fd.</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 112</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Send the handshake to the X11 server and read the returned system information.</span>
+<span class="code-line">; @param rdi The socket file descriptor</span>
+<span class="code-line">; @returns The window root id (uint32_t) in rax.</span>
+<span class="code-line">x11_send_handshake:</span>
+<span class="code-line">static x11_send_handshake:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 1&lt;&lt;15</span>
+<span class="code-line">  mov BYTE [rsp + 0], 'l' ; Set order to 'l'.</span>
+<span class="code-line">  mov BYTE [rsp + 1], 0</span>
+<span class="code-line">  mov WORD [rsp + 2], 11</span>
+<span class="code-line">  mov BYTE [rsp + 4], 0</span>
+<span class="code-line">  mov BYTE [rsp + 5], 0</span>
+<span class="code-line">  mov BYTE [rsp + 6], 0</span>
+<span class="code-line">  mov BYTE [rsp + 7], 0</span>
+<span class="code-line">  mov BYTE [rsp + 8], 0</span>
+<span class="code-line">  mov BYTE [rsp + 9], 0</span>
+<span class="code-line">  mov BYTE [rsp + 10], 0</span>
+<span class="code-line">  mov BYTE [rsp + 11], 0</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Send the handshake to the server: write(2).</span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 12</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 12 ; Check that all bytes were written.</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the server response: read(2).</span>
+<span class="code-line">  ; Use the stack for the read buffer.</span>
+<span class="code-line">  ; The X11 server first replies with 8 bytes. Once these are read, it replies with a much bigger message.</span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 8</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 8 ; Check that the server replied with 8 bytes.</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp BYTE [rsp], 1 ; Check that the server sent 'success' (first byte is 1).</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the rest of the server response: read(2).</span>
+<span class="code-line">  ; Use the stack for the read buffer.</span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 1&lt;&lt;15</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0 ; Check that the server replied with something.</span>
+<span class="code-line">  jle die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set id_base globally.</span>
+<span class="code-line">  mov edx, DWORD [rsp + 4]</span>
+<span class="code-line">  mov DWORD [id_base], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set id_mask globally.</span>
+<span class="code-line">  mov edx, DWORD [rsp + 8]</span>
+<span class="code-line">  mov DWORD [id_mask], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Read the information we need, skip over the rest.</span>
+<span class="code-line">  lea rdi, [rsp] ; Pointer that will skip over some data.</span>
+<span class="code-line">  </span>
+<span class="code-line">  mov cx, WORD [rsp + 16] ; Vendor length (v).</span>
+<span class="code-line">  movzx rcx, cx</span>
+<span class="code-line"></span>
+<span class="code-line">  mov al, BYTE [rsp + 21]; Number of formats (n).</span>
+<span class="code-line">  movzx rax, al ; Fill the rest of the register with zeroes to avoid garbage values.</span>
+<span class="code-line">  imul rax, 8 ; sizeof(format) == 8</span>
+<span class="code-line"></span>
+<span class="code-line">  add rdi, 32 ; Skip the connection setup</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Skip over padding.</span>
+<span class="code-line">  add rdi, 3</span>
+<span class="code-line">  and rdi, -4</span>
+<span class="code-line"></span>
+<span class="code-line">  add rdi, rcx ; Skip over the vendor information (v).</span>
+<span class="code-line">  add rdi, rax ; Skip over the format information (n*8).</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, DWORD [rdi] ; Store (and return) the window root id.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Set the root_visual_id globally.</span>
+<span class="code-line">  mov edx, DWORD [rdi + 32]</span>
+<span class="code-line">  mov DWORD [root_visual_id], edx</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 1&lt;&lt;15</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Increment the global id.</span>
+<span class="code-line">; @return The new id.</span>
+<span class="code-line">x11_next_id:</span>
+<span class="code-line">static x11_next_id:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, DWORD [id] ; Load global id.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov edi, DWORD [id_base] ; Load global id_base.</span>
+<span class="code-line">  mov edx, DWORD [id_mask] ; Load global id_mask.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Return: id_mask &amp; (id) | id_base</span>
+<span class="code-line">  and eax, edx</span>
+<span class="code-line">  or eax, edi</span>
+<span class="code-line"></span>
+<span class="code-line">  add DWORD [id], 1 ; Increment id.</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Open the font on the server side.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The font id.</span>
+<span class="code-line">x11_open_font:</span>
+<span class="code-line">static x11_open_font:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  %define OPEN_FONT_NAME_BYTE_COUNT 5</span>
+<span class="code-line">  %define OPEN_FONT_PADDING ((4 - (OPEN_FONT_NAME_BYTE_COUNT % 4)) % 4)</span>
+<span class="code-line">  %define OPEN_FONT_PACKET_U32_COUNT (3 + (OPEN_FONT_NAME_BYTE_COUNT + OPEN_FONT_PADDING) / 4)</span>
+<span class="code-line">  %define X11_OP_REQ_OPEN_FONT 0x2d</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 6*8</span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_OPEN_FONT | (OPEN_FONT_NAME_BYTE_COUNT &lt;&lt; 16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], OPEN_FONT_NAME_BYTE_COUNT</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 0], 'f'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 1], 'i'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 2], 'x'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 3], 'e'</span>
+<span class="code-line">  mov BYTE [rsp + 3*4 + 4], 'd'</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, OPEN_FONT_PACKET_U32_COUNT*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, OPEN_FONT_PACKET_U32_COUNT*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 6*8</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Create a X11 graphical context.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The graphical context id.</span>
+<span class="code-line">; @param edx The window root id.</span>
+<span class="code-line">; @param ecx The font id.</span>
+<span class="code-line">x11_create_gc:</span>
+<span class="code-line">static x11_create_gc:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 8*8</span>
+<span class="code-line"></span>
+<span class="code-line">%define X11_OP_REQ_CREATE_GC 0x37</span>
+<span class="code-line">%define X11_FLAG_GC_BG 0x00000004</span>
+<span class="code-line">%define X11_FLAG_GC_FG 0x00000008</span>
+<span class="code-line">%define X11_FLAG_GC_FONT 0x00004000</span>
+<span class="code-line">%define X11_FLAG_GC_EXPOSE 0x00010000</span>
+<span class="code-line"></span>
+<span class="code-line">%define CREATE_GC_FLAGS X11_FLAG_GC_BG | X11_FLAG_GC_FG | X11_FLAG_GC_FONT</span>
+<span class="code-line">%define CREATE_GC_PACKET_FLAG_COUNT 3</span>
+<span class="code-line">%define CREATE_GC_PACKET_U32_COUNT (4 + CREATE_GC_PACKET_FLAG_COUNT)</span>
+<span class="code-line">%define MY_COLOR_RGB 0x0000ffff</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_GC | (CREATE_GC_PACKET_U32_COUNT&lt;&lt;16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], edx</span>
+<span class="code-line">  mov DWORD [rsp + 3*4], CREATE_GC_FLAGS</span>
+<span class="code-line">  mov DWORD [rsp + 4*4], MY_COLOR_RGB</span>
+<span class="code-line">  mov DWORD [rsp + 5*4], 0</span>
+<span class="code-line">  mov DWORD [rsp + 6*4], ecx</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, CREATE_GC_PACKET_U32_COUNT*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, CREATE_GC_PACKET_U32_COUNT*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line">  </span>
+<span class="code-line">  add rsp, 8*8</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Create the X11 window.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The new window id.</span>
+<span class="code-line">; @param edx The window root id.</span>
+<span class="code-line">; @param ecx The root visual id.</span>
+<span class="code-line">; @param r8d Packed x and y.</span>
+<span class="code-line">; @param r9d Packed w and h.</span>
+<span class="code-line">x11_create_window:</span>
+<span class="code-line">static x11_create_window:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  %define X11_OP_REQ_CREATE_WINDOW 0x01</span>
+<span class="code-line">  %define X11_FLAG_WIN_BG_COLOR 0x00000002</span>
+<span class="code-line">  %define X11_EVENT_FLAG_KEY_RELEASE 0x0002</span>
+<span class="code-line">  %define X11_EVENT_FLAG_EXPOSURE 0x8000</span>
+<span class="code-line">  %define X11_FLAG_WIN_EVENT 0x00000800</span>
+<span class="code-line">  </span>
+<span class="code-line">  %define CREATE_WINDOW_FLAG_COUNT 2</span>
+<span class="code-line">  %define CREATE_WINDOW_PACKET_U32_COUNT (8 + CREATE_WINDOW_FLAG_COUNT)</span>
+<span class="code-line">  %define CREATE_WINDOW_BORDER 1</span>
+<span class="code-line">  %define CREATE_WINDOW_GROUP 1</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 12*8</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_CREATE_WINDOW | (CREATE_WINDOW_PACKET_U32_COUNT &lt;&lt; 16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], edx</span>
+<span class="code-line">  mov DWORD [rsp + 3*4], r8d</span>
+<span class="code-line">  mov DWORD [rsp + 4*4], r9d</span>
+<span class="code-line">  mov DWORD [rsp + 5*4], CREATE_WINDOW_GROUP | (CREATE_WINDOW_BORDER &lt;&lt; 16)</span>
+<span class="code-line">  mov DWORD [rsp + 6*4], ecx</span>
+<span class="code-line">  mov DWORD [rsp + 7*4], X11_FLAG_WIN_BG_COLOR | X11_FLAG_WIN_EVENT</span>
+<span class="code-line">  mov DWORD [rsp + 8*4], 0</span>
+<span class="code-line">  mov DWORD [rsp + 9*4], X11_EVENT_FLAG_KEY_RELEASE | X11_EVENT_FLAG_EXPOSURE</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, CREATE_WINDOW_PACKET_U32_COUNT*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, CREATE_WINDOW_PACKET_U32_COUNT*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 12*8</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Map a X11 window.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The window id.</span>
+<span class="code-line">x11_map_window:</span>
+<span class="code-line">static x11_map_window:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  %define X11_OP_REQ_MAP_WINDOW 0x08</span>
+<span class="code-line">  mov DWORD [rsp + 0*4], X11_OP_REQ_MAP_WINDOW | (2&lt;&lt;16)</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], esi</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 2*4</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 2*4</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 16</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Read the X11 server reply.</span>
+<span class="code-line">; @return The message code in al.</span>
+<span class="code-line">x11_read_reply:</span>
+<span class="code-line">static x11_read_reply:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 32</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_READ</span>
+<span class="code-line">  mov rdi, rdi</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  mov rdx, 32</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 1</span>
+<span class="code-line">  jle die</span>
+<span class="code-line"></span>
+<span class="code-line">  mov al, BYTE [rsp]</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 32</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">die:</span>
+<span class="code-line">  mov rax, SYSCALL_EXIT</span>
+<span class="code-line">  mov rdi, 1</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">; Set a file descriptor in non-blocking mode.</span>
+<span class="code-line">; @param rdi The file descriptor.</span>
+<span class="code-line">set_fd_non_blocking:</span>
+<span class="code-line">static set_fd_non_blocking:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  %define F_GETFL 3</span>
+<span class="code-line">  %define F_SETFL 4</span>
+<span class="code-line"></span>
+<span class="code-line">  %define O_NONBLOCK 2048</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_FCNTL</span>
+<span class="code-line">  mov rdi, rdi </span>
+<span class="code-line">  mov rsi, F_GETFL</span>
+<span class="code-line">  mov rdx, 0</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  jl die</span>
+<span class="code-line"></span>
+<span class="code-line">  ; `or` the current file status flag with O_NONBLOCK.</span>
+<span class="code-line">  mov rdx, rax</span>
+<span class="code-line">  or rdx, O_NONBLOCK</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rax, SYSCALL_FCNTL</span>
+<span class="code-line">  mov rdi, rdi </span>
+<span class="code-line">  mov rsi, F_SETFL</span>
+<span class="code-line">  mov rdx, rdx</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, 0</span>
+<span class="code-line">  jl die</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Poll indefinitely messages from the X11 server with poll(2).</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param esi The window id.</span>
+<span class="code-line">; @param edx The gc id.</span>
+<span class="code-line">poll_messages:</span>
+<span class="code-line">static poll_messages:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 32</span>
+<span class="code-line"></span>
+<span class="code-line">  %define POLLIN 0x001</span>
+<span class="code-line">  %define POLLPRI 0x002</span>
+<span class="code-line">  %define POLLOUT 0x004</span>
+<span class="code-line">  %define POLLERR  0x008</span>
+<span class="code-line">  %define POLLHUP  0x010</span>
+<span class="code-line">  %define POLLNVAL 0x020</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 0*4], edi</span>
+<span class="code-line">  mov DWORD [rsp + 1*4], POLLIN</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 16], esi ; window id</span>
+<span class="code-line">  mov DWORD [rsp + 20], edx ; gc id</span>
+<span class="code-line">  mov BYTE [rsp + 24], 0 ; exposed? (boolean)</span>
+<span class="code-line"></span>
+<span class="code-line">  .loop:</span>
+<span class="code-line">    mov rax, SYSCALL_POLL</span>
+<span class="code-line">    lea rdi, [rsp]</span>
+<span class="code-line">    mov rsi, 1</span>
+<span class="code-line">    mov rdx, -1</span>
+<span class="code-line">    syscall</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp rax, 0</span>
+<span class="code-line">    jle die</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp DWORD [rsp + 2*4], POLLERR  </span>
+<span class="code-line">    je die</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp DWORD [rsp + 2*4], POLLHUP  </span>
+<span class="code-line">    je die</span>
+<span class="code-line"></span>
+<span class="code-line">    mov rdi, [rsp + 0*4]</span>
+<span class="code-line">    call x11_read_reply</span>
+<span class="code-line"></span>
+<span class="code-line">    %define X11_EVENT_EXPOSURE 0xc</span>
+<span class="code-line">    cmp eax, X11_EVENT_EXPOSURE</span>
+<span class="code-line">    jnz .received_other_event</span>
+<span class="code-line"></span>
+<span class="code-line">    .received_exposed_event:</span>
+<span class="code-line">    mov BYTE [rsp + 24], 1 ; Mark as exposed.</span>
+<span class="code-line"></span>
+<span class="code-line">    .received_other_event:</span>
+<span class="code-line"></span>
+<span class="code-line">    cmp BYTE [rsp + 24], 1 ; exposed?</span>
+<span class="code-line">    jnz .loop</span>
+<span class="code-line"></span>
+<span class="code-line">    .draw_text:</span>
+<span class="code-line">      mov rdi, [rsp + 0*4] ; socket fd</span>
+<span class="code-line">      lea rsi, [hello_world] ; string</span>
+<span class="code-line">      mov edx, 13 ; length</span>
+<span class="code-line">      mov ecx, [rsp + 16] ; window id</span>
+<span class="code-line">      mov r8d, [rsp + 20] ; gc id</span>
+<span class="code-line">      mov r9d, 100 ; x</span>
+<span class="code-line">      shl r9d, 16</span>
+<span class="code-line">      or r9d, 100 ; y</span>
+<span class="code-line">      call x11_draw_text</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">    jmp .loop</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 32</span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">; Draw text in a X11 window with server-side text rendering.</span>
+<span class="code-line">; @param rdi The socket file descriptor.</span>
+<span class="code-line">; @param rsi The text string.</span>
+<span class="code-line">; @param edx The text string length in bytes.</span>
+<span class="code-line">; @param ecx The window id.</span>
+<span class="code-line">; @param r8d The gc id.</span>
+<span class="code-line">; @param r9d Packed x and y.</span>
+<span class="code-line">x11_draw_text:</span>
+<span class="code-line">static x11_draw_text:function</span>
+<span class="code-line">  push rbp</span>
+<span class="code-line">  mov rbp, rsp</span>
+<span class="code-line"></span>
+<span class="code-line">  sub rsp, 1024</span>
+<span class="code-line"></span>
+<span class="code-line">  mov DWORD [rsp + 1*4], ecx ; Store the window id directly in the packet data on the stack.</span>
+<span class="code-line">  mov DWORD [rsp + 2*4], r8d ; Store the gc id directly in the packet data on the stack.</span>
+<span class="code-line">  mov DWORD [rsp + 3*4], r9d ; Store x, y directly in the packet data on the stack.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov r8d, edx ; Store the string length in r8 since edx will be overwritten next.</span>
+<span class="code-line">  mov QWORD [rsp + 1024 - 8], rdi ; Store the socket file descriptor on the stack to free the register.</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Compute padding and packet u32 count with division and modulo 4.</span>
+<span class="code-line">  mov eax, edx ; Put dividend in eax.</span>
+<span class="code-line">  mov ecx, 4 ; Put divisor in ecx.</span>
+<span class="code-line">  cdq ; Sign extend.</span>
+<span class="code-line">  idiv ecx ; Compute eax / ecx, and put the remainder (i.e. modulo) in edx.</span>
+<span class="code-line">  ; LLVM optimizer magic: `(4-x)%4 == -x &amp; 3`, for some reason.</span>
+<span class="code-line">  neg edx</span>
+<span class="code-line">  and edx, 3</span>
+<span class="code-line">  mov r9d, edx ; Store padding in r9.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov eax, r8d </span>
+<span class="code-line">  add eax, r9d</span>
+<span class="code-line">  shr eax, 2 ; Compute: eax /= 4</span>
+<span class="code-line">  add eax, 4 ; eax now contains the packet u32 count.</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  %define X11_OP_REQ_IMAGE_TEXT8 0x4c</span>
+<span class="code-line">  mov DWORD [rsp + 0*4], r8d</span>
+<span class="code-line">  shl DWORD [rsp + 0*4], 8</span>
+<span class="code-line">  or DWORD [rsp + 0*4], X11_OP_REQ_IMAGE_TEXT8</span>
+<span class="code-line">  mov ecx, eax</span>
+<span class="code-line">  shl ecx, 16</span>
+<span class="code-line">  or [rsp + 0*4], ecx</span>
+<span class="code-line"></span>
+<span class="code-line">  ; Copy the text string into the packet data on the stack.</span>
+<span class="code-line">  mov rsi, rsi ; Source string in rsi.</span>
+<span class="code-line">  lea rdi, [rsp + 4*4] ; Destination</span>
+<span class="code-line">  cld ; Move forward</span>
+<span class="code-line">  mov ecx, r8d ; String length.</span>
+<span class="code-line">  rep movsb ; Copy.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdx, rax ; packet u32 count</span>
+<span class="code-line">  imul rdx, 4</span>
+<span class="code-line">  mov rax, SYSCALL_WRITE</span>
+<span class="code-line">  mov rdi, QWORD [rsp + 1024 - 8] ; fd</span>
+<span class="code-line">  lea rsi, [rsp]</span>
+<span class="code-line">  syscall</span>
+<span class="code-line"></span>
+<span class="code-line">  cmp rax, rdx</span>
+<span class="code-line">  jnz die</span>
+<span class="code-line"></span>
+<span class="code-line">  add rsp, 1024</span>
+<span class="code-line"></span>
+<span class="code-line">  pop rbp</span>
+<span class="code-line">  ret</span>
+<span class="code-line"></span>
+<span class="code-line">_start:</span>
+<span class="code-line">global _start:function</span>
+<span class="code-line">  call x11_connect_to_server</span>
+<span class="code-line">  mov r15, rax ; Store the socket file descriptor in r15.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, rax</span>
+<span class="code-line">  call x11_send_handshake</span>
+<span class="code-line"></span>
+<span class="code-line">  mov r12d, eax ; Store the window root id in r12.</span>
+<span class="code-line"></span>
+<span class="code-line">  call x11_next_id</span>
+<span class="code-line">  mov r13d, eax ; Store the gc_id in r13.</span>
+<span class="code-line"></span>
+<span class="code-line">  call x11_next_id</span>
+<span class="code-line">  mov r14d, eax ; Store the font_id in r14.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, r15</span>
+<span class="code-line">  mov esi, r14d</span>
+<span class="code-line">  call x11_open_font</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, r15</span>
+<span class="code-line">  mov esi, r13d</span>
+<span class="code-line">  mov edx, r12d</span>
+<span class="code-line">  mov ecx, r14d</span>
+<span class="code-line">  call x11_create_gc</span>
+<span class="code-line"></span>
+<span class="code-line">  call x11_next_id</span>
+<span class="code-line">  </span>
+<span class="code-line">  mov ebx, eax ; Store the window id in ebx.</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, r15 ; socket fd</span>
+<span class="code-line">  mov esi, eax</span>
+<span class="code-line">  mov edx, r12d</span>
+<span class="code-line">  mov ecx, [root_visual_id]</span>
+<span class="code-line">  mov r8d, 200 | (200 &lt;&lt; 16) ; x and y are 200</span>
+<span class="code-line">  %define WINDOW_W 800</span>
+<span class="code-line">  %define WINDOW_H 600</span>
+<span class="code-line">  mov r9d, WINDOW_W | (WINDOW_H &lt;&lt; 16)</span>
+<span class="code-line">  call x11_create_window</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, r15 ; socket fd</span>
+<span class="code-line">  mov esi, ebx</span>
+<span class="code-line">  call x11_map_window</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, r15 ; socket fd</span>
+<span class="code-line">  call set_fd_non_blocking</span>
+<span class="code-line"></span>
+<span class="code-line">  mov rdi, r15 ; socket fd</span>
+<span class="code-line">  mov esi, ebx ; window id</span>
+<span class="code-line">  mov edx, r13d ; gc id</span>
+<span class="code-line">  call poll_messages</span>
+<span class="code-line"></span>
+<span class="code-line">  ; The end.</span>
+<span class="code-line">  mov rax, SYSCALL_EXIT</span>
+<span class="code-line">  mov rdi, 0</span>
+<span class="code-line">  syscall</span></code></pre>
 </div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

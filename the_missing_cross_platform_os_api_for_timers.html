@@ -176,10 +176,10 @@ Do not edit it by hand.
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext"> /* Note: calling printf() from a signal handler is not safe
-  (and should not be done in production programs), since
-  printf() is not async-signal-safe; see signal-safety(7).
-  Nevertheless, we use printf() here [...]. */</code></pre>
+<pre><code class="language-plaintext"><span class="code-line"> /* Note: calling printf() from a signal handler is not safe</span>
+<span class="code-line">  (and should not be done in production programs), since</span>
+<span class="code-line">  printf() is not async-signal-safe; see signal-safety(7).</span>
+<span class="code-line">  Nevertheless, we use printf() here [...]. */</span></code></pre>
 </div>
 <p>Enough said.</p>
 <p>And this is really tricky to get right. For example, <code>malloc</code> is not async-signal-safe. By the way, you have to go out of your way to find this out, because the man page (at least on my system) does not mention anything about signals or async safety.</p>
@@ -209,61 +209,61 @@ That's the whole idea behind <code>timerfd_create</code> and <code>timerfd_setti
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#include &lt;assert.h&gt;
-#include &lt;inttypes.h&gt;
-#include &lt;stdio.h&gt;
-#include &lt;sys/epoll.h&gt;
-#include &lt;sys/timerfd.h&gt;
-#include &lt;unistd.h&gt;
-
-int main() {
-  int queue = epoll_create(1 /* Ignored */);
-  assert(-1 != queue);
-
-  int res = 0;
-
-  for (int i = 0; i &lt; 10; i++) {
-    res = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK);
-    assert(-1 != res);
-
-    int fd = res;
-    struct itimerspec ts = {.it_value.tv_nsec = i * 50 * 1000 * 1000};
-    res = timerfd_settime(fd, 0, &amp;ts, NULL);
-    assert(-1 != res);
-
-    struct epoll_event ev = {
-        .events = EPOLLIN,
-        .data.fd = fd,
-    };
-    res = epoll_ctl(queue, EPOLL_CTL_ADD, fd, &amp;ev);
-    assert(-1 != res);
-  }
-
-  int timeout_ms = 1000;
-
-  struct epoll_event events[10] = {0};
-  int events_len = 10;
-
-  for (;;) {
-    res = epoll_wait(queue, events, events_len, timeout_ms);
-    assert(-1 != res);
-
-    if (0 == res) { // The end.
-      return 0;
-    }
-
-    for (int i = 0; i &lt; res; i++) {
-      struct epoll_event event = events[i];
-      if (event.events &amp; EPOLLIN) {
-        struct timespec now = {0};
-        clock_gettime(CLOCK_REALTIME, &amp;now);
-        printf(&quot;[%ld.%03ld] timer %d triggered\n&quot;, now.tv_sec,
-               now.tv_nsec / 1000 / 1000, event.data.fd);
-        close(event.data.fd);
-      }
-    }
-  }
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">#include &lt;assert.h&gt;</span>
+<span class="code-line">#include &lt;inttypes.h&gt;</span>
+<span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line">#include &lt;sys/epoll.h&gt;</span>
+<span class="code-line">#include &lt;sys/timerfd.h&gt;</span>
+<span class="code-line">#include &lt;unistd.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">int main() {</span>
+<span class="code-line">  int queue = epoll_create(1 /* Ignored */);</span>
+<span class="code-line">  assert(-1 != queue);</span>
+<span class="code-line"></span>
+<span class="code-line">  int res = 0;</span>
+<span class="code-line"></span>
+<span class="code-line">  for (int i = 0; i &lt; 10; i++) {</span>
+<span class="code-line">    res = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK);</span>
+<span class="code-line">    assert(-1 != res);</span>
+<span class="code-line"></span>
+<span class="code-line">    int fd = res;</span>
+<span class="code-line">    struct itimerspec ts = {.it_value.tv_nsec = i * 50 * 1000 * 1000};</span>
+<span class="code-line">    res = timerfd_settime(fd, 0, &amp;ts, NULL);</span>
+<span class="code-line">    assert(-1 != res);</span>
+<span class="code-line"></span>
+<span class="code-line">    struct epoll_event ev = {</span>
+<span class="code-line">        .events = EPOLLIN,</span>
+<span class="code-line">        .data.fd = fd,</span>
+<span class="code-line">    };</span>
+<span class="code-line">    res = epoll_ctl(queue, EPOLL_CTL_ADD, fd, &amp;ev);</span>
+<span class="code-line">    assert(-1 != res);</span>
+<span class="code-line">  }</span>
+<span class="code-line"></span>
+<span class="code-line">  int timeout_ms = 1000;</span>
+<span class="code-line"></span>
+<span class="code-line">  struct epoll_event events[10] = {0};</span>
+<span class="code-line">  int events_len = 10;</span>
+<span class="code-line"></span>
+<span class="code-line">  for (;;) {</span>
+<span class="code-line">    res = epoll_wait(queue, events, events_len, timeout_ms);</span>
+<span class="code-line">    assert(-1 != res);</span>
+<span class="code-line"></span>
+<span class="code-line">    if (0 == res) { // The end.</span>
+<span class="code-line">      return 0;</span>
+<span class="code-line">    }</span>
+<span class="code-line"></span>
+<span class="code-line">    for (int i = 0; i &lt; res; i++) {</span>
+<span class="code-line">      struct epoll_event event = events[i];</span>
+<span class="code-line">      if (event.events &amp; EPOLLIN) {</span>
+<span class="code-line">        struct timespec now = {0};</span>
+<span class="code-line">        clock_gettime(CLOCK_REALTIME, &amp;now);</span>
+<span class="code-line">        printf(&quot;[%ld.%03ld] timer %d triggered\n&quot;, now.tv_sec,</span>
+<span class="code-line">               now.tv_nsec / 1000 / 1000, event.data.fd);</span>
+<span class="code-line">        close(event.data.fd);</span>
+<span class="code-line">      }</span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And it prints:</p>
 <div class="code-block">
@@ -271,15 +271,15 @@ int main() {
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">[1738530944.233] timer 5 triggered
-[1738530944.283] timer 6 triggered
-[1738530944.333] timer 7 triggered
-[1738530944.383] timer 8 triggered
-[1738530944.433] timer 9 triggered
-[1738530944.483] timer 10 triggered
-[1738530944.533] timer 11 triggered
-[1738530944.583] timer 12 triggered
-[1738530944.633] timer 13 triggered</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">[1738530944.233] timer 5 triggered</span>
+<span class="code-line">[1738530944.283] timer 6 triggered</span>
+<span class="code-line">[1738530944.333] timer 7 triggered</span>
+<span class="code-line">[1738530944.383] timer 8 triggered</span>
+<span class="code-line">[1738530944.433] timer 9 triggered</span>
+<span class="code-line">[1738530944.483] timer 10 triggered</span>
+<span class="code-line">[1738530944.533] timer 11 triggered</span>
+<span class="code-line">[1738530944.583] timer 12 triggered</span>
+<span class="code-line">[1738530944.633] timer 13 triggered</span></code></pre>
 </div>
 <p>The only gotcha, which is mentioned by the man page, is that we need to remember to <code>read(2)</code> from the timer whenever it triggers. That only matters for repeating timers (also sometimes called interval timers).</p>
 <p>There's even an additional benefit with this API: thanks to <code>ProcFS</code>, timers appear on the file system under <code>/proc/&lt;pid&gt;/fd/</code>, so troubleshooting is a bit easier.</p>
@@ -317,52 +317,52 @@ the timerfd interface that appeared in Linux 2.6.25.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#include &lt;assert.h&gt;
-#include &lt;stdio.h&gt;
-#include &lt;sys/event.h&gt;
-#include &lt;sys/time.h&gt;
-
-int main() {
-  int queue = kqueue();
-  assert(-1 != queue);
-
-  int res = 0;
-
-  struct kevent changelist[10] = {0};
-  for (int i = 0; i &lt; 10; i++) {
-    changelist[i] = (struct kevent){
-        .ident = i + 1,
-        .flags = EV_ADD | EV_ONESHOT,
-        .data = i * 50,
-        .filter = EVFILT_TIMER,
-        .fflags = NOTE_MSECONDS,
-    };
-  }
-
-  res = kevent(queue, changelist, 10, NULL, 0, 0);
-  assert(-1 != res);
-
-  struct kevent eventlist[10] = {0};
-  struct timespec timeout = {.tv_sec = 1};
-  for (;;) {
-    res = kevent(queue, NULL, 0, eventlist, 10, &amp;timeout);
-    assert(-1 != res);
-
-    if (0 == res) { // The end.
-      return 0;
-    }
-
-    for (int i = 0; i &lt; res; i++) {
-      struct kevent event = eventlist[i];
-      if (event.filter &amp; EVFILT_TIMER) {
-        struct timespec now = {0};
-        clock_gettime(CLOCK_REALTIME, &amp;now);
-        printf(&quot;[%ld.%03ld] timer %ld triggered\n&quot;, now.tv_sec,
-               now.tv_nsec / 1000 / 1000, event.ident);
-      }
-    }
-  }
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">#include &lt;assert.h&gt;</span>
+<span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line">#include &lt;sys/event.h&gt;</span>
+<span class="code-line">#include &lt;sys/time.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">int main() {</span>
+<span class="code-line">  int queue = kqueue();</span>
+<span class="code-line">  assert(-1 != queue);</span>
+<span class="code-line"></span>
+<span class="code-line">  int res = 0;</span>
+<span class="code-line"></span>
+<span class="code-line">  struct kevent changelist[10] = {0};</span>
+<span class="code-line">  for (int i = 0; i &lt; 10; i++) {</span>
+<span class="code-line">    changelist[i] = (struct kevent){</span>
+<span class="code-line">        .ident = i + 1,</span>
+<span class="code-line">        .flags = EV_ADD | EV_ONESHOT,</span>
+<span class="code-line">        .data = i * 50,</span>
+<span class="code-line">        .filter = EVFILT_TIMER,</span>
+<span class="code-line">        .fflags = NOTE_MSECONDS,</span>
+<span class="code-line">    };</span>
+<span class="code-line">  }</span>
+<span class="code-line"></span>
+<span class="code-line">  res = kevent(queue, changelist, 10, NULL, 0, 0);</span>
+<span class="code-line">  assert(-1 != res);</span>
+<span class="code-line"></span>
+<span class="code-line">  struct kevent eventlist[10] = {0};</span>
+<span class="code-line">  struct timespec timeout = {.tv_sec = 1};</span>
+<span class="code-line">  for (;;) {</span>
+<span class="code-line">    res = kevent(queue, NULL, 0, eventlist, 10, &amp;timeout);</span>
+<span class="code-line">    assert(-1 != res);</span>
+<span class="code-line"></span>
+<span class="code-line">    if (0 == res) { // The end.</span>
+<span class="code-line">      return 0;</span>
+<span class="code-line">    }</span>
+<span class="code-line"></span>
+<span class="code-line">    for (int i = 0; i &lt; res; i++) {</span>
+<span class="code-line">      struct kevent event = eventlist[i];</span>
+<span class="code-line">      if (event.filter &amp; EVFILT_TIMER) {</span>
+<span class="code-line">        struct timespec now = {0};</span>
+<span class="code-line">        clock_gettime(CLOCK_REALTIME, &amp;now);</span>
+<span class="code-line">        printf(&quot;[%ld.%03ld] timer %ld triggered\n&quot;, now.tv_sec,</span>
+<span class="code-line">               now.tv_nsec / 1000 / 1000, event.ident);</span>
+<span class="code-line">      }</span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And it prints:</p>
 <div class="code-block">
@@ -370,16 +370,16 @@ int main() {
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">[1738380963.984] timer 1 triggered
-[1738380964.034] timer 2 triggered
-[1738380964.084] timer 3 triggered
-[1738380964.134] timer 4 triggered
-[1738380964.184] timer 5 triggered
-[1738380964.234] timer 6 triggered
-[1738380964.284] timer 7 triggered
-[1738380964.334] timer 8 triggered
-[1738380964.384] timer 9 triggered
-[1738380964.434] timer 10 triggered</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">[1738380963.984] timer 1 triggered</span>
+<span class="code-line">[1738380964.034] timer 2 triggered</span>
+<span class="code-line">[1738380964.084] timer 3 triggered</span>
+<span class="code-line">[1738380964.134] timer 4 triggered</span>
+<span class="code-line">[1738380964.184] timer 5 triggered</span>
+<span class="code-line">[1738380964.234] timer 6 triggered</span>
+<span class="code-line">[1738380964.284] timer 7 triggered</span>
+<span class="code-line">[1738380964.334] timer 8 triggered</span>
+<span class="code-line">[1738380964.384] timer 9 triggered</span>
+<span class="code-line">[1738380964.434] timer 10 triggered</span></code></pre>
 </div>
 <p>What about the portability?</p>
 <ul>
@@ -423,41 +423,41 @@ as its notification mechanism.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#include &lt;assert.h&gt;
-#include &lt;liburing.h&gt;
-#include &lt;liburing/io_uring.h&gt;
-#include &lt;stdio.h&gt;
-
-int main() {
-  struct io_uring ring = {0};
-  if (io_uring_queue_init(10, &amp;ring, IORING_SETUP_SINGLE_ISSUER) &lt; 0) {
-    return 1;
-  }
-
-  // Queue `sleep`.
-  struct io_uring_sqe *sqe = NULL;
-  for (int i = 1; i &lt;= 10; i++) {
-    sqe = io_uring_get_sqe(&amp;ring);
-    struct __kernel_timespec ts = {.tv_nsec = i * 50 * 1000 * 1000};
-    io_uring_prep_timeout(sqe, &amp;ts, 1, IORING_TIMEOUT_ETIME_SUCCESS);
-    sqe-&gt;user_data = i;
-    assert(1 == io_uring_submit(&amp;ring));
-  }
-
-  for (int i = 0; i &lt; 10; i++) {
-    struct io_uring_cqe *cqe = NULL;
-
-    int ret = io_uring_wait_cqe(&amp;ring, &amp;cqe);
-    assert(0 == ret);
-    assert(-ETIME == cqe-&gt;res);
-
-    struct timespec now = {0};
-    clock_gettime(CLOCK_REALTIME, &amp;now);
-    printf(&quot;[%ld.%03ld] timer %lld triggered\n&quot;, now.tv_sec,
-           now.tv_nsec / 1000 / 1000, cqe-&gt;user_data);
-    io_uring_cqe_seen(&amp;ring, cqe);
-  }
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">#include &lt;assert.h&gt;</span>
+<span class="code-line">#include &lt;liburing.h&gt;</span>
+<span class="code-line">#include &lt;liburing/io_uring.h&gt;</span>
+<span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">int main() {</span>
+<span class="code-line">  struct io_uring ring = {0};</span>
+<span class="code-line">  if (io_uring_queue_init(10, &amp;ring, IORING_SETUP_SINGLE_ISSUER) &lt; 0) {</span>
+<span class="code-line">    return 1;</span>
+<span class="code-line">  }</span>
+<span class="code-line"></span>
+<span class="code-line">  // Queue `sleep`.</span>
+<span class="code-line">  struct io_uring_sqe *sqe = NULL;</span>
+<span class="code-line">  for (int i = 1; i &lt;= 10; i++) {</span>
+<span class="code-line">    sqe = io_uring_get_sqe(&amp;ring);</span>
+<span class="code-line">    struct __kernel_timespec ts = {.tv_nsec = i * 50 * 1000 * 1000};</span>
+<span class="code-line">    io_uring_prep_timeout(sqe, &amp;ts, 1, IORING_TIMEOUT_ETIME_SUCCESS);</span>
+<span class="code-line">    sqe-&gt;user_data = i;</span>
+<span class="code-line">    assert(1 == io_uring_submit(&amp;ring));</span>
+<span class="code-line">  }</span>
+<span class="code-line"></span>
+<span class="code-line">  for (int i = 0; i &lt; 10; i++) {</span>
+<span class="code-line">    struct io_uring_cqe *cqe = NULL;</span>
+<span class="code-line"></span>
+<span class="code-line">    int ret = io_uring_wait_cqe(&amp;ring, &amp;cqe);</span>
+<span class="code-line">    assert(0 == ret);</span>
+<span class="code-line">    assert(-ETIME == cqe-&gt;res);</span>
+<span class="code-line"></span>
+<span class="code-line">    struct timespec now = {0};</span>
+<span class="code-line">    clock_gettime(CLOCK_REALTIME, &amp;now);</span>
+<span class="code-line">    printf(&quot;[%ld.%03ld] timer %lld triggered\n&quot;, now.tv_sec,</span>
+<span class="code-line">           now.tv_nsec / 1000 / 1000, cqe-&gt;user_data);</span>
+<span class="code-line">    io_uring_cqe_seen(&amp;ring, cqe);</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And it outputs:</p>
 <div class="code-block">
@@ -465,16 +465,16 @@ int main() {
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">[1738532785.771] timer 1 triggered
-[1738532785.821] timer 2 triggered
-[1738532785.871] timer 3 triggered
-[1738532785.921] timer 4 triggered
-[1738532785.971] timer 5 triggered
-[1738532786.021] timer 6 triggered
-[1738532786.071] timer 7 triggered
-[1738532786.121] timer 8 triggered
-[1738532786.171] timer 9 triggered
-[1738532786.221] timer 10 triggered</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">[1738532785.771] timer 1 triggered</span>
+<span class="code-line">[1738532785.821] timer 2 triggered</span>
+<span class="code-line">[1738532785.871] timer 3 triggered</span>
+<span class="code-line">[1738532785.921] timer 4 triggered</span>
+<span class="code-line">[1738532785.971] timer 5 triggered</span>
+<span class="code-line">[1738532786.021] timer 6 triggered</span>
+<span class="code-line">[1738532786.071] timer 7 triggered</span>
+<span class="code-line">[1738532786.121] timer 8 triggered</span>
+<span class="code-line">[1738532786.171] timer 9 triggered</span>
+<span class="code-line">[1738532786.221] timer 10 triggered</span></code></pre>
 </div>
 <h2 id="all-oses-timers-fully-implemented-in-userspace">
   <a class="title" href="#all-oses-timers-fully-implemented-in-userspace">All OSes: timers fully implemented in userspace</a>
@@ -487,27 +487,27 @@ int main() {
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c">#include &lt;assert.h&gt;
-#include &lt;uv.h&gt;
-
-static void once_cb(uv_timer_t *handle) {
-  printf(&quot;timer %#x triggered\n&quot;, handle);
-}
-
-int main() {
-  uv_timer_t once_timers[10] = {0};
-  int r = 0;
-
-  /* Start 10 timers. */
-  for (int i = 0; i &lt; 10; i++) {
-    r = uv_timer_init(uv_default_loop(), &amp;once_timers[i]);
-    assert(0 == r);
-    r = uv_timer_start(&amp;once_timers[i], once_cb, i * i * 50, 0);
-    assert(0 == r);
-  }
-
-  uv_run(uv_default_loop(), UV_RUN_DEFAULT);
-}</code></pre>
+<pre><code class="language-c"><span class="code-line">#include &lt;assert.h&gt;</span>
+<span class="code-line">#include &lt;uv.h&gt;</span>
+<span class="code-line"></span>
+<span class="code-line">static void once_cb(uv_timer_t *handle) {</span>
+<span class="code-line">  printf(&quot;timer %#x triggered\n&quot;, handle);</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">int main() {</span>
+<span class="code-line">  uv_timer_t once_timers[10] = {0};</span>
+<span class="code-line">  int r = 0;</span>
+<span class="code-line"></span>
+<span class="code-line">  /* Start 10 timers. */</span>
+<span class="code-line">  for (int i = 0; i &lt; 10; i++) {</span>
+<span class="code-line">    r = uv_timer_init(uv_default_loop(), &amp;once_timers[i]);</span>
+<span class="code-line">    assert(0 == r);</span>
+<span class="code-line">    r = uv_timer_start(&amp;once_timers[i], once_cb, i * i * 50, 0);</span>
+<span class="code-line">    assert(0 == r);</span>
+<span class="code-line">  }</span>
+<span class="code-line"></span>
+<span class="code-line">  uv_run(uv_default_loop(), UV_RUN_DEFAULT);</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>We create 10 timers with increasing durations, and run the event loop. When a timer triggers, our callback is called by <code>libuv</code>.</p>
 <p>Of course, in a real program, we would also do real work while the timers run, e.g. network I/O.</p>
@@ -517,22 +517,22 @@ int main() {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ cc uv-timers.c -luv
-$ strace ./a.out
-[...]
-epoll_pwait(3, [], 1024, 49, NULL, 8)   = 0
-write(1, &quot;timer 0x27432398 triggered\n&quot;, 27timer 0x27432398 triggered
-) = 27
-epoll_pwait(3, [], 1024, 149, NULL, 8)  = 0
-write(1, &quot;timer 0x27432430 triggered\n&quot;, 27timer 0x27432430 triggered
-) = 27
-epoll_pwait(3, [], 1024, 249, NULL, 8)  = 0
-write(1, &quot;timer 0x274324c8 triggered\n&quot;, 27timer 0x274324c8 triggered
-) = 27
-epoll_pwait(3, [], 1024, 349, NULL, 8)  = 0
-write(1, &quot;timer 0x27432560 triggered\n&quot;, 27timer 0x27432560 triggered
-) = 27
-[...]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ cc uv-timers.c -luv</span>
+<span class="code-line">$ strace ./a.out</span>
+<span class="code-line">[...]</span>
+<span class="code-line">epoll_pwait(3, [], 1024, 49, NULL, 8)   = 0</span>
+<span class="code-line">write(1, &quot;timer 0x27432398 triggered\n&quot;, 27timer 0x27432398 triggered</span>
+<span class="code-line">) = 27</span>
+<span class="code-line">epoll_pwait(3, [], 1024, 149, NULL, 8)  = 0</span>
+<span class="code-line">write(1, &quot;timer 0x27432430 triggered\n&quot;, 27timer 0x27432430 triggered</span>
+<span class="code-line">) = 27</span>
+<span class="code-line">epoll_pwait(3, [], 1024, 249, NULL, 8)  = 0</span>
+<span class="code-line">write(1, &quot;timer 0x274324c8 triggered\n&quot;, 27timer 0x274324c8 triggered</span>
+<span class="code-line">) = 27</span>
+<span class="code-line">epoll_pwait(3, [], 1024, 349, NULL, 8)  = 0</span>
+<span class="code-line">write(1, &quot;timer 0x27432560 triggered\n&quot;, 27timer 0x27432560 triggered</span>
+<span class="code-line">) = 27</span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p>Huh, no call to <code>timerfd_create</code> or something like this, just... <code>epoll_pwait</code> which is basically just <code>epoll_wait</code>, which is basically just a faster <code>poll</code>. And no events, just a timeout... So... are <code>libuv</code> timers fully implemented in userspace?</p>
 <p>I was at this moment reminded of a <a href="https://smartos.org/man/7/timerfd">sentence</a> I had read from an Illumos man page:</p>

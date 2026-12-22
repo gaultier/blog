@@ -123,10 +123,10 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">type Foo struct {
-    bar int
-    barMux sync.Mutex
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">type Foo struct {</span>
+<span class="code-line">    bar int</span>
+<span class="code-line">    barMux sync.Mutex</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>It's a typical approach with concurrent code: a mutex protects the variable it is named after. So using the variable <code>bar</code> looks like this:</p>
 <div class="code-block">
@@ -134,9 +134,9 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">barMux.Lock()
-bar += 1
-barMux.Unlock()</code></pre>
+<pre><code class="language-go"><span class="code-line">barMux.Lock()</span>
+<span class="code-line">bar += 1</span>
+<span class="code-line">barMux.Unlock()</span></code></pre>
 </div>
 <p><em>Yes, in this simplistic case an atomic would likely be used instead of a mutex but that's just to illustrate.</em></p>
 <p>But I paused for a second: What should the mutex be named? I usually use the <code>xxxMtx</code> convention, so I'd have named it <code>barMtx</code>.</p>
@@ -155,20 +155,20 @@ barMux.Unlock()</code></pre>
     <span>Yaml</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-yaml">id: find-mtx-fields
-message: Mutex fields found
-severity: info
-language: go
-rule:
-  kind: field_declaration
-  all:
-    - has: 
-        field: name
-        # Ignore nameless fields.
-        regex: &quot;.+&quot;
-    - has:
-        field: type
-        regex: &quot;Mutex&quot;</code></pre>
+<pre><code class="language-yaml"><span class="code-line">id: find-mtx-fields</span>
+<span class="code-line">message: Mutex fields found</span>
+<span class="code-line">severity: info</span>
+<span class="code-line">language: go</span>
+<span class="code-line">rule:</span>
+<span class="code-line">  kind: field_declaration</span>
+<span class="code-line">  all:</span>
+<span class="code-line">    - has: </span>
+<span class="code-line">        field: name</span>
+<span class="code-line">        # Ignore nameless fields.</span>
+<span class="code-line">        regex: &quot;.+&quot;</span>
+<span class="code-line">    - has:</span>
+<span class="code-line">        field: type</span>
+<span class="code-line">        regex: &quot;Mutex&quot;</span></code></pre>
 </div>
 <p>A potential match must pass all conditions under the <code>all</code> section to be a result. There are other ways to write this rule, but this works. Note that the regexp is loose enough to match different kinds of mutex types such as <code>sync.Mutex</code> and <code>sync.RWMutex</code>.</p>
 <p>When we run the tool on the Go standard library, we get something like this (excerpt):</p>
@@ -177,29 +177,29 @@ rule:
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ ast-grep scan --rule ~/scratch/mtx.yaml
-[...]
-
-note[find-mtx-fields]: Mutex fields found
-   ┌─ net/textproto/pipeline.go:29:2
-   │
-29 │     mu       sync.Mutex
-   │     ^^^^^^^^^^^^^^^^^^^
-
-
-note[find-mtx-fields]: Mutex fields found
-    ┌─ net/rpc/server.go:191:2
-    │
-191 │     reqLock    sync.Mutex // protects freeReq
-    │     ^^^^^^^^^^^^^^^^^^^^^
-
-note[find-mtx-fields]: Mutex fields found
-   ┌─ net/rpc/jsonrpc/server.go:31:2
-   │
-31 │     mutex   sync.Mutex // protects seq, pending
-   │     ^^^^^^^^^^^^^^^^^^
-
-[...]</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ ast-grep scan --rule ~/scratch/mtx.yaml</span>
+<span class="code-line">[...]</span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields]: Mutex fields found</span>
+<span class="code-line">   ┌─ net/textproto/pipeline.go:29:2</span>
+<span class="code-line">   │</span>
+<span class="code-line">29 │     mu       sync.Mutex</span>
+<span class="code-line">   │     ^^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields]: Mutex fields found</span>
+<span class="code-line">    ┌─ net/rpc/server.go:191:2</span>
+<span class="code-line">    │</span>
+<span class="code-line">191 │     reqLock    sync.Mutex // protects freeReq</span>
+<span class="code-line">    │     ^^^^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields]: Mutex fields found</span>
+<span class="code-line">   ┌─ net/rpc/jsonrpc/server.go:31:2</span>
+<span class="code-line">   │</span>
+<span class="code-line">31 │     mutex   sync.Mutex // protects seq, pending</span>
+<span class="code-line">   │     ^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line">[...]</span></code></pre>
 </div>
 <p>Very useful. The tool can do much more, but that's enough for us to discover that there isn't <em>one</em> naming convention in use. Also, the mutex is not always named after the variable it protects (e.g.: <code>mutex</code> protects <code>seq</code>).</p>
 <p>So, is there at least a convention used in the majority of cases? How can we aggregate the results?</p>
@@ -213,7 +213,7 @@ note[find-mtx-fields]: Mutex fields found
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ ast-grep scan --rule ~/scratch/mtx.yaml --json | jq '.[].text' -r | awk -f ~/scratch/ast-grep-post.awk </code></pre>
+<pre><code class="language-shell"><span class="code-line">$ ast-grep scan --rule ~/scratch/mtx.yaml --json | jq '.[].text' -r | awk -f ~/scratch/ast-grep-post.awk </span></code></pre>
 </div>
 <p>And this is the ad-hoc AWK script:</p>
 <div class="code-block">
@@ -221,34 +221,34 @@ note[find-mtx-fields]: Mutex fields found
     <span>Awk</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-awk"># ~/scratch/ast-grep-post.awk
-
-# `$1` is the variable name.
-{
-  if ($1 ~ /(m|M)u$/) { 
-    stats[&quot;mu&quot;] += 1
-  }
-  else if ($1 ~ /(m|M)ux$/) { 
-    stats[&quot;mux&quot;] += 1
-  }
-  else if ($1 ~ /(m|M)tx$/) { 
-    stats[&quot;mtx&quot;] += 1
-  }
-  else if ($1 ~ /(m|M)utex$/) { 
-    stats[&quot;mutex&quot;] += 1
-  }
-  else if ($1 ~ /(l|L)ock$/) { 
-    stats[&quot;lock&quot;] += 1
-  } else {
-    stats[&quot;other&quot;] += 1
-  }
-}
-
-END {
-  for (k in stats) {
-    print k, stats[k]
-  }
-}</code></pre>
+<pre><code class="language-awk"><span class="code-line"># ~/scratch/ast-grep-post.awk</span>
+<span class="code-line"></span>
+<span class="code-line"># `$1` is the variable name.</span>
+<span class="code-line">{</span>
+<span class="code-line">  if ($1 ~ /(m|M)u$/) { </span>
+<span class="code-line">    stats[&quot;mu&quot;] += 1</span>
+<span class="code-line">  }</span>
+<span class="code-line">  else if ($1 ~ /(m|M)ux$/) { </span>
+<span class="code-line">    stats[&quot;mux&quot;] += 1</span>
+<span class="code-line">  }</span>
+<span class="code-line">  else if ($1 ~ /(m|M)tx$/) { </span>
+<span class="code-line">    stats[&quot;mtx&quot;] += 1</span>
+<span class="code-line">  }</span>
+<span class="code-line">  else if ($1 ~ /(m|M)utex$/) { </span>
+<span class="code-line">    stats[&quot;mutex&quot;] += 1</span>
+<span class="code-line">  }</span>
+<span class="code-line">  else if ($1 ~ /(l|L)ock$/) { </span>
+<span class="code-line">    stats[&quot;lock&quot;] += 1</span>
+<span class="code-line">  } else {</span>
+<span class="code-line">    stats[&quot;other&quot;] += 1</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">END {</span>
+<span class="code-line">  for (k in stats) {</span>
+<span class="code-line">    print k, stats[k]</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>And here are the statistics (commit <code>7800f4f</code>, 2025-06-08):</p>
 <table>
@@ -291,13 +291,13 @@ END {
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">type Link struct {
-	hashmu             sync.Mutex       // protects hash, funchash
-	hash               map[string]*LSym 
-	funchash           map[string]*LSym
-
-        [...]
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">type Link struct {</span>
+<span class="code-line">	hashmu             sync.Mutex       // protects hash, funchash</span>
+<span class="code-line">	hash               map[string]*LSym </span>
+<span class="code-line">	funchash           map[string]*LSym</span>
+<span class="code-line"></span>
+<span class="code-line">        [...]</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <h2 id="low-tech-alternatives">
   <a class="title" href="#low-tech-alternatives">Low-tech alternatives</a>
@@ -309,7 +309,7 @@ END {
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ rg -t go '^\s+\w+\s+sync\.Mutex$'</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ rg -t go '^\s+\w+\s+sync\.Mutex$'</span></code></pre>
 </div>
 <p>This works since Go is a language with only one way to define a <code>struct</code> field, but some languages would be more difficult.</p>
 <p>A slightly smarter way, to only find field declarations, would be to use AWK to remember whether or not we are inside a <code>struct</code> definition:</p>
@@ -318,11 +318,11 @@ END {
     <span>Awk</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-awk">/\s+struct\s+/ { in_struct = 1 }
-
-in_struct &amp;&amp; /\s+\w+\s+sync\.Mutex/ { print }
-
-in_struct &amp;&amp; /^}$/ { in_struct = 0 }</code></pre>
+<pre><code class="language-awk"><span class="code-line">/\s+struct\s+/ { in_struct = 1 }</span>
+<span class="code-line"></span>
+<span class="code-line">in_struct &amp;&amp; /\s+\w+\s+sync\.Mutex/ { print }</span>
+<span class="code-line"></span>
+<span class="code-line">in_struct &amp;&amp; /^}$/ { in_struct = 0 }</span></code></pre>
 </div>
 <p>But this might not work, or at least need to be adapted, to cover complex constructs such as defining a <code>struct</code> within a <code>struct</code>:</p>
 <div class="code-block">
@@ -330,13 +330,13 @@ in_struct &amp;&amp; /^}$/ { in_struct = 0 }</code></pre>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go">type Foo struct {
-	bar struct {
-		x int
-		y int
-	}
-	barMtx sync.Mutex
-}</code></pre>
+<pre><code class="language-go"><span class="code-line">type Foo struct {</span>
+<span class="code-line">	bar struct {</span>
+<span class="code-line">		x int</span>
+<span class="code-line">		y int</span>
+<span class="code-line">	}</span>
+<span class="code-line">	barMtx sync.Mutex</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>These approaches are not bullet-proof, but they will find most relevant code locations, which is enough.</p>
 <h2 id="limitations-of-structural-search-tools">
@@ -373,7 +373,7 @@ We can easily check this out with the same approach. This illustrates that <code
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell">$ git checkout go1.4beta1</code></pre>
+<pre><code class="language-shell"><span class="code-line">$ git checkout go1.4beta1</span></code></pre>
 </div>
 <p>I initially simply changed the <code>language: go</code> field in the rule to <code>language: c</code> but was surprised nothing turned up. After toying with the <a href="https://tree-sitter.github.io/tree-sitter/7-playground.html">treesitter playground</a> (<code>treesitter</code> is used under the covers), I realized that for C, the AST is structured differently and the nodes have different names. Here is the rule working for <code>struct</code> fields:</p>
 <div class="code-block">
@@ -381,19 +381,19 @@ We can easily check this out with the same approach. This illustrates that <code
     <span>Yaml</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-yaml">id: find-mtx-fields-struct-fields
-message: Mutex fields found
-severity: info
-language: c
-rule:
-  kind: field_declaration
-  all:
-    - has: 
-        field: declarator
-        regex: &quot;.+&quot;
-    - has:
-        field: type
-        regex: &quot;(M|m)utex&quot;</code></pre>
+<pre><code class="language-yaml"><span class="code-line">id: find-mtx-fields-struct-fields</span>
+<span class="code-line">message: Mutex fields found</span>
+<span class="code-line">severity: info</span>
+<span class="code-line">language: c</span>
+<span class="code-line">rule:</span>
+<span class="code-line">  kind: field_declaration</span>
+<span class="code-line">  all:</span>
+<span class="code-line">    - has: </span>
+<span class="code-line">        field: declarator</span>
+<span class="code-line">        regex: &quot;.+&quot;</span>
+<span class="code-line">    - has:</span>
+<span class="code-line">        field: type</span>
+<span class="code-line">        regex: &quot;(M|m)utex&quot;</span></code></pre>
 </div>
 <p>Here are the results of this rule (excerpt):</p>
 <div class="code-block">
@@ -401,17 +401,17 @@ rule:
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">note[find-mtx-fields]: Mutex fields found
-    ┌─ runtime/malloc.h:430:2
-    │
-430 │     Mutex   specialLock;    // guards specials list
-    │     ^^^^^^^^^^^^^^^^^^^^
-
-note[find-mtx-fields]: Mutex fields found
-    ┌─ runtime/malloc.h:451:2
-    │
-451 │     Mutex  lock;
-    │     ^^^^^^^^^^^^</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">note[find-mtx-fields]: Mutex fields found</span>
+<span class="code-line">    ┌─ runtime/malloc.h:430:2</span>
+<span class="code-line">    │</span>
+<span class="code-line">430 │     Mutex   specialLock;    // guards specials list</span>
+<span class="code-line">    │     ^^^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields]: Mutex fields found</span>
+<span class="code-line">    ┌─ runtime/malloc.h:451:2</span>
+<span class="code-line">    │</span>
+<span class="code-line">451 │     Mutex  lock;</span>
+<span class="code-line">    │     ^^^^^^^^^^^^</span></code></pre>
 </div>
 <hr />
 <p>Right after, I realized that some mutexes are defined as global variables, so here is an additional rule file for that:</p>
@@ -420,19 +420,19 @@ note[find-mtx-fields]: Mutex fields found
     <span>Yaml</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-yaml">id: find-mtx-fields-vars
-message: Mutex variables found
-severity: info
-language: c
-rule:
-  kind: declaration
-  all:
-    - has: 
-        field: declarator
-        regex: &quot;.+&quot;
-    - has:
-        field: type
-        regex: &quot;(M|m)utex&quot;</code></pre>
+<pre><code class="language-yaml"><span class="code-line">id: find-mtx-fields-vars</span>
+<span class="code-line">message: Mutex variables found</span>
+<span class="code-line">severity: info</span>
+<span class="code-line">language: c</span>
+<span class="code-line">rule:</span>
+<span class="code-line">  kind: declaration</span>
+<span class="code-line">  all:</span>
+<span class="code-line">    - has: </span>
+<span class="code-line">        field: declarator</span>
+<span class="code-line">        regex: &quot;.+&quot;</span>
+<span class="code-line">    - has:</span>
+<span class="code-line">        field: type</span>
+<span class="code-line">        regex: &quot;(M|m)utex&quot;</span></code></pre>
 </div>
 <p>And here are the results (excerpt):</p>
 <div class="code-block">
@@ -440,28 +440,28 @@ rule:
     <span>Plaintext</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-plaintext">note[find-mtx-fields-vars]: Mutex variables found
-   ┌─ runtime/panic.c:18:1
-   │
-18 │ static Mutex paniclk;
-   │ ^^^^^^^^^^^^^^^^^^^^^
-
-note[find-mtx-fields-vars]: Mutex variables found
-    ┌─ runtime/panic.c:162:3
-    │
-162 │         static Mutex deadlock;
-    │         ^^^^^^^^^^^^^^^^^^^^^^
-
-note[find-mtx-fields-vars]: Mutex variables found
-   ┌─ runtime/mem_plan9.c:15:1
-   │
-15 │ static Mutex memlock;
-   │ ^^^^^^^^^^^^^^^^^^^^^
-
-note[find-mtx-fields-vars]: Mutex variables found
-    ┌─ runtime/os_windows.c:586:2
-    │
-586 │     static Mutex lock;</code></pre>
+<pre><code class="language-plaintext"><span class="code-line">note[find-mtx-fields-vars]: Mutex variables found</span>
+<span class="code-line">   ┌─ runtime/panic.c:18:1</span>
+<span class="code-line">   │</span>
+<span class="code-line">18 │ static Mutex paniclk;</span>
+<span class="code-line">   │ ^^^^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields-vars]: Mutex variables found</span>
+<span class="code-line">    ┌─ runtime/panic.c:162:3</span>
+<span class="code-line">    │</span>
+<span class="code-line">162 │         static Mutex deadlock;</span>
+<span class="code-line">    │         ^^^^^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields-vars]: Mutex variables found</span>
+<span class="code-line">   ┌─ runtime/mem_plan9.c:15:1</span>
+<span class="code-line">   │</span>
+<span class="code-line">15 │ static Mutex memlock;</span>
+<span class="code-line">   │ ^^^^^^^^^^^^^^^^^^^^^</span>
+<span class="code-line"></span>
+<span class="code-line">note[find-mtx-fields-vars]: Mutex variables found</span>
+<span class="code-line">    ┌─ runtime/os_windows.c:586:2</span>
+<span class="code-line">    │</span>
+<span class="code-line">586 │     static Mutex lock;</span></code></pre>
 </div>
 <hr />
 <p>Funnily, it seems that: 1) the C code has much less variability in naming than the Go code: it's mostly <code>xxxlock</code>, and 2) The naming in the Go code does not stem from the C code since it's completely different.</p>

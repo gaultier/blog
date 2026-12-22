@@ -108,8 +108,8 @@ Do not edit it by hand.
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">set output &quot;plot.png&quot;
-plot &quot;out.dat&quot; with lines</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">set output &quot;plot.png&quot;</span>
+<span class="code-line">plot &quot;out.dat&quot; with lines</span></code></pre>
 </div>
 <p><img src="gnuplot.png" alt="gnuplot.png" width="640" height="480" loading="lazy" decoding="async" /></p>
 <p>where <code>out.data</code> is a text file with a number on each line.</p>
@@ -127,7 +127,7 @@ plot &quot;out.dat&quot; with lines</code></pre>
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">data = system(&quot;cat in.txt&quot;)</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">data = system(&quot;cat in.txt&quot;)</span></code></pre>
 </div>
 <p>Gnuplot has the <code>plot</code> command to turn input data into a plot, but nothing built-in to read input data into a variable, it seems. No matter, <code>system</code> which spawns a command in a subshell does the trick.</p>
 <p>Since we need to check whether a character is a string, let's define our own little function for it. Yes, Gnuplot has user defined functions! The unfortunate limitation is that the body has to be an expression:</p>
@@ -136,7 +136,7 @@ plot &quot;out.dat&quot; with lines</code></pre>
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">is_digit(c) = c eq &quot;0&quot; || c eq &quot;1&quot; || c eq &quot;2&quot; || c eq &quot;3&quot; || c eq &quot;4&quot; || c eq &quot;5&quot; || c eq &quot;6&quot; || c eq &quot;7&quot; || c eq &quot;8&quot; || c eq &quot;9&quot;</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">is_digit(c) = c eq &quot;0&quot; || c eq &quot;1&quot; || c eq &quot;2&quot; || c eq &quot;3&quot; || c eq &quot;4&quot; || c eq &quot;5&quot; || c eq &quot;6&quot; || c eq &quot;7&quot; || c eq &quot;8&quot; || c eq &quot;9&quot;</span></code></pre>
 </div>
 <p>Characters are not a thing; instead we deal with a string of length 1. Comparing strings for equality is done with the operator <code>eq</code>.</p>
 <p>Then, we iterate over each line in the data. Gnuplot has a for-each construct we can use for that.</p>
@@ -146,15 +146,15 @@ plot &quot;out.dat&quot; with lines</code></pre>
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">sum = 0
-
-do for [line in data] {
-  len = strlen(line)
-
-  do for [i = 1:len] {
-    c = line[i:i]
-  }
-}</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">sum = 0</span>
+<span class="code-line"></span>
+<span class="code-line">do for [line in data] {</span>
+<span class="code-line">  len = strlen(line)</span>
+<span class="code-line"></span>
+<span class="code-line">  do for [i = 1:len] {</span>
+<span class="code-line">    c = line[i:i]</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>One thing to note here is that strings are 1-indexed and the slicing syntax is: <code>foo[start_inclusive:end_inclusive]</code>.</p>
 <p>We then set <code>first</code> to the first digit character we find:</p>
@@ -163,21 +163,21 @@ do for [line in data] {
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">do for [line in data] {
-  len = strlen(line)
-
-  first= &quot;&quot;
-
-  do for [i = 1:len] {
-    c = line[i:i]
-    if (is_digit(c)) {
-      if (first eq &quot;&quot;) {
-        first = c
-        break
-      }  
-    }
-  }
-}</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">do for [line in data] {</span>
+<span class="code-line">  len = strlen(line)</span>
+<span class="code-line"></span>
+<span class="code-line">  first= &quot;&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">  do for [i = 1:len] {</span>
+<span class="code-line">    c = line[i:i]</span>
+<span class="code-line">    if (is_digit(c)) {</span>
+<span class="code-line">      if (first eq &quot;&quot;) {</span>
+<span class="code-line">        first = c</span>
+<span class="code-line">        break</span>
+<span class="code-line">      }  </span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
 </div>
 <p>We do the same for the last character, iterating in reverse order:</p>
 <div class="code-block">
@@ -185,17 +185,17 @@ do for [line in data] {
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">  last = &quot;&quot;
-
-  do for [i = len:1:-1] {
-    c = line[i:i]
-    if (is_digit(c)) {
-      if (last eq &quot;&quot;) {
-        last = c
-        break
-      }  
-    }
-  }</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">  last = &quot;&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">  do for [i = len:1:-1] {</span>
+<span class="code-line">    c = line[i:i]</span>
+<span class="code-line">    if (is_digit(c)) {</span>
+<span class="code-line">      if (last eq &quot;&quot;) {</span>
+<span class="code-line">        last = c</span>
+<span class="code-line">        break</span>
+<span class="code-line">      }  </span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span></code></pre>
 </div>
 <p>Finally, we concatenate the two digits (which are still two strings of length 1 at that point) with the <code>.</code> operator, convert it to a number with the <code>+ 0</code> idiom, and increase our sum:</p>
 <div class="code-block">
@@ -203,8 +203,8 @@ do for [line in data] {
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">  num = first . last + 0
-  sum = sum + num</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">  num = first . last + 0</span>
+<span class="code-line">  sum = sum + num</span></code></pre>
 </div>
 <p>We just have to print the sum at the end:</p>
 <div class="code-block">
@@ -212,7 +212,7 @@ do for [line in data] {
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">print(sum)</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">print(sum)</span></code></pre>
 </div>
 <h2 id="closing-thoughts">
   <a class="title" href="#closing-thoughts">Closing thoughts</a>
@@ -234,44 +234,44 @@ There does not seem to be basic data structures such as arrays and maps. Every v
     <span>Gnuplot</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-gnuplot">data = system(&quot;cat in.txt&quot;)
-
-is_digit(c) = c eq &quot;0&quot; || c eq &quot;1&quot; || c eq &quot;2&quot; || c eq &quot;3&quot; || c eq &quot;4&quot; || c eq &quot;5&quot; || c eq &quot;6&quot; || c eq &quot;7&quot; || c eq &quot;8&quot; || c eq &quot;9&quot;
-
-sum = 0
-
-do for [line in data] {
-  len = strlen(line)
-
-  first= &quot;&quot;
-
-  do for [i = 1:len] {
-    c = line[i:i]
-    if (is_digit(c)) {
-      if (first eq &quot;&quot;) {
-        first = c
-        break
-      }  
-    }
-  }
-
-
-  last = &quot;&quot;
-
-  do for [i = len:1:-1] {
-    c = line[i:i]
-    if (is_digit(c)) {
-      if (last eq &quot;&quot;) {
-        last = c
-        break
-      }  
-    }
-  }
-  num = first . last + 0
-  sum = sum + num
-}
-
-print(sum)</code></pre>
+<pre><code class="language-gnuplot"><span class="code-line">data = system(&quot;cat in.txt&quot;)</span>
+<span class="code-line"></span>
+<span class="code-line">is_digit(c) = c eq &quot;0&quot; || c eq &quot;1&quot; || c eq &quot;2&quot; || c eq &quot;3&quot; || c eq &quot;4&quot; || c eq &quot;5&quot; || c eq &quot;6&quot; || c eq &quot;7&quot; || c eq &quot;8&quot; || c eq &quot;9&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">sum = 0</span>
+<span class="code-line"></span>
+<span class="code-line">do for [line in data] {</span>
+<span class="code-line">  len = strlen(line)</span>
+<span class="code-line"></span>
+<span class="code-line">  first= &quot;&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">  do for [i = 1:len] {</span>
+<span class="code-line">    c = line[i:i]</span>
+<span class="code-line">    if (is_digit(c)) {</span>
+<span class="code-line">      if (first eq &quot;&quot;) {</span>
+<span class="code-line">        first = c</span>
+<span class="code-line">        break</span>
+<span class="code-line">      }  </span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line"></span>
+<span class="code-line"></span>
+<span class="code-line">  last = &quot;&quot;</span>
+<span class="code-line"></span>
+<span class="code-line">  do for [i = len:1:-1] {</span>
+<span class="code-line">    c = line[i:i]</span>
+<span class="code-line">    if (is_digit(c)) {</span>
+<span class="code-line">      if (last eq &quot;&quot;) {</span>
+<span class="code-line">        last = c</span>
+<span class="code-line">        break</span>
+<span class="code-line">      }  </span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line">  num = first . last + 0</span>
+<span class="code-line">  sum = sum + num</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line">print(sum)</span></code></pre>
 </div>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>
 
