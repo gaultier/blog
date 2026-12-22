@@ -76,27 +76,19 @@ if (codeLines.length > 0) {
   highlightCode(codeLines);
 }
 
-document.body.style['color-scheme'] = 'light dark';
-const colorScheme = localStorage.getItem('colorScheme');
-if (colorScheme !== null) {
-  document.body.style.colorScheme = colorScheme;
-}
-
+// The stored theme is applied by a script in the head, before the first paint.
+const root = document.documentElement;
 const darkLightModeButton = document.getElementById('dark-light-mode');
-darkLightModeButton.textContent = document.body.style.colorScheme === 'dark' ? '🔆' : '🌙' ;
+// With no theme chosen, the system's.
+const isDark = () => (root.style.colorScheme ||
+  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+darkLightModeButton.textContent = isDark() ? '🔆' : '🌙';
 darkLightModeButton.addEventListener('click', function(e) {
   e.preventDefault();
 
-  const cur = document.body.style.colorScheme || 'dark';
-  if (cur === 'dark') {
-    document.body.style.colorScheme = 'light';
-    darkLightModeButton.textContent = '🌙';
-  } else {
-    document.body.style.colorScheme = 'dark';
-    darkLightModeButton.textContent = '🔆';
-  }
-
-  localStorage.setItem('colorScheme', document.body.style.colorScheme);
+  root.style.colorScheme = isDark() ? 'light' : 'dark';
+  darkLightModeButton.textContent = isDark() ? '🔆' : '🌙';
+  localStorage.setItem('colorScheme', root.style.colorScheme);
 });
 
 document.querySelectorAll('.copy-code').forEach(el => {

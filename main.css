@@ -178,13 +178,7 @@ hr {
   margin-bottom: 3rem;
 }
 
-body {
-  margin: 0;
-  font-family: monospace, sans-serif;
-  margin-bottom: 5rem;
-  font-size: 1rem;
-  tab-size: 2;
-
+:root {
   color-scheme: light dark;
   /* Most colors are from gruvbox: https://github.com/morhetz/gruvbox/tree/master . */
   --color-less-important: light-dark(#928374, #ebdbb2);
@@ -197,7 +191,14 @@ body {
   /* --color-link: light-dark(#7c6f64, #a89984);*/
   --color-link: light-dark(#076678, #fe8019);
   --color-link-hover: #458588;
+}
 
+body {
+  margin: 0;
+  font-family: monospace, sans-serif;
+  margin-bottom: 5rem;
+  font-size: 1rem;
+  tab-size: 2;
   color: var(--color-main);
   background-color: var(--color-main-bg);
 }
