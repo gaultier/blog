@@ -1101,7 +1101,6 @@ static void test_render_article_errors(void) {
 }
 
 static void test_every_node_kind_renders(void) {
-  // Inline HTML gets a line ending of its own, as in the Rust version.
   const Bytes html = test_render_md_ok("Some **bold** and\na soft break.\n\n"
                                        "<div class=\"note\">Raw block</div>\n\n"
                                        "Inline <kbd>Ctrl</kbd> html.\n\n---\n\n"
@@ -1109,7 +1108,7 @@ static void test_every_node_kind_renders(void) {
   assert(bytes_eq_cstr(html, "<p>Some <strong>bold</strong> and\n"
                              "a soft break.</p>\n"
                              "<div class=\"note\">Raw block</div>\n"
-                             "<p>Inline <kbd>\nCtrl</kbd>\n html.</p>\n"
+                             "<p>Inline <kbd>Ctrl</kbd> html.</p>\n"
                              "<hr />\n"
                              "<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n"
                              "</ol>\n"));

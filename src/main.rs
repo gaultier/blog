@@ -131,6 +131,7 @@ enum Node<'a> {
         value: &'a str,
     },
     Html(&'a str),
+    HtmlInline(&'a str),
     ThematicBreak,
     Table,
     TableRow,
@@ -272,7 +273,7 @@ impl<'a> NodeRef<'a> {
             cmark::CMARK_NODE_SOFTBREAK => Node::SoftBreak,
             cmark::CMARK_NODE_LINEBREAK => Node::Break,
             cmark::CMARK_NODE_CODE => Node::InlineCode(self.literal()?),
-            cmark::CMARK_NODE_HTML_INLINE => Node::Html(self.literal()?),
+            cmark::CMARK_NODE_HTML_INLINE => Node::HtmlInline(self.literal()?),
             cmark::CMARK_NODE_EMPH => Node::Emphasis,
             cmark::CMARK_NODE_STRONG => Node::Strong,
             cmark::CMARK_NODE_LINK => Node::Link {
@@ -585,6 +586,7 @@ fn md_lint_node(
         | Node::Break
         | Node::InlineCode(_)
         | Node::Html(_)
+        | Node::HtmlInline(_)
         | Node::ThematicBreak => {}
 
         Node::Link { url } => {
@@ -1713,6 +1715,7 @@ fn md_html_render<'a>(
                     identifier, identifier, label,
                 )?;
             }
+            Node::HtmlInline(value) => content.extend_from_slice(value.as_bytes()),
             Node::Html(value) => {
                 writeln!(content, "{}", value)?;
             }
@@ -4067,7 +4070,6 @@ mod tests {
 
     #[test]
     fn every_node_kind_renders() {
-        // Inline HTML gets a line ending of its own, as in the C version.
         let html = render_md(concat!(
             "Some **bold** and\na soft break.\n\n",
             "<div class=\"note\">Raw block</div>\n\n",
@@ -4080,7 +4082,7 @@ mod tests {
                 "<p>Some <strong>bold</strong> and\n",
                 "a soft break.</p>\n",
                 "<div class=\"note\">Raw block</div>\n",
-                "<p>Inline <kbd>\nCtrl</kbd>\n html.</p>\n",
+                "<p>Inline <kbd>Ctrl</kbd> html.</p>\n",
                 "<hr />\n",
                 "<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n",
                 "</ol>\n",

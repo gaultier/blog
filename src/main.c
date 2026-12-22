@@ -1691,7 +1691,6 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
 
     case MdKindHtmlInline:
       sb_append(sb, md_literal(node));
-      sb_append_byte(sb, '\n');
       break;
 
     case MdKindImage: {

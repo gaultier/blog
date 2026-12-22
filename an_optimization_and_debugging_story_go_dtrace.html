@@ -162,9 +162,7 @@ Do not edit it by hand.
   <a class="hash-anchor" href="#profiling" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>When I profile the test suite (the profiler collects the raw data behind the scenes using <a href="https://illumos.org/books/dtrace/preface.html#preface">DTrace</a>), I notice some weird things:</p>
-<p><object alt="CPU Profile" data="popx_profile.svg" type="image/svg+xml">
-</object>
-</p>
+<p><object alt="CPU Profile" data="popx_profile.svg" type="image/svg+xml"></object></p>
 <ul>
 <li>Pretty much all of the time (97%) in the test is spent in <code>NewMigrationBox</code> which applies SQL migrations. Strange.</li>
 <li>Pretty much all of the time (90+%) in <code>NewMigrationBox</code> is spent sorting. Maybe it is fine, but still surprising and worth investigating.</li>
