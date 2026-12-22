@@ -518,20 +518,26 @@ git_split_tabs(Bytes line, Bytes parts[3]) {
 //
 //   R100    sha.md  making_my_debug_build_run_100_times_faster.md
 //
-// The entries borrow from `output`. Sorted by path.
+// Apply the commits of `output` on top of `base`, the stats as of the commit
+// before the first one in `output`. The entries borrow from both. Sorted by
+// path.
 __attribute__((warn_unused_result)) static Error
-git_parse_log(Bytes output, Arena *arena, GitStats *dst) {
+git_apply_log(GitStats base, Bytes output, Arena *arena, GitStats *dst) {
+  assert(base.data || 0 == base.len);
   assert(arena);
   assert(dst);
 
   // Each line adds at most one entry.
-  usize cap = 1;
+  usize cap = base.len + 1;
   for (usize i = 0; i < output.len; i++) {
     cap += '\n' == output.data[i];
   }
   GitStat *const stats = arena_alloc(arena, 8, sizeof(GitStat), cap);
   assert(stats && "oom");
-  usize len = 0;
+  if (base.len > 0) {
+    memcpy(stats, base.data, base.len * sizeof(GitStat));
+  }
+  usize len = base.len;
 
   Bytes rest = output;
   Bytes line = {0};
@@ -662,7 +668,14 @@ git_parse_log(Bytes output, Arena *arena, GitStats *dst) {
   }
 
   *dst = (GitStats){.data = stats, .len = len};
+  assert(dst->len <= cap);
   return (Error){.kind = ErrKindNone};
+}
+
+// The whole history, from no file at all.
+__attribute__((warn_unused_result)) static Error
+git_parse_log(Bytes output, Arena *arena, GitStats *dst) {
+  return git_apply_log((GitStats){0}, output, arena, dst);
 }
 
 // Run `argv` and collect its stdout. Its stderr is ours.
@@ -2220,6 +2233,235 @@ typedef struct {
   Bytes html_footer;
 } Ctx;
 
+// ---------- Git cache ----------
+
+// The git stats as of one commit, kept between runs: until `HEAD` moves, no
+// `git log` runs. Not in git: a fresh clone builds it from the full log.
+//
+//   blog-git-cache 1
+//   <HEAD commit id>
+//   <creation date>\t<modification date>\t<path>
+//   ...
+#define GIT_CACHE_PATH ".blog-git-cache"
+#define GIT_CACHE_PATH_TMP ".blog-git-cache.tmp"
+#define GIT_CACHE_MAGIC "blog-git-cache 1"
+
+// SHA-1 or SHA-256, in lowercase hex, as `git rev-parse` prints it.
+__attribute__((warn_unused_result)) static bool git_is_commit_id(Bytes s) {
+  bool res = 40 == s.len || 64 == s.len;
+  for (usize i = 0; i < s.len && res; i++) {
+    const u8 c = s.data[i];
+    res = char_is_digit_ascii(c) || ('a' <= c && c <= 'f');
+  }
+
+  assert(!res || s.len >= 40);
+  return res;
+}
+
+__attribute__((warn_unused_result)) static Bytes
+git_cache_serialize(Bytes head, GitStats stats, Arena *arena) {
+  assert(git_is_commit_id(head));
+  assert(stats.data || 0 == stats.len);
+  assert(arena);
+
+  Sb sb = sb_make(arena, 64 + head.len + stats.len * 128);
+  sb_append(&sb, S(GIT_CACHE_MAGIC "\n"));
+  sb_append(&sb, head);
+  sb_append_byte(&sb, '\n');
+  for (usize i = 0; i < stats.len; i++) {
+    const GitStat *const gs = &stats.data[i];
+    git_stat_assert_invariants(gs);
+    // Parsed back by splitting on tabs and newlines.
+    assert(!bytes_contains_byte(gs->path_from_git_root, '\t'));
+    assert(!bytes_contains_byte(gs->path_from_git_root, '\n'));
+    assert(0 == i || bytes_order(stats.data[i - 1].path_from_git_root,
+                                 gs->path_from_git_root) < 0);
+    sb_append(&sb, gs->creation_date);
+    sb_append_byte(&sb, '\t');
+    sb_append(&sb, gs->modification_date);
+    sb_append_byte(&sb, '\t');
+    sb_append(&sb, gs->path_from_git_root);
+    sb_append_byte(&sb, '\n');
+  }
+
+  const Bytes res = sb_bytes(&sb);
+  assert(bytes_starts_with(res, S(GIT_CACHE_MAGIC "\n")));
+  assert('\n' == res.data[res.len - 1]);
+  return res;
+}
+
+// False if `data` is not a cache this version wrote: the caller then runs the
+// full log. The entries borrow from `data`.
+__attribute__((warn_unused_result)) static bool
+git_cache_parse(Bytes data, Arena *arena, Bytes *head, GitStats *dst) {
+  assert(arena);
+  assert(head);
+  assert(dst);
+
+  Bytes rest = data;
+  Bytes line = {0};
+  if (!bytes_next_line(&rest, &line) || !bytes_eq_cstr(line, GIT_CACHE_MAGIC)) {
+    return false;
+  }
+  Bytes commit = {0};
+  if (!bytes_next_line(&rest, &commit) || !git_is_commit_id(commit)) {
+    return false;
+  }
+
+  // Each line is at most one entry.
+  usize cap = 1;
+  for (usize i = 0; i < rest.len; i++) {
+    cap += '\n' == rest.data[i];
+  }
+  GitStat *const stats = arena_alloc(arena, 8, sizeof(GitStat), cap);
+  assert(stats && "oom");
+  usize len = 0;
+
+  // Each turn consumes one line.
+  for (usize turn = 0; turn < cap; turn++) {
+    if (!bytes_next_line(&rest, &line)) {
+      break;
+    }
+    Bytes parts[3] = {0};
+    if (3 != git_split_tabs(line, parts)) {
+      return false;
+    }
+    const GitStat gs = {
+        .creation_date = parts[0],
+        .modification_date = parts[1],
+        .path_from_git_root = parts[2],
+    };
+    // The invariants of a `GitStat`, checked instead of asserted: this is
+    // input. Strictly sorted, hence no duplicates.
+    if (0 == gs.path_from_git_root.len ||
+        !bytes_ends_with(gs.path_from_git_root, S(".md")) ||
+        bytes_contains_byte(gs.path_from_git_root, '\t') ||
+        !bytes_contains_byte(gs.creation_date, 'T') ||
+        !bytes_contains_byte(gs.modification_date, 'T') ||
+        bytes_order(gs.creation_date, gs.modification_date) > 0 ||
+        (len > 0 && bytes_order(stats[len - 1].path_from_git_root,
+                                gs.path_from_git_root) >= 0)) {
+      return false;
+    }
+    assert(len < cap);
+    stats[len] = gs;
+    len += 1;
+  }
+  if (rest.len > 0) {
+    return false;
+  }
+
+  for (usize i = 0; i < len; i++) {
+    git_stat_assert_invariants(&stats[i]);
+  }
+  *head = commit;
+  *dst = (GitStats){.data = stats, .len = len};
+  assert(dst->len <= cap);
+  return true;
+}
+
+// Replace the cache in one step: a reader never sees half of it.
+__attribute__((warn_unused_result)) static Error
+git_cache_write(Ctx *ctx, Bytes head, GitStats stats) {
+  assert(ctx);
+  assert(git_is_commit_id(head));
+
+  const Bytes data = git_cache_serialize(head, stats, ctx->scratch);
+  const Error err =
+      platform_write_file_sync(ctx->platform, S(GIT_CACHE_PATH_TMP), data);
+  if (ErrKindNone != err.kind) {
+    return blog_error("failed to write %s: %s", GIT_CACHE_PATH_TMP,
+                      error_kind_to_cstr(err.kind));
+  }
+  if (0 != rename(GIT_CACHE_PATH_TMP, GIT_CACHE_PATH)) {
+    return blog_error("failed to rename %s to %s: %s", GIT_CACHE_PATH_TMP,
+                      GIT_CACHE_PATH, strerror(errno));
+  }
+  return (Error){.kind = ErrKindNone};
+}
+
+static char *const GIT_REV_PARSE_ARGV[] = {(char *)"git", (char *)"rev-parse",
+                                           (char *)"HEAD", NULL};
+
+// The commit id `git rev-parse HEAD` prints.
+__attribute__((warn_unused_result)) static Error
+git_head_wait(UnixProcess *process, Arena *arena, Bytes *dst) {
+  assert(process);
+  assert(arena);
+  assert(dst);
+
+  Bytes output = {0};
+  const Error err = git_run_wait(process, "git HEAD", arena, &output);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  const Bytes head = bytes_trim_ascii_whitespace(output);
+  if (!git_is_commit_id(head)) {
+    return blog_error("unexpected git HEAD: `%.*s`", BYTES_FMT(head));
+  }
+
+  *dst = head;
+  assert(git_is_commit_id(*dst));
+  return (Error){.kind = ErrKindNone};
+}
+
+// `GIT_LOG_ARGV` up to `head`, after `since` if it is not empty. A commit id
+// and not `HEAD`: a commit made meanwhile would be logged but not cached.
+__attribute__((warn_unused_result)) static char **
+git_log_argv(Bytes since, Bytes head, Arena *arena) {
+  assert(0 == since.len || git_is_commit_id(since));
+  assert(git_is_commit_id(head));
+  assert(arena);
+
+  const usize argc = ARRAY_LEN(GIT_LOG_ARGV);
+  char **const argv = arena_alloc(arena, 8, sizeof(char *), argc + 1);
+  assert(argv && "oom");
+
+  // `[<since>..]<head>`, before the path filter.
+  Sb range = sb_make(arena, since.len + head.len + 3);
+  if (since.len > 0) {
+    sb_append(&range, since);
+    sb_append(&range, S(".."));
+  }
+  sb_append(&range, head);
+  sb_append_byte(&range, 0);
+
+  usize len = 0;
+  for (usize i = 0; i < argc - 2; i++) {
+    argv[len++] = GIT_LOG_ARGV[i];
+  }
+  argv[len++] = (char *)range.data;
+  argv[len++] = GIT_LOG_ARGV[argc - 2];
+  argv[len++] = NULL;
+
+  assert(len == argc + 1);
+  assert(NULL == GIT_LOG_ARGV[argc - 1]);
+  assert(0 == strcmp(argv[len - 2], "*.md"));
+  return argv;
+}
+
+// History is never rewritten: the cached commit is behind `HEAD`.
+static void git_assert_is_ancestor(Bytes commit, Arena *arena) {
+  assert(git_is_commit_id(commit));
+  assert(arena);
+
+  Sb sb = sb_make(arena, commit.len + 1);
+  sb_append(&sb, commit);
+  sb_append_byte(&sb, 0);
+  char *const argv[] = {(char *)"git",           (char *)"merge-base",
+                        (char *)"--is-ancestor", (char *)sb.data,
+                        (char *)"HEAD",          NULL};
+
+  UnixProcess process = {0};
+  assert(ErrKindNone == unix_process_spawn(argv, &process).kind);
+  Bytes output = {0};
+  i32 status = 0;
+  assert(ErrKindNone ==
+         unix_process_wait_output(&process, arena, 4 * KiB, &output, &status)
+             .kind);
+  assert(0 == status && "history rewritten: delete " GIT_CACHE_PATH);
+}
+
 // What an article is without its dates, which only `git log` knows: it is
 // rendered while `git log` runs.
 typedef struct {
@@ -2778,9 +3020,9 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   const u64 start = now_ns();
   assert(ctx);
 
-  // Both git commands run at the same time.
-  UnixProcess git_log = {0};
-  Error err = git_spawn(GIT_LOG_ARGV, "git stats", &git_log);
+  // The git commands run at the same time.
+  UnixProcess git_rev_parse = {0};
+  Error err = git_spawn(GIT_REV_PARSE_ARGV, "git HEAD", &git_rev_parse);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -2788,6 +3030,39 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
   err = git_spawn(GIT_LS_FILES_ARGV, "git html files", &git_ls_files);
   if (ErrKindNone != err.kind) {
     return err;
+  }
+
+  Bytes cache_head = {0};
+  GitStats cache_stats = {0};
+  bool cache_found = false;
+  {
+    Bytes cache_data = {0};
+    if (ErrKindNone == platform_read_file_sync(ctx->platform, S(GIT_CACHE_PATH),
+                                               ctx->arena, &cache_data)
+                           .kind) {
+      cache_found =
+          git_cache_parse(cache_data, ctx->arena, &cache_head, &cache_stats);
+      if (!cache_found) {
+        fprintf(stderr, "warn: ignoring the invalid %s\n", GIT_CACHE_PATH);
+      }
+    }
+  }
+  // Without a cache, the full log starts now, to run while articles draft.
+  // It needs the commit id, a few ms, but only once after a clone.
+  Bytes head = {0};
+  bool head_known = false;
+  UnixProcess git_log = {0};
+  if (!cache_found) {
+    err = git_head_wait(&git_rev_parse, ctx->arena, &head);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    head_known = true;
+    err = git_spawn(git_log_argv((Bytes){0}, head, ctx->arena), "git stats",
+                    &git_log);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
   }
 
   err = platform_read_file_sync(ctx->platform, S("header.html"), ctx->arena,
@@ -2841,21 +3116,55 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
     (void)closedir(dir);
   }
 
-  // The log is read to the end first: the other one writes little, and blocks
-  // harmlessly until then if it does not fit its pipe.
+  // The log is read to the end first: the others write little, and block
+  // harmlessly until then if it does not fit their pipe.
   Bytes log_output = {0};
-  err = git_run_wait(&git_log, "git stats", ctx->arena, &log_output);
+  if (!cache_found) {
+    err = git_run_wait(&git_log, "git stats", ctx->arena, &log_output);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+  }
+  if (!head_known) {
+    err = git_head_wait(&git_rev_parse, ctx->arena, &head);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+  }
+  assert(git_is_commit_id(head));
+
+  const char *how = "cached";
+  GitStats git_stats = cache_stats;
+  if (!cache_found) {
+    how = "full log";
+    err = git_parse_log(log_output, ctx->arena, &git_stats);
+  } else if (!bytes_eq(cache_head, head)) {
+    // Only the commits since the cached one.
+    how = "log since the cache";
+    git_assert_is_ancestor(cache_head, ctx->scratch);
+    char *const *const argv = git_log_argv(cache_head, head, ctx->arena);
+    err = git_spawn(argv, "git stats", &git_log);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    err = git_run_wait(&git_log, "git stats", ctx->arena, &log_output);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
+    err = git_apply_log(cache_stats, log_output, ctx->arena, &git_stats);
+  }
   if (ErrKindNone != err.kind) {
     return err;
   }
-  GitStats git_stats = {0};
-  err = git_parse_log(log_output, ctx->arena, &git_stats);
-  if (ErrKindNone != err.kind) {
-    return err;
+  if (!cache_found || !bytes_eq(cache_head, head)) {
+    err = git_cache_write(ctx, head, git_stats);
+    if (ErrKindNone != err.kind) {
+      return err;
+    }
   }
-  printf("\xf0\x9f\x97\x84\xef\xb8\x8f git stats: %zu files in %" PRIu64
+  printf("\xf0\x9f\x97\x84\xef\xb8\x8f git stats (%s): %zu files in %" PRIu64
          " ms\n",
-         git_stats.len, (now_ns() - start) / Millisecond);
+         how, git_stats.len, (now_ns() - start) / Millisecond);
 
   Bytes ls_files = {0};
   err = git_run_wait(&git_ls_files, "git html files", ctx->arena, &ls_files);

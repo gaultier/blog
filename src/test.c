@@ -530,6 +530,148 @@ static void test_add_modify_and_delete_are_tracked(void) {
                        "2024-02-01T00:00:00+00:00"));
 }
 
+static bool test_git_stats_eq(GitStats a, GitStats b) {
+  if (a.len != b.len) {
+    return false;
+  }
+  for (usize i = 0; i < a.len; i++) {
+    if (!bytes_eq(a.data[i].path_from_git_root, b.data[i].path_from_git_root) ||
+        !bytes_eq(a.data[i].creation_date, b.data[i].creation_date) ||
+        !bytes_eq(a.data[i].modification_date, b.data[i].modification_date)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Commit by commit, a history with every kind of change.
+static const char *const TEST_GIT_COMMITS[] = {
+    "'2024-01-01T00:00:00+00:00'\n\nA\ta.md\nA\tgone.md\n",
+    "'2024-02-01T00:00:00+00:00'\n\nM\ta.md\nA\told.md\n",
+    "'2024-03-01T00:00:00+00:00'\n\nD\tgone.md\n",
+    "'2024-04-01T00:00:00+00:00'\n\nR100\told.md\tnew.md\nA\tc.md\n",
+    "'2024-05-01T00:00:00+00:00'\n\nM\tc.md\n",
+};
+
+static void test_git_apply_log_since_any_commit_is_the_full_log(void) {
+  Sb full_log = sb_make(test_arena, 1024);
+  for (usize i = 0; i < ARRAY_LEN(TEST_GIT_COMMITS); i++) {
+    sb_append_cstr(&full_log, TEST_GIT_COMMITS[i]);
+  }
+  GitStats full = {0};
+  assert(ErrKindNone ==
+         git_parse_log(sb_bytes(&full_log), test_arena, &full).kind);
+  assert(3 == full.len);
+
+  // A cache at each commit, then the log of the commits after it.
+  for (usize split = 0; split <= ARRAY_LEN(TEST_GIT_COMMITS); split++) {
+    Sb before = sb_make(test_arena, 1024);
+    Sb after = sb_make(test_arena, 1024);
+    for (usize i = 0; i < ARRAY_LEN(TEST_GIT_COMMITS); i++) {
+      sb_append_cstr(i < split ? &before : &after, TEST_GIT_COMMITS[i]);
+    }
+    GitStats base = {0};
+    assert(ErrKindNone ==
+           git_parse_log(sb_bytes(&before), test_arena, &base).kind);
+    GitStats res = {0};
+    assert(ErrKindNone ==
+           git_apply_log(base, sb_bytes(&after), test_arena, &res).kind);
+    assert(test_git_stats_eq(full, res));
+  }
+}
+
+static void test_git_is_commit_id(void) {
+  assert(git_is_commit_id(S("829dda3a375670b6375ff17cb4bcc2f96a4db293")));
+  assert(git_is_commit_id(
+      S("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")));
+  assert(!git_is_commit_id(S("829dda3a")));
+  assert(!git_is_commit_id(S("829DDA3A375670B6375FF17CB4BCC2F96A4DB293")));
+  assert(!git_is_commit_id(S("829dda3a375670b6375ff17cb4bcc2f96a4db29g")));
+  assert(!git_is_commit_id(S("HEAD")));
+  assert(!git_is_commit_id((Bytes){0}));
+}
+
+static void test_git_cache_round_trips(void) {
+  Sb log = sb_make(test_arena, 1024);
+  for (usize i = 0; i < ARRAY_LEN(TEST_GIT_COMMITS); i++) {
+    sb_append_cstr(&log, TEST_GIT_COMMITS[i]);
+  }
+  GitStats stats = {0};
+  assert(ErrKindNone == git_parse_log(sb_bytes(&log), test_arena, &stats).kind);
+  const Bytes head = S("829dda3a375670b6375ff17cb4bcc2f96a4db293");
+
+  const Bytes data = git_cache_serialize(head, stats, test_arena);
+  assert(bytes_eq_cstr(data, "blog-git-cache 1\n"
+                             "829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+                             "2024-01-01T00:00:00+00:00\t2024-02-01T00:00:00+"
+                             "00:00\ta.md\n"
+                             "2024-04-01T00:00:00+00:00\t2024-05-01T00:00:00+"
+                             "00:00\tc.md\n"
+                             "2024-02-01T00:00:00+00:00\t2024-04-01T00:00:00+"
+                             "00:00\tnew.md\n"));
+
+  Bytes parsed_head = {0};
+  GitStats parsed = {0};
+  assert(git_cache_parse(data, test_arena, &parsed_head, &parsed));
+  assert(bytes_eq(head, parsed_head));
+  assert(test_git_stats_eq(stats, parsed));
+
+  // No article yet.
+  assert(git_cache_parse(git_cache_serialize(head, (GitStats){0}, test_arena),
+                         test_arena, &parsed_head, &parsed));
+  assert(0 == parsed.len);
+}
+
+static void test_git_cache_rejects_what_it_did_not_write(void) {
+  static const char *const invalid[] = {
+      "",
+      "blog-git-cache 2\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n",
+      "blog-git-cache 1\n",
+      "blog-git-cache 1\nHEAD\n",
+      // Two fields, a path that is no article, dates the wrong way around.
+      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+      "2024-01-01T00:00:00+00:00\ta.md\n",
+      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.txt\n",
+      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+      "2024-02-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n",
+      // Out of order, and twice the same path.
+      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\tb.md\n"
+      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n",
+      "blog-git-cache 1\n829dda3a375670b6375ff17cb4bcc2f96a4db293\n"
+      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n"
+      "2024-01-01T00:00:00+00:00\t2024-01-01T00:00:00+00:00\ta.md\n",
+  };
+  for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
+    Bytes head = {0};
+    GitStats stats = {0};
+    assert(!git_cache_parse(bytes_from_cstr(invalid[i]), test_arena, &head,
+                            &stats));
+  }
+}
+
+static void test_git_log_argv(void) {
+  const Bytes since = S("1111111111111111111111111111111111111111");
+  const Bytes head = S("2222222222222222222222222222222222222222");
+
+  char **argv = git_log_argv(since, head, test_arena);
+  usize argc = 0;
+  for (; argc < 16 && argv[argc]; argc++) {
+  }
+  assert(ARRAY_LEN(GIT_LOG_ARGV) == argc);
+  assert(0 == strcmp(argv[1], "log"));
+  assert(0 == strcmp(argv[argc - 2],
+                     "1111111111111111111111111111111111111111.."
+                     "2222222222222222222222222222222222222222"));
+  assert(0 == strcmp(argv[argc - 1], "*.md"));
+
+  argv = git_log_argv((Bytes){0}, head, test_arena);
+  assert(0 ==
+         strcmp(argv[argc - 2], "2222222222222222222222222222222222222222"));
+  assert(NULL == argv[argc]);
+}
+
 static void test_git_stats_are_sorted_by_path(void) {
   const Bytes log = S("'2024-01-01T00:00:00+00:00'\n"
                       "\n"
@@ -931,6 +1073,13 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"add_modify_and_delete_are_tracked",
        test_add_modify_and_delete_are_tracked},
       {"git_stats_are_sorted_by_path", test_git_stats_are_sorted_by_path},
+      {"git_apply_log_since_any_commit_is_the_full_log",
+       test_git_apply_log_since_any_commit_is_the_full_log},
+      {"git_is_commit_id", test_git_is_commit_id},
+      {"git_cache_round_trips", test_git_cache_round_trips},
+      {"git_cache_rejects_what_it_did_not_write",
+       test_git_cache_rejects_what_it_did_not_write},
+      {"git_log_argv", test_git_log_argv},
       {"a_heading_with_inline_markup_renders",
        test_a_heading_with_inline_markup_renders},
       {"footnotes_keep_their_labels_and_source_order",

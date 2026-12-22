@@ -17,3 +17,7 @@ main.bin*
 # Added by cargo
 
 /target
+
+# Git stats between runs of the generator.
+/.blog-git-cache
+/.blog-git-cache.tmp
