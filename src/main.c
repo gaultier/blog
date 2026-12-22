@@ -358,6 +358,8 @@ typedef struct {
   usize images_len;
   // Of the whole markdown file.
   u64 md_hash;
+  // Of the sizes of its images, which are in its page.
+  u64 images_hash;
 } Article;
 
 // `html_output` is checked separately once it has content.
@@ -2342,6 +2344,24 @@ md_images_collect(cmark_node *root, Images *images) {
   return (Error){.kind = ErrKindNone};
 }
 
+// Of the sizes of `images`, as the page shows them, or that they cannot be
+// read.
+__attribute__((warn_unused_result)) static u64
+images_hash(const Bytes *images, usize images_len, Arena *scratch) {
+  assert(images || 0 == images_len);
+  assert(scratch);
+  u64 hash = FNV1A_OFFSET;
+  for (usize i = 0; i < images_len; i++) {
+    ImageSize size = {0};
+    const bool found = image_size(images[i], scratch, &size);
+    hash = fnv1a_field(hash, images[i]);
+    hash = fnv1a_u64(hash, found);
+    hash = fnv1a_u64(hash, size.width);
+    hash = fnv1a_u64(hash, size.height);
+  }
+  return hash;
+}
+
 // Append the rendered body `md` to `sb`: headings anchored, footnotes at the
 // end. An article is linted first and opens with its table of contents.
 __attribute__((warn_unused_result)) static Error
@@ -2860,6 +2880,9 @@ typedef struct {
   u64 duration_ns;
   // Of the whole markdown file.
   u64 md_hash;
+  // Of the sizes of its images, which are in its page: an image replaced by
+  // one of another size renders it again.
+  u64 images_hash;
   // From the last build, which rendered the same markdown.
   bool cached;
 } ArticleDraft;
@@ -2970,18 +2993,26 @@ draft_cache_put(DraftCache *cache, Bytes md, const ArticleDraft *draft) {
   return &entry->draft;
 }
 
-// The last build's draft of `path`, if its markdown was `md`.
+// The last build's draft of `path`, if its markdown was `md` and its images
+// still have the same sizes.
 __attribute__((warn_unused_result)) static const ArticleDraft *
-draft_cache_get(DraftCache *cache, Bytes path, Bytes md) {
+draft_cache_get(DraftCache *cache, Bytes path, Bytes md, Arena *scratch) {
   assert(cache);
   assert(path.len > 0);
+  assert(scratch);
 
   const DraftCacheEntry *const entries = cache->entries[cache->current];
   for (usize i = 0; i < cache->entries_len[cache->current]; i++) {
     const DraftCacheEntry *const entry = &entries[i];
-    if (bytes_eq(entry->draft.path, path) && bytes_eq(entry->md, md)) {
-      return draft_cache_put(cache, md, &entry->draft);
+    if (!bytes_eq(entry->draft.path, path) || !bytes_eq(entry->md, md)) {
+      continue;
     }
+    const ArticleDraft *const draft = &entry->draft;
+    if (images_hash(draft->images.data, draft->images.len, scratch) !=
+        draft->images_hash) {
+      return NULL;
+    }
+    return draft_cache_put(cache, md, draft);
   }
   return NULL;
 }
@@ -3005,7 +3036,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   }
   if (ctx->draft_cache) {
     const ArticleDraft *const cached =
-        draft_cache_get(ctx->draft_cache, path, md);
+        draft_cache_get(ctx->draft_cache, path, md, ctx->scratch);
     if (cached) {
       *dst = *cached;
       dst->cached = true;
@@ -3064,6 +3095,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
       .images = images,
       .duration_ns = now_ns() - start,
       .md_hash = fnv1a(FNV1A_OFFSET, md),
+      .images_hash = images_hash(images.data, images.len, ctx->scratch),
   };
   assert(html_title.len > 0);
   assert(text_title.len > 0);
@@ -3136,6 +3168,7 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
       .images = draft->images.data,
       .images_len = draft->images.len,
       .md_hash = draft->md_hash,
+      .images_hash = draft->images_hash,
   };
 
   // A complete article, with a page that is not empty.
@@ -3556,6 +3589,7 @@ article_page_hash(const Ctx *ctx, const Article *a) {
   hash = fnv1a_field(hash, a->git_stat.modification_date);
   hash = fnv1a_field(hash, ctx->html_header);
   hash = fnv1a_field(hash, ctx->html_footer);
+  hash = fnv1a_u64(hash, a->images_hash);
   return fnv1a_u64(hash, a->md_hash);
 }
 
@@ -4460,9 +4494,10 @@ typedef enum {
 } WatchAction;
 
 static const Bytes WATCH_ASSET_EXTENSIONS[] = {
-    S_INIT(".js"),   S_INIT(".css"),  S_INIT(".svg"),
-    S_INIT(".png"),  S_INIT(".webm"), S_INIT(".mp4"),
-    S_INIT(".jpeg"), S_INIT(".ico"),  S_INIT(".gif")};
+    S_INIT(".js"),   S_INIT(".css"), S_INIT(".webm"), S_INIT(".mp4"),
+    S_INIT(".jpeg"), S_INIT(".ico"), S_INIT(".gif")};
+// Their sizes are in the pages that show them.
+static const Bytes WATCH_IMAGE_EXTENSIONS[] = {S_INIT(".svg"), S_INIT(".png")};
 
 // The pages, `feed.xml`, `search.json` and the git cache are ours: a build
 // reacting to them would start the next one.
@@ -4480,6 +4515,11 @@ watch_action(Bytes name) {
                                           : WatchActionGenerate;
   }
   const Bytes ext = path_get_ext(name, PATH_SEPARATOR_UNIX);
+  for (usize i = 0; i < ARRAY_LEN(WATCH_IMAGE_EXTENSIONS); i++) {
+    if (bytes_eq(ext, WATCH_IMAGE_EXTENSIONS[i])) {
+      return WatchActionGenerate;
+    }
+  }
   for (usize i = 0; i < ARRAY_LEN(WATCH_ASSET_EXTENSIONS); i++) {
     if (bytes_eq(ext, WATCH_ASSET_EXTENSIONS[i])) {
       return WatchActionReload;

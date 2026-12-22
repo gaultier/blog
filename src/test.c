@@ -1360,6 +1360,11 @@ static void test_generate_all_builds_and_caches(void) {
   ctx.generator_hash = 2;
   assert(ErrKindNone == generate_all(&ctx).kind);
   assert(test_contains(test_read(platform, S("b.html")), S("Second")));
+  // An image of another size: its page shows the new one.
+  test_write(platform, S("c.svg"), S("<svg width=\"30\" height=\"40\"></svg>"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, S("c.html")),
+                       S("width=\"30\" height=\"40\"")));
   ctx.generator_hash = 0;
 
   // One broken article: the pages of all articles stay as they were.
@@ -1525,6 +1530,30 @@ static void test_draft_cache_renders_a_changed_article_only(void) {
   assert(!fourth.cached);
   draft_cache_end(&cache);
 
+  // Its image replaced by one of another size: rendered again.
+  const Bytes image = S("test-draft-cache.tmp.svg");
+  test_write_test_file(image, S("<svg width=\"1\" height=\"2\"></svg>"));
+  test_write_test_file(
+      path, S("Title: A\nTags: x\n---\n\n![a](test-draft-cache.tmp.svg)\n"));
+  ArticleDraft fifth = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &fifth).kind);
+  draft_cache_end(&cache);
+  test_write_test_file(image, S("<svg width=\"3\" height=\"4\"></svg>"));
+  ArticleDraft sixth = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &sixth).kind);
+  assert(!sixth.cached);
+  assert(test_contains(sixth.body_html, S("width=\"3\" height=\"4\"")));
+  draft_cache_end(&cache);
+  // The same size again: kept.
+  ArticleDraft seventh = {0};
+  draft_cache_begin(&cache);
+  assert(ErrKindNone == article_draft(&ctx, path, &seventh).kind);
+  assert(seventh.cached);
+  draft_cache_end(&cache);
+
+  test_unlink(image);
   test_unlink(path);
 }
 
@@ -1603,7 +1632,10 @@ static void test_watch_action_by_name(void) {
   assert(WatchActionGenerate == watch_action(S("header.html")));
   assert(WatchActionGenerate == watch_action(S("footer.html")));
   assert(WatchActionReload == watch_action(S("main.css")));
-  assert(WatchActionReload == watch_action(S("a.png")));
+  assert(WatchActionReload == watch_action(S("a.gif")));
+  // Their sizes are in the pages.
+  assert(WatchActionGenerate == watch_action(S("a.png")));
+  assert(WatchActionGenerate == watch_action(S("a.svg")));
   // Ours, or not the blog's: editors' files, and what a build writes.
   assert(WatchActionNone == watch_action(S("README.md")));
   assert(WatchActionNone == watch_action(S("an_article.html")));

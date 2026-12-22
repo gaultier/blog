@@ -390,6 +390,9 @@ struct Article {
     images: Vec<String>,
     // Of the whole markdown file.
     md_hash: u64,
+    // Of the sizes of its images, which are in its page: an image replaced by
+    // one of another size renders it again.
+    images_hash: u64,
 }
 
 impl GitStat {
@@ -910,6 +913,7 @@ fn article_page_hash(a: &Article, html_header: &[u8], html_footer: &[u8]) -> u64
     let hash = fnv1a_field(hash, a.git_stat.modification_date.as_bytes());
     let hash = fnv1a_field(hash, html_header);
     let hash = fnv1a_field(hash, html_footer);
+    let hash = fnv1a_u64(hash, a.images_hash);
     fnv1a_u64(hash, a.md_hash)
 }
 
@@ -2031,6 +2035,19 @@ fn image_local_path(url: &str) -> Option<&str> {
 }
 
 // The size of the PNG or SVG file at `path`, if it can be read.
+// Of the sizes of `images`, as the page shows them, or that they cannot be
+// read.
+fn images_hash(images: &[String]) -> u64 {
+    images.iter().fold(FNV1A_OFFSET, |hash, image| {
+        let size = image_size(image);
+        let (width, height) = size.unwrap_or((0, 0));
+        let hash = fnv1a_field(hash, image.as_bytes());
+        let hash = fnv1a_u64(hash, size.is_some() as u64);
+        let hash = fnv1a_u64(hash, width);
+        fnv1a_u64(hash, height)
+    })
+}
+
 fn image_size(path: &str) -> Option<(u64, u64)> {
     let mut data = Vec::with_capacity(IMAGE_HEADER_MAX as usize);
     let file = fs::File::open(path).ok()?;
@@ -2492,7 +2509,9 @@ fn md_render_article(
             git_stat.modification_date
         );
         article.assert_invariants();
-        return Ok((hash, article.clone()));
+        if images_hash(&article.images) == article.images_hash {
+            return Ok((hash, article.clone()));
+        }
     }
     let md_hash = fnv1a(FNV1A_OFFSET, &md_content_bytes);
     let md_content_bytes_len = md_content_bytes.len();
@@ -2608,6 +2627,7 @@ fn md_render_article(
         tags: tags.iter().map(|t| t.to_string()).collect(),
         html_output: sb,
         search_text,
+        images_hash: images_hash(&images),
         images,
         md_hash,
     };
@@ -3303,10 +3323,18 @@ fn watch(mtx_cond: Arc<(Mutex<u64>, Condvar)>, cache: &mut HashMap<u64, Article>
                 *generation += 1;
                 cvar.notify_all();
             }
+            // Their sizes are in the pages that show them.
+            if path.extension() == Some("svg".as_ref()) || path.extension() == Some("png".as_ref())
+            {
+                println!("🔄 image changed: {}", file_name_str);
+                if let Err(err) = generate_all(cache) {
+                    eprintln!("err: {:?}", err);
+                }
+                *generation += 1;
+                cvar.notify_all();
+            }
             if path.extension() == Some("js".as_ref())
                 || path.extension() == Some("css".as_ref())
-                || path.extension() == Some("svg".as_ref())
-                || path.extension() == Some("png".as_ref())
                 || path.extension() == Some("webm".as_ref())
                 || path.extension() == Some("mp4".as_ref())
                 || path.extension() == Some("jpeg".as_ref())
@@ -3812,6 +3840,7 @@ mod tests {
             search_text: String::new(),
             images: Vec::new(),
             md_hash: 0,
+            images_hash: 0,
         }
     }
 
@@ -4213,6 +4242,32 @@ mod tests {
     }
 
     // --- cache key
+
+    #[test]
+    fn a_cached_article_with_a_resized_image_renders_again() {
+        let (md, svg) = (
+            "test-resized-image-rs.tmp.md",
+            "test-resized-image-rs.tmp.svg",
+        );
+        fs::write(md, format!("Title: A\nTags: x\n---\n\n![a]({})\n", svg)).unwrap();
+        fs::write(svg, r#"<svg width="1" height="2"></svg>"#).unwrap();
+        let gs = GitStat {
+            creation_date: "2024-01-01T00:00:00+00:00".to_owned(),
+            modification_date: "2024-01-02T00:00:00+00:00".to_owned(),
+            path_from_git_root: md.to_owned(),
+        };
+        let mut cache = HashMap::new();
+        let render = |cache: &mut HashMap<u64, Article>| {
+            let (_, a) = md_render_article(gs.clone(), b"<h>", b"<f>", cache).unwrap();
+            String::from_utf8(a.html_output).unwrap()
+        };
+        assert!(render(&mut cache).contains(r#"width="1" height="2""#));
+        fs::write(svg, r#"<svg width="3" height="4"></svg>"#).unwrap();
+        let html = render(&mut cache);
+        fs::remove_file(md).unwrap();
+        fs::remove_file(svg).unwrap();
+        assert!(html.contains(r#"width="3" height="4""#));
+    }
 
     #[test]
     fn the_cache_key_covers_the_article_identity() {
@@ -4912,6 +4967,10 @@ mod tests {
         .unwrap();
         assert!(test_generate_all_in(&repo));
         assert!(read(&repo, "a.html").contains("A, again."));
+        // An image of another size: its page shows the new one.
+        fs::write(repo.join("c.svg"), r#"<svg width="30" height="40"></svg>"#).unwrap();
+        assert!(test_generate_all_in(&repo));
+        assert!(read(&repo, "c.html").contains(r#"width="30" height="40""#));
 
         // One broken article: the pages of all articles stay as they were.
         fs::write(repo.join("d.md"), "No metadata.\n").unwrap();
