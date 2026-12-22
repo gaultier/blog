@@ -1967,10 +1967,18 @@ md_render_footnote_definitions(Sb *sb, const FootnoteDefs *defs,
   return (Error){.kind = ErrKindNone};
 }
 
-// Render `md`, a title, to HTML into `arena`: a lone paragraph loses its
-// `<p>`.
+typedef struct {
+  Bytes html;
+  // The same title, without markup, for `<title>` or an Atom entry title.
+  Bytes text;
+} MdTitle;
+
+// Render `md`, a title, both to HTML and to text, into `arena`. In HTML a lone
+// paragraph loses its `<p>`.
 __attribute__((warn_unused_result)) static Error
-md_to_html(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
+md_title_render(Bytes md, Arena *arena, Arena *scratch, MdTitle *dst) {
+  assert(arena);
+  assert(scratch);
   assert(dst);
 
   MdDoc doc = {0};
@@ -1979,51 +1987,29 @@ md_to_html(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
     return err;
   }
 
-  Sb sb = sb_make(arena, md.len * 2 + 16);
+  Sb html = sb_make(arena, md.len * 2 + 16);
   FootnoteDefs defs = footnote_defs_make(scratch);
   const Titles no_titles = {0};
-  MdRender r = {.sb = &sb,
+  MdRender r = {.sb = &html,
                 .footnote_defs = &defs,
                 .titles = &no_titles,
                 .scratch = scratch};
-
   cmark_node *const p = md_only_paragraph(doc.root);
-  if (p) {
-    err = md_html_render(&r, p, true);
-  } else {
-    err = md_html_render(&r, doc.root, false);
+  err = p ? md_html_render(&r, p, true) : md_html_render(&r, doc.root, false);
+
+  Sb text = sb_make(arena, md.len + 1);
+  if (ErrKindNone == err.kind) {
+    err = md_text_append(doc.root, &text);
   }
   md_close(&doc);
   if (ErrKindNone != err.kind) {
     return err;
   }
 
-  assert(utf8_is_valid(sb_bytes(&sb)));
-  *dst = sb_bytes(&sb);
-  return (Error){.kind = ErrKindNone};
-}
-
-// Render `md` to plain text, for where no markup is allowed: `<title>`, or an
-// Atom entry title.
-__attribute__((warn_unused_result)) static Error
-md_to_text(Bytes md, Arena *arena, Arena *scratch, Bytes *dst) {
-  assert(dst);
-
-  MdDoc doc = {0};
-  Error err = md_parse(md, scratch, &doc);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-  Sb sb = sb_make(arena, md.len + 1);
-  err = md_text_append(doc.root, &sb);
-  md_close(&doc);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
-
-  // No bound on the length: an entity can decode to more bytes than it is
-  // spelled with (`&nGt;` is 5 bytes, its text 6).
-  *dst = sb_bytes(&sb);
+  // No bound on the text's length: an entity can decode to more bytes than it
+  // is spelled with (`&nGt;` is 5 bytes, its text 6).
+  *dst = (MdTitle){.html = sb_bytes(&html), .text = sb_bytes(&text)};
+  assert(utf8_is_valid(dst->html));
   return (Error){.kind = ErrKindNone};
 }
 
@@ -2619,16 +2605,13 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   assert(ErrKindNone == err.kind);
 
   // One document at a time: the title, then the body.
-  Bytes html_title = {0};
-  err = md_to_html(metadata.title, ctx->arena, ctx->scratch, &html_title);
+  MdTitle title = {0};
+  err = md_title_render(metadata.title, ctx->arena, ctx->scratch, &title);
   if (ErrKindNone != err.kind) {
     return err;
   }
-  Bytes text_title = {0};
-  err = md_to_text(metadata.title, ctx->arena, ctx->scratch, &text_title);
-  if (ErrKindNone != err.kind) {
-    return err;
-  }
+  const Bytes html_title = title.html;
+  const Bytes text_title = title.text;
 
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
   MdDoc doc = {0};

@@ -81,12 +81,12 @@ test_article(const char *html_path, const char *title_md, const char *created,
           },
       .html_path = html,
   };
-  assert(ErrKindNone == md_to_html(bytes_from_cstr(title_md), test_arena,
-                                   test_scratch, &a.html_title)
+  MdTitle title = {0};
+  assert(ErrKindNone == md_title_render(bytes_from_cstr(title_md), test_arena,
+                                        test_scratch, &title)
                             .kind);
-  assert(ErrKindNone == md_to_text(bytes_from_cstr(title_md), test_arena,
-                                   test_scratch, &a.text_title)
-                            .kind);
+  a.html_title = title.html;
+  a.text_title = title.text;
   return a;
 }
 
@@ -348,20 +348,22 @@ static void test_the_document_title_is_escaped_plain_text(void) {
       {"Tom & Jerry", "Tom &amp; Jerry"},
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
-    Bytes text = {0};
-    assert(ErrKindNone == md_to_text(bytes_from_cstr(cases[i][0]), test_arena,
-                                     test_scratch, &text)
+    MdTitle title = {0};
+    assert(ErrKindNone == md_title_render(bytes_from_cstr(cases[i][0]),
+                                          test_arena, test_scratch, &title)
                               .kind);
-    assert(bytes_eq_cstr(html_escape(text, false, test_arena), cases[i][1]));
+    assert(
+        bytes_eq_cstr(html_escape(title.text, false, test_arena), cases[i][1]));
   }
 }
 
 static void test_strikethrough_survives_flattening_to_text(void) {
-  Bytes text = {0};
-  assert(ErrKindNone == md_to_text(S("Making my blog ~11~ 33 times faster"),
-                                   test_arena, test_scratch, &text)
-                            .kind);
-  assert(bytes_eq_cstr(text, "Making my blog ~11~ 33 times faster"));
+  MdTitle title = {0};
+  assert(ErrKindNone ==
+         md_title_render(S("Making my blog ~11~ 33 times faster"), test_arena,
+                         test_scratch, &title)
+             .kind);
+  assert(bytes_eq_cstr(title.text, "Making my blog ~11~ 33 times faster"));
 }
 
 static void test_find_any_byte_finds_the_first_needle(void) {
@@ -1077,10 +1079,11 @@ static void test_render_article_end_to_end(void) {
 
 static void test_text_can_be_longer_than_its_markdown(void) {
   // An entity decodes to more bytes than it is spelled with.
-  Bytes text = {0};
-  assert(ErrKindNone ==
-         md_to_text(S("a &nGt; b"), test_arena, test_scratch, &text).kind);
-  assert(bytes_eq_cstr(text, "a \xe2\x89\xab\xe2\x83\x92 b"));
+  MdTitle title = {0};
+  assert(
+      ErrKindNone ==
+      md_title_render(S("a &nGt; b"), test_arena, test_scratch, &title).kind);
+  assert(bytes_eq_cstr(title.text, "a \xe2\x89\xab\xe2\x83\x92 b"));
 }
 
 static void test_render_article_errors(void) {
