@@ -4083,7 +4083,10 @@ __attribute__((warn_unused_result)) static Error generate_all(Ctx *ctx) {
 #define SERVER_PORT 8001
 #define SERVER_CONNECTIONS_MAX 64
 #define SERVER_REQUEST_SIZE_MAX (1 * MiB)
-// The largest file of the blog is 5 MiB. Only what is used is backed by memory.
+// A dev server: a bigger file is refused. The response holds it twice, read and
+// copied after the headers.
+#define SERVER_FILE_SIZE_MAX (5 * MiB)
+// Only what is used is backed by memory.
 #define SERVER_CONNECTION_ARENA_SIZE (16 * MiB)
 // A client that sends nothing is cut off, and an open page is sent something
 // every so often: a write that fails tells of a closed tab.
@@ -4233,7 +4236,14 @@ static void connection_handle(Connection *conn, Bytes url) {
   Error err = platform_open_beneath(platform, conn->server->root_fd, path, &fd);
   Bytes content = {0};
   if (ErrKindNone == err.kind) {
-    err = platform_read_fd_sync(platform, fd, &conn->arena, &content);
+    usize size = 0;
+    err = platform->file_size(platform, fd, &size);
+    if (ErrKindNone == err.kind && size > SERVER_FILE_SIZE_MAX) {
+      err = (Error){.kind = ErrKindRange, .data = SERVER_FILE_SIZE_MAX};
+    }
+    if (ErrKindNone == err.kind) {
+      err = platform_read_fd_sync(platform, fd, &conn->arena, &content);
+    }
     (void)platform->close(platform, fd);
   }
   if (ErrKindNone != err.kind) {
