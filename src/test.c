@@ -718,6 +718,17 @@ static void test_metadata_is_parsed_and_trimmed(void) {
          md_parse_metadata(S("Titl: A\nTags: b\n"), test_arena, &m).kind);
   assert(ErrKindNone !=
          md_parse_metadata(S("Title: A\n"), test_arena, &m).kind);
+  assert(ErrKindNone != md_parse_metadata((Bytes){0}, test_arena, &m).kind);
+  assert(ErrKindNone !=
+         md_parse_metadata(S("Title: A\nTagz: b\n"), test_arena, &m).kind);
+
+  Sb many = sb_make(test_arena, 1024);
+  sb_append(&many, S("Title: A\nTags: t"));
+  for (usize i = 0; i < TAGS_PER_ARTICLE_MAX; i++) {
+    sb_append(&many, S(", t"));
+  }
+  assert(ErrKindNone !=
+         md_parse_metadata(sb_bytes(&many), test_arena, &m).kind);
 }
 
 static void test_image_url_and_alt_are_escaped(void) {
@@ -865,6 +876,22 @@ static void test_malformed_git_log_is_an_error_not_a_panic(void) {
          git_parse_log(S("'2024-01-01T00:00:00+00:00'\n\nZ\ta.md\n"),
                        test_arena, &stats)
              .kind);
+  static const char *const invalid[] = {
+      "''\n\nA\ta.md\n",
+      // Nothing after the date.
+      "'2024-01-01T00:00:00+00:00'\n",
+      "'2024-01-01T00:00:00+00:00'\n\nA\t\n",
+      "'2024-01-01T00:00:00+00:00'\n\nD\t\n",
+      "'2024-01-01T00:00:00+00:00'\n\nD\tghost.md\n",
+      "'2024-01-01T00:00:00+00:00'\n\nR100\t\tb.md\n",
+      // Going back in time.
+      ("'2024-02-01T00:00:00+00:00'\n\nA\ta.md\n"
+       "'2024-01-01T00:00:00+00:00'\n\nM\ta.md\n"),
+  };
+  for (usize i = 0; i < ARRAY_LEN(invalid); i++) {
+    assert(ErrKindNone !=
+           git_parse_log(bytes_from_cstr(invalid[i]), test_arena, &stats).kind);
+  }
   // An empty log is fine.
   assert(ErrKindNone == git_parse_log((Bytes){0}, test_arena, &stats).kind);
   assert(0 == stats.len);
@@ -1076,6 +1103,174 @@ static void test_render_article_errors(void) {
   assert(rmdir(dir) == 0);
 }
 
+static void test_every_node_kind_renders(void) {
+  // Inline HTML gets a line ending of its own, as in the Rust version.
+  const Bytes html = test_render_md_ok("Some **bold** and\na soft break.\n\n"
+                                       "<div class=\"note\">Raw block</div>\n\n"
+                                       "Inline <kbd>Ctrl</kbd> html.\n\n---\n\n"
+                                       "3. three\n4. four\n");
+  assert(bytes_eq_cstr(html, "<p>Some <strong>bold</strong> and\n"
+                             "a soft break.</p>\n"
+                             "<div class=\"note\">Raw block</div>\n"
+                             "<p>Inline <kbd>\nCtrl</kbd>\n html.</p>\n"
+                             "<hr />\n"
+                             "<ol start=\"3\">\n<li>three</li>\n<li>four</li>\n"
+                             "</ol>\n"));
+}
+
+static void test_render_errors(void) {
+  // Input the renderer refuses, unlinted as index.md is.
+  static const char *const cases[] = {
+      // A heading with no text has no slug.
+      "##\n",
+      // A footnote is one paragraph.
+      "x[^a]\n\n[^a]: one\n\n    two\n",
+      "```cobol\nx\n```\n",
+  };
+  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
+    Bytes html = {0};
+    assert(ErrKindNone != test_render_md(cases[i], &html).kind);
+  }
+
+  // One heading, then one footnote, past the limit.
+  Sb md = sb_make(test_arena, 16 * KiB);
+  for (usize i = 0; i <= MD_TITLES_MAX; i++) {
+    sb_append(&md, S("## h\n\n"));
+  }
+  sb_append_byte(&md, 0);
+  Bytes html = {0};
+  assert(ErrKindNone != test_render_md((const char *)md.data, &html).kind);
+
+  md = sb_make(test_arena, 64 * KiB);
+  for (usize i = 0; i <= MD_FOOTNOTES_MAX; i++) {
+    sb_append(&md, S("x[^"));
+    sb_append_usize(&md, i);
+    sb_append(&md, S("]\n\n[^"));
+    sb_append_usize(&md, i);
+    sb_append(&md, S("]: d\n\n"));
+  }
+  sb_append_byte(&md, 0);
+  assert(ErrKindNone != test_render_md((const char *)md.data, &html).kind);
+}
+
+static void test_codepoint_is_alphabetic_by_block(void) {
+  // Letters of every script.
+  static const u32 letters[] = {'a',    0xaa,   0xe9,    0x3b1,  0x2c00,
+                                0x2e80, 0x4e2d, 0xf900,  0xfe70, 0xff21,
+                                0xff41, 0xff66, 0x10000, 0x20000};
+  for (usize i = 0; i < ARRAY_LEN(letters); i++) {
+    assert(codepoint_is_alphabetic(letters[i]));
+  }
+  // Punctuation, symbols, marks, emoji and the like.
+  static const u32 others[] = {'-',    0xa0,   0xd7,   0x301,  0x2014,
+                               0x2e00, 0x3000, 0xe000, 0xfe00, 0xff01,
+                               0xff3b, 0xfff0, 0x1f600};
+  for (usize i = 0; i < ARRAY_LEN(others); i++) {
+    assert(!codepoint_is_alphabetic(others[i]));
+  }
+}
+
+static void test_each_markdown_file_needs_its_html_file(void) {
+  GitStat data[] = {
+      {.path_from_git_root = S("a.md")},
+      {.path_from_git_root = S("index.md")},
+      {.path_from_git_root = S("b.md")},
+  };
+  const GitStats stats = {.data = data, .len = ARRAY_LEN(data)};
+  // `index.md` is the home page's: it has no page of its own.
+  assert(ErrKindNone == ensure_each_md_file_has_corresponding_html_file(
+                            stats, S("a.html\n\nb.html\nc.html\n"))
+                            .kind);
+  assert(ErrKindNone != ensure_each_md_file_has_corresponding_html_file(
+                            stats, S("a.html\nab.html\n"))
+                            .kind);
+}
+
+static void test_sh(const char *cmd) {
+  assert(cmd);
+  assert(0 == system(cmd));
+}
+
+static void test_write(Platform *platform, const char *path,
+                       const char *content) {
+  assert(ErrKindNone ==
+         platform_write_file_sync(platform, bytes_from_cstr(path),
+                                  bytes_from_cstr(content), FileSyncClose)
+             .kind);
+}
+
+__attribute__((warn_unused_result)) static Bytes test_read(Platform *platform,
+                                                           const char *path) {
+  Bytes res = {0};
+  assert(ErrKindNone == platform_read_file_sync(platform, bytes_from_cstr(path),
+                                                test_arena, FileSyncClose, &res)
+                            .kind);
+  return res;
+}
+
+// No user configuration: the commits are the same everywhere.
+#define TEST_GIT_COMMIT                                                        \
+  "git -c user.name=t -c user.email=t@t -c commit.gpgsign=false "              \
+  "-c core.hooksPath=/dev/null commit -q -m m"
+
+static void test_generate_all_builds_and_caches(void) {
+  // A whole build in a repository of its own: a cold start, a cache hit, a
+  // new commit, then a worktree, whose `.git` is a file.
+  char cwd[4096] = {0};
+  assert(getcwd(cwd, sizeof(cwd)));
+  char base[] = "/tmp/blog_test_XXXXXX";
+  assert(mkdtemp(base));
+  char cmd[512] = {0};
+  assert(snprintf(cmd, sizeof(cmd), "cd %s && git init -q repo", base) > 0);
+  test_sh(cmd);
+  char repo[256] = {0};
+  assert(snprintf(repo, sizeof(repo), "%s/repo", base) > 0);
+  assert(0 == chdir(repo));
+
+  Platform *const platform = env_platform_make();
+  test_write(platform, "header.html", "<header>");
+  test_write(platform, "footer.html", "<footer>");
+  test_write(platform, "index.md", "Hello *home*\n");
+  test_write(platform, "README.md", "Not an article.\n");
+  test_write(platform, "a.md",
+             "Title: First\nTags: Go\n---\n\n## Intro\n\nA.\n");
+  test_write(platform, "a.html", "x");
+  test_sh("git add . && " TEST_GIT_COMMIT);
+
+  Ctx ctx = {
+      .platform = platform, .arena = test_arena, .scratch = test_scratch};
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, "a.html"), "<h2 id=\"intro\">"));
+  assert(test_contains(test_read(platform, "index.html"), "<em>home</em>"));
+  assert(test_contains(test_read(platform, "index.html"), "First</a>"));
+  assert(test_contains(test_read(platform, "articles-by-tag.html"), "Go"));
+  assert(test_contains(test_read(platform, "feed.xml"), "First"));
+  const Bytes cache = test_read(platform, GIT_CACHE_PATH);
+  assert(bytes_starts_with(cache, S("blog-git-cache 1\n")));
+  assert(test_contains(cache, "\ta.md\n"));
+
+  // The same HEAD: the cache, unchanged.
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(bytes_eq(cache, test_read(platform, GIT_CACHE_PATH)));
+
+  // A new commit: the log since the cache.
+  test_write(platform, "b.md", "Title: Second\nTags: C\n---\n\nB.\n");
+  test_write(platform, "b.html", "x");
+  test_sh("git add b.md b.html && " TEST_GIT_COMMIT);
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, GIT_CACHE_PATH), "\tb.md\n"));
+  assert(test_contains(test_read(platform, "feed.xml"), "Second"));
+
+  test_sh("git worktree add -q ../wt");
+  assert(0 == chdir("../wt"));
+  assert(ErrKindNone == generate_all(&ctx).kind);
+  assert(test_contains(test_read(platform, "index.html"), "Second</a>"));
+
+  assert(0 == chdir(cwd));
+  assert(snprintf(cmd, sizeof(cmd), "rm -rf %s", base) > 0);
+  test_sh(cmd);
+}
+
 static void test(const char *filter, Arena *arena, Arena *scratch) {
   assert(arena);
   assert(scratch);
@@ -1159,6 +1354,13 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"text_can_be_longer_than_its_markdown",
        test_text_can_be_longer_than_its_markdown},
       {"render_article_errors", test_render_article_errors},
+      {"every_node_kind_renders", test_every_node_kind_renders},
+      {"render_errors", test_render_errors},
+      {"codepoint_is_alphabetic_by_block",
+       test_codepoint_is_alphabetic_by_block},
+      {"each_markdown_file_needs_its_html_file",
+       test_each_markdown_file_needs_its_html_file},
+      {"generate_all_builds_and_caches", test_generate_all_builds_and_caches},
   };
 
   // Failures are what many tests are after.
