@@ -2198,6 +2198,7 @@ fn md_render_footnote_definitions(
     writeln!(
         content,
         r#"<section class="footnotes" data-footnotes>
+<h2 class="footnotes-title">Footnotes</h2>
 <ol>"#
     )?;
 

@@ -379,8 +379,9 @@ summary {
   font-weight: bold;
 }
 
-.footnotes::before {
-  content: "Footnotes:";
+.footnotes-title {
+  font-size: 1rem;
+  margin: 0;
 }
 
 .footnotes {

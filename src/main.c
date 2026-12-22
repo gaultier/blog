@@ -1878,7 +1878,8 @@ md_render_footnote_definitions(Sb *sb, const FootnoteDefs *defs,
     return (Error){.kind = ErrKindNone};
   }
 
-  sb_append(sb, S("<section class=\"footnotes\" data-footnotes>\n<ol>\n"));
+  sb_append(sb, S("<section class=\"footnotes\" data-footnotes>\n"
+                  "<h2 class=\"footnotes-title\">Footnotes</h2>\n<ol>\n"));
 
   const Titles no_titles = {0};
   for (usize i = 0; i < defs->len; i++) {
