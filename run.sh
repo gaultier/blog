@@ -3,14 +3,14 @@ set -e
 
 # Build the C blog generator, and run it if asked.
 #
-#   ./run.sh debug|debug_asan|release [test [filter]]
+#   ./run.sh debug|debug_asan|coverage|release [test [filter]]
 #
 # `lib.c` and the other shared files come from `LIBC_DIR`, by default the
 # `vendor/pg_std` submodule (`git submodule update --init`). libcmark-gfm
 # is built from `vendor/cmark-gfm` into `target/c/<mode>/`, once.
 
 usage() {
-  echo "usage: $0 debug|debug_asan|release [test [filter]]" >&2
+  echo "usage: $0 debug|debug_asan|coverage|release [test [filter]]" >&2
   exit 1
 }
 
@@ -55,6 +55,11 @@ debug)
   ;;
 debug_asan)
   MODE_CFLAGS="-g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all"
+  ;;
+coverage)
+  # Source-based coverage: run with LLVM_PROFILE_FILE set, then read the
+  # profile with llvm-profdata and llvm-cov.
+  MODE_CFLAGS="-g -O0 -fprofile-instr-generate -fcoverage-mapping"
   ;;
 release)
   # The benchmarking flags.

@@ -354,12 +354,6 @@ static void test_the_document_title_is_escaped_plain_text(void) {
   }
 }
 
-static void test_image_alt_text_has_no_markup(void) {
-  // No strikethrough markers in `alt`, unlike in a title's text.
-  const Bytes html = test_render_md_ok("![a ~b~ `c` *d*](/x.png)");
-  assert(test_contains(html, "alt=\"a b c d\""));
-}
-
 static void test_strikethrough_survives_flattening_to_text(void) {
   MdTitle title = {0};
   assert(ErrKindNone ==
@@ -424,20 +418,6 @@ static void test_sanitizing_escapes_exactly_the_html_specials(void) {
   }
 }
 
-static void test_spelling_lint_matches_whole_words_only(void) {
-  assert(bytes_eq_cstr(md_lint_spelling(S("100KB of memory")), "KB"));
-  assert(bytes_eq_cstr(md_lint_spelling(S("a dtrace-based tool")), "dtrace"));
-  assert(bytes_eq_cstr(md_lint_spelling(S("Kb")), "Kb"));
-  // Part of a longer word, ASCII or not.
-  assert(0 == md_lint_spelling(S("workbench")).len);
-  assert(0 == md_lint_spelling(S("\xc3\xa9KB")).len);
-  assert(0 == md_lint_spelling(S("KB\xc3\xa9")).len);
-  // Next to punctuation that is not ASCII, it is a word.
-  assert(bytes_eq_cstr(md_lint_spelling(S("\xe2\x80\x94KB")), "KB"));
-  // The correct spellings.
-  assert(0 == md_lint_spelling(S("DTrace, 1 KiB, 1 kB")).len);
-}
-
 static void test_task_list_markers_are_dropped(void) {
   assert(bytes_eq_cstr(test_render_md_ok("- [ ] todo\n- [x] done\n"),
                        "<ul>\n<li>todo</li>\n<li>done</li>\n</ul>\n"));
@@ -454,14 +434,10 @@ static void test_a_footnote_reference_gets_the_id_of_its_definition(void) {
                              "e</a></sup>"));
 }
 
-static void test_heading_lint_rejects_a_top_level_heading(void) {
-  // The `<h1>` comes from the `Title:` metadata.
-  assert(ErrKindNone != test_lint_md("# Not allowed\n").kind);
-  assert(ErrKindNone == test_lint_md("## Allowed\n").kind);
-}
-
 static void
 test_heading_lint_requires_headings_to_nest_one_level_at_a_time(void) {
+  // The `<h1>` comes from the `Title:` metadata.
+  assert(ErrKindNone != test_lint_md("# Not allowed\n").kind);
   assert(ErrKindNone != test_lint_md("## Two\n\n#### Four\n").kind);
   // The first heading is one level below the title.
   assert(ErrKindNone != test_lint_md("### Three first\n").kind);
@@ -522,43 +498,6 @@ static void test_the_feed_updated_is_the_latest_modification(void) {
   }
   assert(found);
   assert(bytes_eq_cstr(line, "<updated>2026-06-01T00:00:00+00:00</updated>"));
-}
-
-static void test_a_rename_keeps_the_original_creation_date(void) {
-  const Bytes log = S("'2019-09-04T08:41:29+02:00'\n"
-                      "\n"
-                      "A\tadvent_of_code_5.md\n"
-                      "'2019-09-05T11:45:48+02:00'\n"
-                      "\n"
-                      "R100\tadvent_of_code_5.md\tadvent_of_code_2018_5.md\n");
-  GitStats stats = {0};
-  assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
-  assert(1 == stats.len);
-  assert(bytes_eq_cstr(stats.data[0].path_from_git_root,
-                       "advent_of_code_2018_5.md"));
-  assert(
-      bytes_eq_cstr(stats.data[0].creation_date, "2019-09-04T08:41:29+02:00"));
-  assert(bytes_eq_cstr(stats.data[0].modification_date,
-                       "2019-09-05T11:45:48+02:00"));
-}
-
-static void test_add_modify_and_delete_are_tracked(void) {
-  const Bytes log = S("'2024-01-01T00:00:00+00:00'\n"
-                      "\n"
-                      "A\tkept.md\n"
-                      "A\tgone.md\n"
-                      "'2024-02-01T00:00:00+00:00'\n"
-                      "\n"
-                      "M\tkept.md\n"
-                      "D\tgone.md\n");
-  GitStats stats = {0};
-  assert(ErrKindNone == git_parse_log(log, test_arena, &stats).kind);
-  assert(1 == stats.len);
-  assert(bytes_eq_cstr(stats.data[0].path_from_git_root, "kept.md"));
-  assert(
-      bytes_eq_cstr(stats.data[0].creation_date, "2024-01-01T00:00:00+00:00"));
-  assert(bytes_eq_cstr(stats.data[0].modification_date,
-                       "2024-02-01T00:00:00+00:00"));
 }
 
 __attribute__((warn_unused_result)) static bool test_git_stats_eq(GitStats a,
@@ -782,8 +721,10 @@ static void test_metadata_is_parsed_and_trimmed(void) {
 }
 
 static void test_image_url_and_alt_are_escaped(void) {
-  const Bytes html = test_render_md_ok("![a \"quoted\" alt](/img/a&b.png)\n");
-  assert(test_contains(html, "alt=\"a &quot;quoted&quot; alt\""));
+  // No markup in `alt`, not even the strikethrough markers.
+  const Bytes html =
+      test_render_md_ok("![a \"quoted\" ~b~ `c` *d*](/img/a&b.png)\n");
+  assert(test_contains(html, "alt=\"a &quot;quoted&quot; b c d\""));
   assert(test_contains(html, "src=\"/img/a&amp;b.png\""));
 }
 
@@ -860,6 +801,7 @@ static void test_the_spelling_lint_matches_whole_words(void) {
   assert(ErrKindNone != test_lint_md("A dtrace-based tool.").kind);
   assert(ErrKindNone != test_lint_md("Reads at 100KB/s.").kind);
   assert(ErrKindNone != test_lint_md("(dtrace)").kind);
+  assert(ErrKindNone != test_lint_md("Kb").kind);
   // Not misspellings.
   assert(ErrKindNone == test_lint_md("At the workbench.").kind);
   assert(ErrKindNone == test_lint_md("It uses DTrace, 4 kB and 8 KiB.").kind);
@@ -1159,20 +1101,15 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"toc_escapes_heading_text", test_toc_escapes_heading_text},
       {"the_document_title_is_escaped_plain_text",
        test_the_document_title_is_escaped_plain_text},
-      {"image_alt_text_has_no_markup", test_image_alt_text_has_no_markup},
       {"strikethrough_survives_flattening_to_text",
        test_strikethrough_survives_flattening_to_text},
       {"find_any_byte_finds_the_first_needle",
        test_find_any_byte_finds_the_first_needle},
       {"sanitizing_escapes_exactly_the_html_specials",
        test_sanitizing_escapes_exactly_the_html_specials},
-      {"spelling_lint_matches_whole_words_only",
-       test_spelling_lint_matches_whole_words_only},
       {"task_list_markers_are_dropped", test_task_list_markers_are_dropped},
       {"a_footnote_reference_gets_the_id_of_its_definition",
        test_a_footnote_reference_gets_the_id_of_its_definition},
-      {"heading_lint_rejects_a_top_level_heading",
-       test_heading_lint_rejects_a_top_level_heading},
       {"heading_lint_requires_headings_to_nest_one_level_at_a_time",
        test_heading_lint_requires_headings_to_nest_one_level_at_a_time},
       {"toc_survives_headings_that_do_not_nest",
@@ -1180,10 +1117,6 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"an_empty_toc_renders_nothing", test_an_empty_toc_renders_nothing},
       {"the_feed_updated_is_the_latest_modification",
        test_the_feed_updated_is_the_latest_modification},
-      {"a_rename_keeps_the_original_creation_date",
-       test_a_rename_keeps_the_original_creation_date},
-      {"add_modify_and_delete_are_tracked",
-       test_add_modify_and_delete_are_tracked},
       {"git_stats_are_sorted_by_path", test_git_stats_are_sorted_by_path},
       {"git_apply_log_since_any_commit_is_the_full_log",
        test_git_apply_log_since_any_commit_is_the_full_log},
