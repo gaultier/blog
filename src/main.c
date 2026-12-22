@@ -2504,8 +2504,8 @@ typedef struct {
   FileSyncOptions file_sync;
   // NULL for one build, which renders each article once.
   DraftCache *draft_cache;
-  // Of the generator's source, which makes every output: 0 when unknown, and
-  // then every output is written.
+  // Of the generator's executable, which makes every output, with its libraries
+  // and build options: 0 when unknown, and then every output is written.
   u64 generator_hash;
   // During a build, when `generator_hash` is known.
   OutputCache *outputs;
@@ -4673,13 +4673,16 @@ int main(int argc, char *argv[]) {
     assert(0 == setvbuf(stdout, NULL, _IOLBF, 0));
     assert(ErrKindNone == draft_cache_init(platform, &draft_cache).kind);
   }
-  // Read at run time: a build of other sources makes other hashes, and an
-  // unbuilt change only writes everything once more.
+  // The program that runs, not its sources: an old build run after an edit
+  // does not write under the new hash.
+  Bytes generator_path = {0};
   Bytes generator = {0};
   const bool generator_found =
-      ErrKindNone == platform_read_file_sync(platform, S("src/main.c"), &arena,
+      ErrKindNone == unix_executable_path(&arena, &generator_path).kind &&
+      ErrKindNone == platform_read_file_sync(platform, generator_path, &arena,
                                              FileSyncClose, &generator)
-                         .kind;
+                         .kind &&
+      generator.len > 0;
   Ctx ctx = {
       .platform = platform,
       .arena = &arena,

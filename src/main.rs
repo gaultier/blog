@@ -775,10 +775,17 @@ fn fnv1a_field(hash: u64, s: &[u8]) -> u64 {
     fnv1a(fnv1a_u64(hash, s.len() as u64), s)
 }
 
-// Of the generator's source, which makes every output: another generator
-// writes everything again.
-fn generator_hash() -> u64 {
-    fnv1a_field(FNV1A_OFFSET, include_bytes!("main.rs"))
+// Of the generator's executable, which makes every output, with its libraries
+// and build options: another generator writes everything again. `None` when it
+// cannot be read, and then every output is written. The program that runs,
+// not its sources: an old build run after an edit does not write under the new
+// hash.
+fn generator_hash() -> Option<u64> {
+    static HASH: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+    *HASH.get_or_init(|| {
+        let generator = fs::read(std::env::current_exe().ok()?).ok()?;
+        (!generator.is_empty()).then(|| fnv1a_field(FNV1A_OFFSET, &generator))
+    })
 }
 
 // Each output is written with a hash of what it is made from, in this file:
@@ -790,6 +797,8 @@ const OUTPUT_CACHE_MAGIC: &str = "blog-output-cache 1";
 
 #[derive(Default)]
 struct OutputCache {
+    // Only with the generator's hash.
+    enabled: bool,
     // From the file, of the last build.
     before: Vec<(String, u64)>,
     // Of this build, for the file.
@@ -835,8 +844,12 @@ fn output_cache_serialize(after: &[(String, u64)]) -> Vec<u8> {
 
 impl OutputCache {
     fn read() -> Self {
+        if generator_hash().is_none() {
+            return OutputCache::default();
+        }
         let data = file_read(OUTPUT_CACHE_PATH).unwrap_or_default();
         OutputCache {
+            enabled: true,
             before: output_cache_parse(&data),
             data,
             ..Default::default()
@@ -846,6 +859,9 @@ impl OutputCache {
     // Write `data` unless the last build wrote it from inputs of the same
     // `hash`.
     fn write(&mut self, path: &str, hash: u64, data: &[u8]) -> io::Result<()> {
+        if !self.enabled {
+            return file_write(path, data);
+        }
         let entry = (path.to_owned(), hash);
         if self.before.contains(&entry) && Path::new(path).exists() {
             self.after.push(entry);
@@ -867,7 +883,7 @@ impl OutputCache {
 
     // A page made from all the articles: keyed by what it is.
     fn write_page(&mut self, path: &str, data: &[u8]) -> io::Result<()> {
-        let hash = fnv1a_u64(FNV1A_OFFSET, generator_hash());
+        let hash = fnv1a_u64(FNV1A_OFFSET, generator_hash().unwrap_or(0));
         let hash = fnv1a_field(hash, path.as_bytes());
         let hash = fnv1a_field(hash, data);
         self.write(path, hash, data)
@@ -888,7 +904,7 @@ impl OutputCache {
 // What an article's page is made from: its markdown, its dates, the header and
 // the footer, and the generator.
 fn article_page_hash(a: &Article, html_header: &[u8], html_footer: &[u8]) -> u64 {
-    let hash = fnv1a_u64(FNV1A_OFFSET, generator_hash());
+    let hash = fnv1a_u64(FNV1A_OFFSET, generator_hash().unwrap_or(0));
     let hash = fnv1a_field(hash, a.html_path.to_string_lossy().as_bytes());
     let hash = fnv1a_field(hash, a.git_stat.creation_date.as_bytes());
     let hash = fnv1a_field(hash, a.git_stat.modification_date.as_bytes());
