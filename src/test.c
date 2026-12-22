@@ -278,6 +278,31 @@ static void test_spelling_sees_characters_around_words(void) {
   assert(bytes_eq_cstr(md_lint_spelling(S("\xffKB\xc3")), "KB"));
 }
 
+// Large worst cases, so that anything quadratic would not finish: a slug of
+// emoji, and text full of spelling candidates between letters of another
+// script.
+static void test_utf8_walks_are_linear(void) {
+  const usize len = 2 * MiB;
+  u8 *const buf = arena_alloc(test_arena, 1, 1, len);
+  assert(buf);
+  const Bytes s = bytes_make(buf, len);
+
+  for (usize i = 0; i + 4 <= len; i += 4) {
+    memcpy(buf + i, "\xf0\x9f\x98\x80", 4);
+  }
+  assert(0 == html_slug(s, test_arena).len);
+
+  for (usize i = 0; i + 4 <= len; i += 4) {
+    memcpy(buf + i, "\xc3\xa9KB", 4);
+  }
+  assert(0 == md_lint_spelling(s).len);
+
+  memset(buf, 'a', len);
+  Bytes id = {0};
+  assert(ErrKindNone == md_footnote_identifier(s, test_arena, &id).kind);
+  assert(len == id.len);
+}
+
 static void test_footnote_identifier_is_ascii_lowercase(void) {
   Bytes id = {0};
   assert(ErrKindNone ==
@@ -1041,6 +1066,7 @@ static void test(const char *filter, Arena *arena, Arena *scratch) {
       {"html_slug", test_html_slug},
       {"spelling_sees_characters_around_words",
        test_spelling_sees_characters_around_words},
+      {"utf8_walks_are_linear", test_utf8_walks_are_linear},
       {"footnote_identifier_is_ascii_lowercase",
        test_footnote_identifier_is_ascii_lowercase},
       {"feed_titles_are_plain_text_escaped_once",

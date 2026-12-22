@@ -2883,8 +2883,8 @@ write_file(Ctx *ctx, Bytes path, Bytes data) {
   assert(ctx);
   assert(ctx->platform);
   assert(path.len > 0);
-  // Every page and the feed are UTF-8.
-  assert(utf8_is_valid(data));
+  // UTF-8 is asserted where each page is built, not again here.
+  assert(data.data || 0 == data.len);
 
   const Error err = platform_write_file_sync(ctx->platform, path, data);
   if (ErrKindNone != err.kind) {

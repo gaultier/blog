@@ -586,35 +586,181 @@ fn md_lint_rec(
     Ok(())
 }
 
-fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
-    let start = Instant::now();
+// The git stats as of one commit, kept between runs: until `HEAD` moves, no
+// `git log` runs. Not in git: a fresh clone builds it from the full log. The C
+// version reads and writes the same file.
+//
+//   blog-git-cache 1
+//   <HEAD commit id>
+//   <creation date>\t<modification date>\t<path>
+//   ...
+const GIT_CACHE_PATH: &str = ".blog-git-cache";
+const GIT_CACHE_PATH_TMP: &str = ".blog-git-cache.tmp";
+const GIT_CACHE_MAGIC: &str = "blog-git-cache 1";
+
+// Run git and return its stdout. Its stderr is passed on.
+fn git_run(args: &[&str], what: &str) -> anyhow::Result<String> {
+    assert!(!args.is_empty());
 
     let output = Command::new("git")
-        .args([
-            "log",
-            "--format='%aI'",
-            "--no-merges",
-            "--diff-filter=AMRD",
-            "--name-status",
-            "--reverse",
-            "*.md",
-        ])
+        .args(args)
         .output()
-        .context("failed to get git stats")?;
+        .with_context(|| format!("failed to get {}", what))?;
     ensure!(
         output.status.success(),
-        "git log failed: status={} stderr={}",
+        "{} failed: status={} stderr={}",
+        what,
         output.status,
         String::from_utf8_lossy(&output.stderr)
     );
     // git writes warnings here without failing, which is not our problem to
     // turn into a build error.
     if !output.stderr.is_empty() {
-        eprintln!(
-            "git log stderr: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        eprintln!("{} stderr: {}", what, String::from_utf8_lossy(&output.stderr));
     }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+// SHA-1 or SHA-256, in lowercase hex, as `git rev-parse` prints it.
+fn git_is_commit_id(s: &str) -> bool {
+    (s.len() == 40 || s.len() == 64) && s.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
+
+fn git_head() -> anyhow::Result<String> {
+    let output = git_run(&["rev-parse", "HEAD"], "git HEAD")?;
+    let head = output.trim_ascii();
+    ensure!(git_is_commit_id(head), "unexpected git HEAD: `{}`", head);
+    Ok(head.to_owned())
+}
+
+// The log up to `head`, after `since` if any. A commit id and not `HEAD`: a
+// commit made meanwhile would be logged but not cached.
+fn git_log(since: Option<&str>, head: &str) -> anyhow::Result<String> {
+    assert!(since.is_none_or(git_is_commit_id));
+    assert!(git_is_commit_id(head));
+
+    let range = match since {
+        Some(since) => format!("{}..{}", since, head),
+        None => head.to_owned(),
+    };
+    git_run(
+        &[
+            "log",
+            "--format='%aI'",
+            "--no-merges",
+            "--diff-filter=AMRD",
+            "--name-status",
+            "--reverse",
+            &range,
+            "*.md",
+        ],
+        "git log",
+    )
+}
+
+// History is never rewritten: the cached commit is behind `HEAD`.
+fn git_assert_is_ancestor(commit: &str) {
+    assert!(git_is_commit_id(commit));
+    let status = Command::new("git")
+        .args(["merge-base", "--is-ancestor", commit, "HEAD"])
+        .status()
+        .expect("failed to run git merge-base");
+    assert!(status.success(), "history rewritten: delete {}", GIT_CACHE_PATH);
+}
+
+fn git_cache_serialize(head: &str, stats: &[GitStat]) -> String {
+    assert!(git_is_commit_id(head));
+
+    let mut res = String::with_capacity(64 + stats.len() * 128);
+    res.push_str(GIT_CACHE_MAGIC);
+    res.push('\n');
+    res.push_str(head);
+    res.push('\n');
+    for (i, gs) in stats.iter().enumerate() {
+        gs.assert_invariants();
+        // Parsed back by splitting on tabs and newlines.
+        assert!(!gs.path_from_git_root.contains(['\t', '\n']));
+        assert!(i == 0 || stats[i - 1].path_from_git_root < gs.path_from_git_root);
+        res.push_str(&gs.creation_date);
+        res.push('\t');
+        res.push_str(&gs.modification_date);
+        res.push('\t');
+        res.push_str(&gs.path_from_git_root);
+        res.push('\n');
+    }
+
+    assert!(res.starts_with(GIT_CACHE_MAGIC));
+    assert!(res.ends_with('\n'));
+    res
+}
+
+// `None` if `data` is not a cache this version wrote: the caller then runs the
+// full log.
+fn git_cache_parse(data: &str) -> Option<(String, Vec<GitStat>)> {
+    let mut lines = data.lines();
+    if lines.next()? != GIT_CACHE_MAGIC {
+        return None;
+    }
+    let head = lines.next()?;
+    if !git_is_commit_id(head) {
+        return None;
+    }
+
+    let mut stats: Vec<GitStat> = Vec::new();
+    for line in lines {
+        let mut split = line.splitn(3, '\t');
+        let (Some(creation_date), Some(modification_date), Some(path)) = (split.next(), split.next(), split.next())
+        else {
+            return None;
+        };
+        // The invariants of a `GitStat`, checked instead of asserted: this is
+        // input. Strictly sorted, hence no duplicates.
+        if path.is_empty()
+            || !path.ends_with(".md")
+            || path.contains('\t')
+            || !creation_date.contains('T')
+            || !modification_date.contains('T')
+            || creation_date > modification_date
+            || stats.last().is_some_and(|last| last.path_from_git_root.as_str() >= path)
+        {
+            return None;
+        }
+        stats.push(GitStat {
+            creation_date: creation_date.to_owned(),
+            modification_date: modification_date.to_owned(),
+            path_from_git_root: path.to_owned(),
+        });
+    }
+
+    for gs in &stats {
+        gs.assert_invariants();
+    }
+    Some((head.to_owned(), stats))
+}
+
+// Replace the cache in one step: a reader never sees half of it.
+fn git_cache_write(head: &str, stats: &[GitStat]) -> anyhow::Result<()> {
+    fs::write(GIT_CACHE_PATH_TMP, git_cache_serialize(head, stats))
+        .with_context(|| format!("failed to write {}", GIT_CACHE_PATH_TMP))?;
+    fs::rename(GIT_CACHE_PATH_TMP, GIT_CACHE_PATH)
+        .with_context(|| format!("failed to rename {} to {}", GIT_CACHE_PATH_TMP, GIT_CACHE_PATH))?;
+    Ok(())
+}
+
+fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
+    let start = Instant::now();
+
+    let cache = match fs::read_to_string(GIT_CACHE_PATH) {
+        Ok(data) => {
+            let cache = git_cache_parse(&data);
+            if cache.is_none() {
+                eprintln!("warn: ignoring the invalid {}", GIT_CACHE_PATH);
+            }
+            cache
+        }
+        Err(_) => None,
+    };
+    let head = git_head()?;
 
     // Sample git output:
     // 2024-10-31T16:09:02+01:00
@@ -624,8 +770,19 @@ fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
     // 2025-02-18T08:07:55+01:00
     //
     // R100    sha.md  making_my_debug_build_run_100_times_faster.md
-
-    let res = git_parse_log(&String::from_utf8_lossy(&output.stdout))?;
+    let (how, res) = match cache {
+        Some((cache_head, cache_stats)) if cache_head == head => ("cached", cache_stats),
+        Some((cache_head, cache_stats)) => {
+            // Only the commits since the cached one.
+            git_assert_is_ancestor(&cache_head);
+            let log = git_log(Some(&cache_head), &head)?;
+            ("log since the cache", git_apply_log(cache_stats, &log)?)
+        }
+        None => ("full log", git_parse_log(&git_log(None, &head)?)?),
+    };
+    if how != "cached" {
+        git_cache_write(&head, &res)?;
+    }
 
     // Asserted again on this side of the parse: `git log` was asked for `*.md`
     // only, and these dates are about to key the render cache.
@@ -634,7 +791,8 @@ fn git_get_articles_stats() -> anyhow::Result<Vec<GitStat>> {
     }
 
     println!(
-        "🗄️ git stats: {} files in {} ms",
+        "🗄️ git stats ({}): {} files in {} ms",
+        how,
         res.len(),
         Instant::now().duration_since(start).as_millis()
     );
@@ -680,10 +838,18 @@ fn git_get_html_files() -> anyhow::Result<Vec<String>> {
     Ok(res)
 }
 
+// The whole history, from no file at all.
 fn git_parse_log(output_str: &str) -> anyhow::Result<Vec<GitStat>> {
+    git_apply_log(Vec::new(), output_str)
+}
+
+// Apply the commits of `output_str` on top of `base`, the stats as of the
+// commit before the first one in it. Sorted by path.
+fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<GitStat>> {
     let mut lines = output_str.lines().peekable();
 
-    let mut res: BTreeMap<String, GitStat> = BTreeMap::new();
+    let mut res: BTreeMap<String, GitStat> =
+        base.into_iter().map(|gs| (gs.path_from_git_root.clone(), gs)).collect();
 
     loop {
         // End?
@@ -3626,6 +3792,93 @@ mod tests {
         assert!(git_parse_log("'2024-01-01T00:00:00+00:00'\n\nZ\ta.md\n").is_err());
         // An empty log is not an error.
         assert!(git_parse_log("").unwrap().is_empty());
+    }
+
+    // Commit by commit, a history with every kind of change.
+    const TEST_GIT_COMMITS: [&str; 5] = [
+        "'2024-01-01T00:00:00+00:00'\n\nA\ta.md\nA\tgone.md\n",
+        "'2024-02-01T00:00:00+00:00'\n\nM\ta.md\nA\told.md\n",
+        "'2024-03-01T00:00:00+00:00'\n\nD\tgone.md\n",
+        "'2024-04-01T00:00:00+00:00'\n\nR100\told.md\tnew.md\nA\tc.md\n",
+        "'2024-05-01T00:00:00+00:00'\n\nM\tc.md\n",
+    ];
+
+    fn test_git_stats_key(stats: &[GitStat]) -> Vec<(String, String, String)> {
+        stats
+            .iter()
+            .map(|gs| (gs.creation_date.clone(), gs.modification_date.clone(), gs.path_from_git_root.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn git_apply_log_since_any_commit_is_the_full_log() {
+        let full = git_parse_log(&TEST_GIT_COMMITS.concat()).unwrap();
+        assert_eq!(3, full.len());
+
+        // A cache at each commit, then the log of the commits after it.
+        for split in 0..=TEST_GIT_COMMITS.len() {
+            let base = git_parse_log(&TEST_GIT_COMMITS[..split].concat()).unwrap();
+            let res = git_apply_log(base, &TEST_GIT_COMMITS[split..].concat()).unwrap();
+            assert_eq!(test_git_stats_key(&full), test_git_stats_key(&res));
+        }
+    }
+
+    #[test]
+    fn git_is_commit_id_accepts_only_full_lowercase_hex() {
+        assert!(git_is_commit_id("829dda3a375670b6375ff17cb4bcc2f96a4db293"));
+        assert!(git_is_commit_id(&"0123456789abcdef".repeat(4)));
+        assert!(!git_is_commit_id("829dda3a"));
+        assert!(!git_is_commit_id("829DDA3A375670B6375FF17CB4BCC2F96A4DB293"));
+        assert!(!git_is_commit_id("829dda3a375670b6375ff17cb4bcc2f96a4db29g"));
+        assert!(!git_is_commit_id("HEAD"));
+        assert!(!git_is_commit_id(""));
+    }
+
+    #[test]
+    fn git_cache_round_trips() {
+        let stats = git_parse_log(&TEST_GIT_COMMITS.concat()).unwrap();
+        let head = "829dda3a375670b6375ff17cb4bcc2f96a4db293";
+
+        let data = git_cache_serialize(head, &stats);
+        // Byte for byte what the C version writes.
+        assert_eq!(
+            "blog-git-cache 1\n\
+             829dda3a375670b6375ff17cb4bcc2f96a4db293\n\
+             2024-01-01T00:00:00+00:00\t2024-02-01T00:00:00+00:00\ta.md\n\
+             2024-04-01T00:00:00+00:00\t2024-05-01T00:00:00+00:00\tc.md\n\
+             2024-02-01T00:00:00+00:00\t2024-04-01T00:00:00+00:00\tnew.md\n",
+            data
+        );
+
+        let (parsed_head, parsed) = git_cache_parse(&data).unwrap();
+        assert_eq!(head, parsed_head);
+        assert_eq!(test_git_stats_key(&stats), test_git_stats_key(&parsed));
+
+        // No article yet.
+        let (_, parsed) = git_cache_parse(&git_cache_serialize(head, &[])).unwrap();
+        assert!(parsed.is_empty());
+    }
+
+    #[test]
+    fn git_cache_rejects_what_it_did_not_write() {
+        let head = "829dda3a375670b6375ff17cb4bcc2f96a4db293";
+        let d = "2024-01-01T00:00:00+00:00";
+        let invalid = [
+            String::new(),
+            format!("blog-git-cache 2\n{head}\n"),
+            "blog-git-cache 1\n".to_owned(),
+            "blog-git-cache 1\nHEAD\n".to_owned(),
+            // Two fields, a path that is no article, dates the wrong way around.
+            format!("blog-git-cache 1\n{head}\n{d}\ta.md\n"),
+            format!("blog-git-cache 1\n{head}\n{d}\t{d}\ta.txt\n"),
+            format!("blog-git-cache 1\n{head}\n2024-02-01T00:00:00+00:00\t{d}\ta.md\n"),
+            // Out of order, and twice the same path.
+            format!("blog-git-cache 1\n{head}\n{d}\t{d}\tb.md\n{d}\t{d}\ta.md\n"),
+            format!("blog-git-cache 1\n{head}\n{d}\t{d}\ta.md\n{d}\t{d}\ta.md\n"),
+        ];
+        for data in &invalid {
+            assert!(git_cache_parse(data).is_none(), "{data}");
+        }
     }
 
     #[test]
