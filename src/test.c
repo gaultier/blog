@@ -1543,10 +1543,12 @@ static void test_url_paths_resolve_inside_the_root_only(void) {
     assert(!http_resolve_path(root, refused[i], test_arena, &out));
   }
 
-  assert(bytes_eq(content_type(S("/a/b.html")), S("text/html; charset=utf8")));
-  assert(bytes_eq(content_type(S("/a/b.gif")), S("image/gif")));
-  assert(bytes_eq(content_type(S("/a/b")), S("text/plain; charset=utf8")));
-  assert(bytes_eq(content_type(S("/a.b/c")), S("text/plain; charset=utf8")));
+  assert(bytes_eq(http_content_type(S("/a/b.html")),
+                  S("text/html; charset=utf8")));
+  assert(bytes_eq(http_content_type(S("/a/b.gif")), S("image/gif")));
+  assert(bytes_eq(http_content_type(S("/a/b")), S("text/plain; charset=utf8")));
+  assert(
+      bytes_eq(http_content_type(S("/a.b/c")), S("text/plain; charset=utf8")));
 }
 
 static void test_watch_action_by_name(void) {
