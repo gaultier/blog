@@ -1,0 +1,12 @@
+---
+paths: "**/*.{c,h}"
+---
+- `-DNDEBUG` is never used as a build option, plain `asserts` are valid even with side effects.
+- Benchmark with these build options: `-O2 -march=native -flto=full`
+- Follow the coding style https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md
+- Always use braces in loops and conditionals
+- Functions that return a value must use `__attribute__((warn_unused_result))`
+- Local variables and function pointer arguments must use `const` if possible
+- Keep code comments very short with simple words. A comment is a sentence starting with an uppercase letter and ending with a period. Do not describe the before/after state of a commit, only explain the overall architecture or unclear things from the code (e.g. lifetimes).
+- Never use unbounded loops
+- Avoid recursion, prefer iterations if possible. If recursion is unavoidable, bound the depth.
