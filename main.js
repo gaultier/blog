@@ -82,12 +82,18 @@ const darkLightModeButton = document.getElementById('dark-light-mode');
 // With no theme chosen, the system's.
 const isDark = () => (root.style.colorScheme ||
   (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-darkLightModeButton.textContent = isDark() ? '🔆' : '🌙';
+// The emoji is what a click turns on; the label and state say the same to
+// screen readers.
+const showTheme = () => {
+  darkLightModeButton.textContent = isDark() ? '🔆' : '🌙';
+  darkLightModeButton.setAttribute('aria-pressed', String(isDark()));
+};
+showTheme();
 darkLightModeButton.addEventListener('click', function(e) {
   e.preventDefault();
 
   root.style.colorScheme = isDark() ? 'light' : 'dark';
-  darkLightModeButton.textContent = isDark() ? '🔆' : '🌙';
+  showTheme();
   localStorage.setItem('colorScheme', root.style.colorScheme);
 });
 
