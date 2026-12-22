@@ -22,7 +22,7 @@ __attribute__((warn_unused_result)) static Error test_render_md(const char *md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
   const Error err = md_body_append(bytes_from_cstr(md), S("test.md"), false,
-                                   &sb, test_scratch, FileSyncClose, NULL);
+                                   &sb, test_scratch, NULL);
   *dst = sb_bytes(&sb);
   return err;
 }
@@ -674,6 +674,10 @@ static void test_footnotes_keep_their_labels_and_source_order(void) {
   const Find b =
       bytes_find(html, S("<li id=\"fn-b\">"), FindOptionsIndexAtNeedleStart);
   assert(a.found && b.found);
+
+  // The label is text.
+  const Bytes escaped = test_render_md_ok("x[^a<b]\n\n[^a<b]: A\n");
+  assert(test_contains(escaped, "data-footnote-ref>a&lt;b</a>"));
   assert(a.idx < b.idx);
 }
 
@@ -1296,10 +1300,8 @@ static void test_image_sizes_are_read_from_headers(void) {
   assert(!image_size_svg(S("<html>"), &size));
 
   // Remote, or missing.
-  assert(!image_size(S("https://example.com/a.png"), FileSyncClose,
-                     test_scratch, &size));
-  assert(!image_size(S("/blog/nonexistent.png"), FileSyncClose, test_scratch,
-                     &size));
+  assert(!image_size(S("https://example.com/a.png"), test_scratch, &size));
+  assert(!image_size(S("/blog/nonexistent.png"), test_scratch, &size));
 }
 
 static void test_search_text_and_json(void) {
@@ -1314,8 +1316,8 @@ static void test_search_text_and_json(void) {
         "| a | b |\n|---|---|\n| 1 | 2 |\n");
   Sb html = sb_make(test_scratch, 1024);
   Sb text = sb_make(test_scratch, 64);
-  const Error err = md_body_append(md, S("test.md"), false, &html, test_scratch,
-                                   FileSyncClose, &text);
+  const Error err =
+      md_body_append(md, S("test.md"), false, &html, test_scratch, &text);
   assert(ErrKindNone == err.kind);
   assert(
       bytes_eq(sb_bytes(&text), S("Title\nSome code and more.\na\nb\n1\n2\n")));

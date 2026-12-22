@@ -1569,8 +1569,6 @@ typedef struct {
   const Titles *titles;
   usize titles_next;
   Arena *scratch;
-  // For the image files read for their size.
-  FileSyncOptions file_sync;
 } MdRender;
 
 typedef struct {
@@ -1706,8 +1704,7 @@ __attribute__((warn_unused_result)) static bool image_size_svg(Bytes data,
 
 // The size of the local image at `url`, if it can be read.
 __attribute__((warn_unused_result)) static bool
-image_size(Bytes url, FileSyncOptions file_sync, Arena *scratch,
-           ImageSize *dst) {
+image_size(Bytes url, Arena *scratch, ImageSize *dst) {
   assert(scratch);
   assert(dst);
   Bytes path = url;
@@ -1728,9 +1725,8 @@ image_size(Bytes url, FileSyncOptions file_sync, Arena *scratch,
   u8 *const buf = arena_alloc(scratch, 1, 1, IMAGE_HEADER_MAX);
   assert(buf && "oom");
   const ssize_t n = read(fd, buf, IMAGE_HEADER_MAX);
-  if (FileSyncClose == file_sync) {
-    (void)close(fd);
-  }
+  // Always: images are not counted in `OPEN_FILES_NEEDED`.
+  (void)close(fd);
   if (n <= 0) {
     return false;
   }
@@ -1866,7 +1862,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append(sb, S("\" id=\"fnref-"));
       sb_append(sb, identifier);
       sb_append(sb, S("\" data-footnote-ref>"));
-      sb_append(sb, md_literal(node));
+      sb_append_html_escaped(sb, md_literal(node), false);
       sb_append(sb, S("</a></sup>\n"));
       break;
     }
@@ -1894,7 +1890,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append_byte(sb, '"');
       // The size lets the page lay out before the image loads.
       ImageSize size = {0};
-      if (image_size(md_url(node), r->file_sync, r->scratch, &size)) {
+      if (image_size(md_url(node), r->scratch, &size)) {
         sb_append(sb, S(" width=\""));
         sb_append_usize(sb, size.width);
         sb_append(sb, S("\" height=\""));
@@ -2253,7 +2249,7 @@ static void md_render_toc(Sb *sb, const Titles *titles) {
 // end. An article is linted first and opens with its table of contents.
 __attribute__((warn_unused_result)) static Error
 md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
-               FileSyncOptions file_sync, Sb *search_text) {
+               Sb *search_text) {
   assert(bytes_ends_with(md_path, S(".md")));
   assert(sb);
   assert(scratch);
@@ -2275,8 +2271,7 @@ md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
     MdRender r = {.sb = sb,
                   .footnote_defs = &defs,
                   .titles = &titles,
-                  .scratch = scratch,
-                  .file_sync = file_sync};
+                  .scratch = scratch};
     err = md_html_render(&r, doc.root, false);
     // Each title was met, in order.
     assert(ErrKindNone != err.kind || r.titles_next == titles.len);
@@ -2794,8 +2789,7 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
 
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
   Sb search_text = sb_make(ctx->arena, md.len);
-  err = md_body_append(body, path, true, &sb, ctx->scratch, ctx->file_sync,
-                       &search_text);
+  err = md_body_append(body, path, true, &sb, ctx->scratch, &search_text);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
   }
@@ -3206,8 +3200,7 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   if (!utf8_is_valid(index_md)) {
     return blog_error("failed to read index.md: invalid utf8");
   }
-  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch,
-                       ctx->file_sync, NULL);
+  err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch, NULL);
   if (ErrKindNone != err.kind) {
     return err;
   }

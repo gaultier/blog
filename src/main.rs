@@ -1749,9 +1749,8 @@ fn image_size(url: &str) -> Option<(u64, u64)> {
     let mut data = Vec::with_capacity(IMAGE_HEADER_MAX as usize);
     let file = fs::File::open(path).ok()?;
     (&file).take(IMAGE_HEADER_MAX).read_to_end(&mut data).ok()?;
-    if KEEP_FILES_OPEN.load(AtomicOrdering::Relaxed) {
-        std::mem::forget(file);
-    }
+    // Closed always: images are not counted in the open file budget.
+    drop(file);
     if path.ends_with(".png") {
         image_size_png(&data)
     } else if path.ends_with(".svg") {
@@ -1839,7 +1838,9 @@ fn md_html_render<'a>(
                 writeln!(
                     content,
                     r##"<sup class="footnote-ref"><a href="#fn-{}" id="fnref-{}" data-footnote-ref>{}</a></sup>"##,
-                    identifier, identifier, label,
+                    identifier,
+                    identifier,
+                    text_sanitize_for_html(label, false),
                 )?;
             }
             Node::HtmlInline(value) => content.extend_from_slice(value.as_bytes()),
@@ -3942,6 +3943,14 @@ mod tests {
         let def_a = html.find(r#"<li id="fn-a">"#).unwrap();
         let def_b = html.find(r#"<li id="fn-b">"#).unwrap();
         assert!(def_a < def_b, "{}", html);
+
+        // The label is text.
+        let escaped = render_md("x[^a<b]\n\n[^a<b]: A\n").unwrap();
+        assert!(
+            escaped.contains("data-footnote-ref>a&lt;b</a>"),
+            "{}",
+            escaped
+        );
     }
 
     #[test]
