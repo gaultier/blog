@@ -36,6 +36,20 @@ function escape_html(s) {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+// `s` escaped, with each match highlighted.
+function highlight_html(s, regex) {
+  // From the start: `matchAll` begins at `lastIndex`.
+  regex.lastIndex = 0;
+  let html = "";
+  let last = 0;
+  for (const match of s.matchAll(regex)) {
+    html += escape_html(s.slice(last, match.index));
+    html += `<mark class="search-match">${escape_html(match[0])}</mark>`;
+    last = match.index + match[0].length;
+  }
+  return html + escape_html(s.slice(last));
+}
+
 // The text around the first match, escaped, with each match highlighted.
 function excerpt_html(text, regex) {
   regex.lastIndex = 0;
@@ -45,17 +59,9 @@ function excerpt_html(text, regex) {
   }
   const start = Math.max(0, first.index - excerpt_len_around);
   const end = Math.min(text.length, first.index + excerpt_len_around);
-  const excerpt = text.slice(start, end);
-
-  let html = start > 0 ? "..." : "";
-  let last = 0;
-  for (const match of excerpt.matchAll(regex)) {
-    html += escape_html(excerpt.slice(last, match.index));
-    html += `<strong class="search-match">${escape_html(match[0])}</strong>`;
-    last = match.index + match[0].length;
-  }
-  html += escape_html(excerpt.slice(last));
-  return html + (end < text.length ? "..." : "");
+  return (start > 0 ? "..." : "") +
+    highlight_html(text.slice(start, end), regex) +
+    (end < text.length ? "..." : "");
 }
 
 function search_and_display_results() {
@@ -83,7 +89,7 @@ function search_and_display_results() {
     const excerpt = excerpt_html(text, regex);
     if (in_title || excerpt !== "") {
       items.push(
-        `<li><a href="${escape_html(path)}">${escape_html(title)}</a>` +
+        `<li><a href="${escape_html(path)}">${highlight_html(title, regex)}</a>` +
           (excerpt === "" ? "" : `<p><small>${excerpt}</small></p>`) +
           "</li>",
       );
