@@ -311,6 +311,25 @@ typedef struct {
   Bytes path_from_git_root;
 } GitStat;
 
+// Two dates of git's `%aI`, by the instant they name: the offsets differ, so
+// their text does not sort in time. The text breaks a tie, for one order.
+__attribute__((warn_unused_result)) static i32 date_order(Bytes a, Bytes b) {
+  i64 a_seconds = 0;
+  i64 b_seconds = 0;
+  // Checked where they are read.
+  assert(iso8601_to_unix_seconds(a, &a_seconds));
+  assert(iso8601_to_unix_seconds(b, &b_seconds));
+  if (a_seconds != b_seconds) {
+    return a_seconds < b_seconds ? -1 : 1;
+  }
+  return bytes_order(a, b);
+}
+
+__attribute__((warn_unused_result)) static bool date_is_valid(Bytes date) {
+  i64 seconds = 0;
+  return iso8601_to_unix_seconds(date, &seconds);
+}
+
 // What is true of a `GitStat` wherever it came from.
 static void git_stat_assert_invariants(const GitStat *gs) {
   assert(gs);
@@ -320,7 +339,7 @@ static void git_stat_assert_invariants(const GitStat *gs) {
   assert(bytes_contains_byte(gs->creation_date, 'T'));
   assert(bytes_contains_byte(gs->modification_date, 'T'));
   // Modified before created.
-  assert(bytes_order(gs->creation_date, gs->modification_date) <= 0);
+  assert(date_order(gs->creation_date, gs->modification_date) <= 0);
 }
 
 typedef struct {
@@ -529,8 +548,8 @@ git_apply_log(GitStats base, Bytes output, Arena *arena, GitStats *dst) {
          i < line.len && date.len > 0 && '\'' == date.data[date.len - 1]; i++) {
       date.len -= 1;
     }
-    if (0 == date.len) {
-      return blog_error("empty date line in git log entry: `%.*s`",
+    if (!date_is_valid(date)) {
+      return blog_error("invalid date line in git log entry: `%.*s`",
                         BYTES_FMT(line));
     }
 
@@ -595,7 +614,7 @@ git_apply_log(GitStats base, Bytes output, Arena *arena, GitStats *dst) {
                             BYTES_FMT(path));
         }
         GitStat *const entry = &stats[idx];
-        if (bytes_order(entry->modification_date, date) > 0) {
+        if (date_order(entry->modification_date, date) > 0) {
           return blog_error("git log is not in chronological order: path=%.*s "
                             "previous=%.*s current=%.*s",
                             BYTES_FMT(path),
@@ -603,8 +622,7 @@ git_apply_log(GitStats base, Bytes output, Arena *arena, GitStats *dst) {
                             BYTES_FMT(date));
         }
         entry->modification_date = date;
-        assert(bytes_order(entry->creation_date, entry->modification_date) <=
-               0);
+        assert(date_order(entry->creation_date, entry->modification_date) <= 0);
       } else if (3 == parts_len && bytes_starts_with(action, S("R"))) {
         const Bytes path_old = parts[1];
         const Bytes path_new = parts[2];
@@ -624,7 +642,7 @@ git_apply_log(GitStats base, Bytes output, Arena *arena, GitStats *dst) {
             .modification_date = date,
             .path_from_git_root = path_new,
         };
-        assert(bytes_order(gs.creation_date, gs.modification_date) <= 0);
+        assert(date_order(gs.creation_date, gs.modification_date) <= 0);
         git_stats_put(stats, &len, cap, gs);
       } else {
         return blog_error("invalid combination in git log entry: `%.*s`",
@@ -2596,9 +2614,9 @@ git_cache_parse(Bytes data, Arena *arena, Bytes *head, GitStats *dst) {
     if (0 == gs.path_from_git_root.len ||
         !bytes_ends_with(gs.path_from_git_root, S(".md")) ||
         bytes_contains_byte(gs.path_from_git_root, '\t') ||
-        !bytes_contains_byte(gs.creation_date, 'T') ||
-        !bytes_contains_byte(gs.modification_date, 'T') ||
-        bytes_order(gs.creation_date, gs.modification_date) > 0 ||
+        !date_is_valid(gs.creation_date) ||
+        !date_is_valid(gs.modification_date) ||
+        date_order(gs.creation_date, gs.modification_date) > 0 ||
         (len > 0 && bytes_order(stats[len - 1].path_from_git_root,
                                 gs.path_from_git_root) >= 0)) {
       return false;
@@ -3079,11 +3097,10 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
 
   const Bytes creation_day = date_day(git_stat.creation_date);
   const Bytes modification_day = date_day(git_stat.modification_date);
-  // What the reader sees: a date that lost its day would still compare fine
-  // as a timestamp.
+  // What the reader sees. Each is the day where it was written, so of two
+  // offsets the later date can show the earlier day.
   assert(10 == creation_day.len);
   assert(10 == modification_day.len);
-  assert(bytes_order(creation_day, modification_day) <= 0);
 
   sb_append(&sb, BACK_LINK);
   sb_append(&sb, S("\n\n<p class=\"publication-date\">Published on "));
@@ -3154,8 +3171,8 @@ static void articles_sort_by_creation_date(Article *articles, usize len,
     const Article x = articles[i];
     usize j = i;
     for (; j > 0; j--) {
-      const i32 order = bytes_order(articles[j - 1].git_stat.creation_date,
-                                    x.git_stat.creation_date);
+      const i32 order = date_order(articles[j - 1].git_stat.creation_date,
+                                   x.git_stat.creation_date);
       if (descending ? order >= 0 : order <= 0) {
         break;
       }
@@ -3165,8 +3182,8 @@ static void articles_sort_by_creation_date(Article *articles, usize len,
   }
 
   for (usize i = 1; i < len; i++) {
-    const i32 order = bytes_order(articles[i - 1].git_stat.creation_date,
-                                  articles[i].git_stat.creation_date);
+    const i32 order = date_order(articles[i - 1].git_stat.creation_date,
+                                 articles[i].git_stat.creation_date);
     assert(descending ? order >= 0 : order <= 0);
   }
 }
@@ -3212,8 +3229,8 @@ tags_page_build(const Article *articles, usize articles_len, Bytes html_header,
     for (; j > 0; j--) {
       i32 order = bytes_order(entries[j - 1].tag, x.tag);
       if (0 == order) {
-        order = bytes_order(entries[j - 1].article->git_stat.creation_date,
-                            x.article->git_stat.creation_date);
+        order = date_order(entries[j - 1].article->git_stat.creation_date,
+                           x.article->git_stat.creation_date);
       }
       if (order <= 0) {
         break;
@@ -3326,18 +3343,18 @@ rss_build(Article *articles, usize articles_len, Arena *arena, Bytes *dst) {
   // Sorted by creation date: the last created is not the last modified.
   Bytes last_modification_date = articles[0].git_stat.modification_date;
   for (usize i = 1; i < articles_len; i++) {
-    if (bytes_order(articles[i].git_stat.modification_date,
-                    last_modification_date) > 0) {
+    if (date_order(articles[i].git_stat.modification_date,
+                   last_modification_date) > 0) {
       last_modification_date = articles[i].git_stat.modification_date;
     }
   }
   // Nothing in the feed is newer than the feed.
   for (usize i = 0; i < articles_len; i++) {
     article_assert_invariants(&articles[i]);
-    assert(bytes_order(articles[i].git_stat.creation_date,
-                       last_modification_date) <= 0);
-    assert(bytes_order(articles[i].git_stat.modification_date,
-                       last_modification_date) <= 0);
+    assert(date_order(articles[i].git_stat.creation_date,
+                      last_modification_date) <= 0);
+    assert(date_order(articles[i].git_stat.modification_date,
+                      last_modification_date) <= 0);
   }
 
   // The namespace of every entry, and the feed `<id>`.

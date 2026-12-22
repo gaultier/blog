@@ -955,6 +955,19 @@ static void test_malformed_git_log_is_an_error_not_a_panic(void) {
   // An empty log is fine.
   assert(ErrKindNone == git_parse_log((Bytes){0}, test_arena, &stats).kind);
   assert(0 == stats.len);
+
+  // Not a date of `%aI`.
+  assert(
+      ErrKindNone !=
+      git_parse_log(S("'2024-01-01'\n\nA\ta.md\n"), test_arena, &stats).kind);
+  // Later in time, earlier as text.
+  assert(ErrKindNone ==
+         git_parse_log(S("'2025-05-01T10:00:00+02:00'\n\nA\ta.md\n"
+                         "'2025-05-01T09:00:00Z'\n\nM\ta.md\n"),
+                       test_arena, &stats)
+             .kind);
+  assert(1 == stats.len);
+  assert(bytes_eq(stats.data[0].modification_date, S("2025-05-01T09:00:00Z")));
 }
 
 static void test_ignored_markdown_files_match_on_the_file_name(void) {

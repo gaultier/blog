@@ -410,7 +410,7 @@ impl GitStat {
         // one relation between the two dates, and the only reason the feed can
         // use them for `<published>` and `<updated>`.
         assert!(
-            self.creation_date <= self.modification_date,
+            date_cmp(&self.creation_date, &self.modification_date) != Ordering::Greater,
             "modified before created: path={} created={} modified={}",
             self.path_from_git_root,
             self.creation_date,
@@ -897,6 +897,90 @@ fn article_page_hash(a: &Article, html_header: &[u8], html_footer: &[u8]) -> u64
     fnv1a_u64(hash, a.md_hash)
 }
 
+// Days since 1970-01-01 of a date of the proleptic Gregorian calendar.
+fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
+    assert!((1..=12).contains(&month));
+    assert!((1..=31).contains(&day));
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let year_of_era = y - era * 400;
+    let month_index = if month > 2 { month - 3 } else { month + 9 } as i64;
+    let day_of_year = (153 * month_index + 2) / 5 + day as i64 - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    era * 146097 + day_of_era - 719468
+}
+
+// The instant of `YYYY-MM-DDTHH:MM:SS` then `Z` or `+HH:MM` or `-HH:MM`, as
+// git's `%aI` writes it, in seconds since 1970-01-01T00:00:00Z.
+fn date_unix(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if !(b.len() == 20 || b.len() == 25)
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || b[10] != b'T'
+        || b[13] != b':'
+        || b[16] != b':'
+    {
+        return None;
+    }
+    let digits = |start: usize, len: usize| -> Option<u32> {
+        let part = b.get(start..start + len)?;
+        if !part.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        Some(part.iter().fold(0, |acc, c| acc * 10 + (c - b'0') as u32))
+    };
+    let (year, month, day) = (digits(0, 4)?, digits(5, 2)?, digits(8, 2)?);
+    let (hour, minute, second) = (digits(11, 2)?, digits(14, 2)?, digits(17, 2)?);
+    const DAYS_IN_MONTH: [u32; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if !(1..=12).contains(&month)
+        || day < 1
+        || day > DAYS_IN_MONTH[month as usize - 1]
+        || hour > 23
+        || minute > 59
+        || second > 60
+    {
+        return None;
+    }
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    if month == 2 && day == 29 && !leap {
+        return None;
+    }
+    let offset = if b.len() == 20 {
+        if b[19] != b'Z' {
+            return None;
+        }
+        0
+    } else {
+        let (offset_hour, offset_minute) = (digits(20, 2)?, digits(23, 2)?);
+        if !(b[19] == b'+' || b[19] == b'-')
+            || b[22] != b':'
+            || offset_hour > 23
+            || offset_minute > 59
+        {
+            return None;
+        }
+        let offset = offset_hour as i64 * 3600 + offset_minute as i64 * 60;
+        if b[19] == b'-' { -offset } else { offset }
+    };
+    Some(
+        days_from_civil(year as i64, month, day) * 86400
+            + hour as i64 * 3600
+            + minute as i64 * 60
+            + second as i64
+            - offset,
+    )
+}
+
+// Two dates of git's `%aI`, by the instant they name: the offsets differ, so
+// their text does not sort in time. The text breaks a tie, for one order.
+fn date_cmp(a: &str, b: &str) -> Ordering {
+    // Checked where they are read.
+    let a_seconds = date_unix(a).expect("invalid date");
+    let b_seconds = date_unix(b).expect("invalid date");
+    a_seconds.cmp(&b_seconds).then_with(|| a.cmp(b))
+}
+
 const GIT_CACHE_PATH: &str = ".blog-git-cache";
 const GIT_CACHE_PATH_TMP: &str = ".blog-git-cache.tmp";
 const GIT_CACHE_MAGIC: &str = "blog-git-cache 1";
@@ -1067,9 +1151,9 @@ fn git_cache_parse(data: &str) -> Option<(String, Vec<GitStat>)> {
         if path.is_empty()
             || !path.ends_with(".md")
             || path.contains('\t')
-            || !creation_date.contains('T')
-            || !modification_date.contains('T')
-            || creation_date > modification_date
+            || date_unix(creation_date).is_none()
+            || date_unix(modification_date).is_none()
+            || date_cmp(creation_date, modification_date) == Ordering::Greater
             || stats
                 .last()
                 .is_some_and(|last| last.path_from_git_root.as_str() >= path)
@@ -1233,8 +1317,8 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
 
         let date_trimmed = line.trim_matches('\'');
         ensure!(
-            !date_trimmed.is_empty(),
-            "empty date line in git log entry: `{}`",
+            date_unix(date_trimmed).is_some(),
+            "invalid date line in git log entry: `{}`",
             line
         );
 
@@ -1289,7 +1373,7 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
                         path
                     ))?;
                     ensure!(
-                        entry.modification_date.as_str().cmp(date_trimmed) != Ordering::Greater,
+                        date_cmp(&entry.modification_date, date_trimmed) != Ordering::Greater,
                         "git log is not in chronological order: path={} previous={} current={}",
                         path,
                         entry.modification_date,
@@ -1300,7 +1384,10 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
                     // The `ensure!` above rejected a log that went backwards,
                     // so this can only have moved the date forward, and never
                     // behind the creation date.
-                    assert!(entry.creation_date <= entry.modification_date);
+                    assert!(
+                        date_cmp(&entry.creation_date, &entry.modification_date)
+                            != Ordering::Greater
+                    );
                 }
                 (Some(action), Some(path_old), Some(path_new)) if action.starts_with("R") => {
                     ensure!(
@@ -1321,7 +1408,10 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
                     };
                     // The creation date carried over from the old name is the
                     // date of an earlier commit than this rename.
-                    assert!(git_stat.creation_date <= git_stat.modification_date);
+                    assert!(
+                        date_cmp(&git_stat.creation_date, &git_stat.modification_date)
+                            != Ordering::Greater
+                    );
                     res.insert(path_new.to_owned(), git_stat);
                 }
                 _ => {
@@ -2445,13 +2535,10 @@ fn md_render_article(
                     &git_stat.path_from_git_root, &git_stat.modification_date,
                 )
             })?;
-    // The `YYYY-MM-DD` halves are what the reader sees. Asserting the order
-    // again on the truncated form pairs with `GitStat::assert_invariants`: a
-    // date that lost its day would compare fine as a timestamp and render as
-    // nonsense here.
+    // What the reader sees. Each is the day where it was written, so of two
+    // offsets the later date can show the earlier day.
     assert_eq!(10, creation_date.len());
     assert_eq!(10, modification_date.len());
-    assert!(creation_date <= modification_date);
 
     writeln!(
         sb,
@@ -2662,7 +2749,7 @@ fn tags_page_build(
     writeln!(sb, "\n<h1>Articles by tag</h1>\n<ul>",)?;
 
     for (tag, articles) in &mut tag_to_articles {
-        articles.sort_by(|a, b| a.git_stat.creation_date.cmp(&b.git_stat.creation_date));
+        articles.sort_by(|a, b| date_cmp(&a.git_stat.creation_date, &b.git_stat.creation_date));
 
         writeln!(
             sb,
@@ -2757,20 +2844,14 @@ fn generate_rss(articles: &mut [Article], outputs: &mut OutputCache) -> anyhow::
 }
 
 fn rss_build(articles: &mut [Article]) -> anyhow::Result<Vec<u8>> {
-    articles.sort_by(|a, b| {
-        a.git_stat
-            .creation_date
-            .as_str()
-            .cmp(&b.git_stat.creation_date)
-    });
+    articles.sort_by(|a, b| date_cmp(&a.git_stat.creation_date, &b.git_stat.creation_date));
 
     // The entries are written in this order, and the `<updated>` below assumes
     // it is not the order of modification dates.
-    assert!(
-        articles
-            .windows(2)
-            .all(|w| w[0].git_stat.creation_date <= w[1].git_stat.creation_date)
-    );
+    assert!(articles.windows(2).all(|w| date_cmp(
+        &w[0].git_stat.creation_date,
+        &w[1].git_stat.creation_date
+    ) != Ordering::Greater));
 
     let mut sb = Vec::with_capacity(32000);
     let blog_uuid = uuid::Builder::from_bytes(FEED_UUID).into_uuid();
@@ -2780,15 +2861,17 @@ fn rss_build(articles: &mut [Article]) -> anyhow::Result<Vec<u8>> {
     let last_modification_date = articles
         .iter()
         .map(|a| a.git_stat.modification_date.as_str())
-        .max()
+        .max_by(|a, b| date_cmp(a, b))
         .ok_or(anyhow!("no article to build the feed from"))?;
 
     // It is the feed's `<updated>`: nothing inside the feed may be newer than
     // the feed itself.
     for a in articles.iter() {
         a.assert_invariants();
-        assert!(a.git_stat.creation_date.as_str() <= last_modification_date);
-        assert!(a.git_stat.modification_date.as_str() <= last_modification_date);
+        assert!(date_cmp(&a.git_stat.creation_date, last_modification_date) != Ordering::Greater);
+        assert!(
+            date_cmp(&a.git_stat.modification_date, last_modification_date) != Ordering::Greater
+        );
     }
 
     writeln!(
@@ -2829,18 +2912,12 @@ fn generate_home_page(
     assert!(!html_header.is_empty());
     assert!(!html_footer.is_empty());
 
-    articles.sort_by(|a, b| {
-        b.git_stat
-            .creation_date
-            .as_str()
-            .cmp(&a.git_stat.creation_date)
-    });
+    articles.sort_by(|a, b| date_cmp(&b.git_stat.creation_date, &a.git_stat.creation_date));
     // Newest first: the home page lists the most recent article at the top.
-    assert!(
-        articles
-            .windows(2)
-            .all(|w| w[0].git_stat.creation_date >= w[1].git_stat.creation_date)
-    );
+    assert!(articles.windows(2).all(|w| date_cmp(
+        &w[0].git_stat.creation_date,
+        &w[1].git_stat.creation_date
+    ) != Ordering::Less));
     for a in articles.iter() {
         a.assert_invariants();
     }
@@ -2996,12 +3073,7 @@ fn generate_search_index(
     outputs: &mut OutputCache,
 ) -> anyhow::Result<()> {
     let start = Instant::now();
-    articles.sort_by(|a, b| {
-        b.git_stat
-            .creation_date
-            .as_str()
-            .cmp(&a.git_stat.creation_date)
-    });
+    articles.sort_by(|a, b| date_cmp(&b.git_stat.creation_date, &a.git_stat.creation_date));
     let text_len: usize = articles
         .iter()
         .map(|a| a.search_text.len() + a.text_title.len())
@@ -4533,6 +4605,29 @@ mod tests {
         }
         // An empty log is not an error.
         assert!(git_parse_log("").unwrap().is_empty());
+
+        // Not a date of `%aI`.
+        assert!(git_parse_log("'2024-01-01'\n\nA\ta.md\n").is_err());
+        // Later in time, earlier as text.
+        let stats = git_parse_log(
+            "'2025-05-01T10:00:00+02:00'\n\nA\ta.md\n'2025-05-01T09:00:00Z'\n\nM\ta.md\n",
+        )
+        .unwrap();
+        assert_eq!(1, stats.len());
+        assert_eq!("2025-05-01T09:00:00Z", stats[0].modification_date);
+    }
+
+    #[test]
+    fn dates_compare_by_instant() {
+        assert_eq!(Some(0), date_unix("1970-01-01T00:00:00Z"));
+        assert_eq!(Some(1730387342), date_unix("2024-10-31T16:09:02+01:00"));
+        assert_eq!(Some(1730387342), date_unix("2024-10-31T11:09:02-04:00"));
+        assert_eq!(None, date_unix("2023-02-29T00:00:00Z"));
+        assert_eq!(None, date_unix("2024-10-31T16:09:02+0100"));
+        assert_eq!(
+            Ordering::Less,
+            date_cmp("2025-05-01T10:00:00+02:00", "2025-05-01T09:00:00Z")
+        );
     }
 
     #[test]
