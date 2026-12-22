@@ -1227,8 +1227,6 @@ md_footnote_identifier(Bytes label, Arena *arena, Bytes *dst) {
 typedef struct {
   Bytes text;
   u8 depth;
-  // A heading is a block of its own, so its line identifies it.
-  i32 start_md_line;
   Bytes slug;
   // Before deduplication.
   Bytes base_slug;
@@ -1343,6 +1341,17 @@ md_alt_text_append(cmark_node *image, Sb *out) {
   return (Error){.kind = ErrKindNone};
 }
 
+// A heading at the top, or in a paragraph, is a title: in the table of contents
+// and anchored. One elsewhere, as in a quote, is an error when rendered.
+__attribute__((warn_unused_result)) static bool
+md_heading_is_title(cmark_node *heading) {
+  assert(MdKindHeading == md_kind(heading));
+  cmark_node *const parent = cmark_node_parent(heading);
+  assert(parent);
+  const MdKind kind = md_kind(parent);
+  return MdKindRoot == kind || MdKindParagraph == kind;
+}
+
 // Add the title of `heading`, with a unique slug. The slugs are counted per
 // slug and not per text: `Foo!` and `Foo?` slug alike.
 __attribute__((warn_unused_result)) static Error
@@ -1392,7 +1401,6 @@ md_title_add(cmark_node *node, Titles *titles, Arena *arena) {
   titles->data[titles->len] = (Title){
       .text = sb_bytes(&content),
       .depth = (u8)level,
-      .start_md_line = md_line(node),
       .slug = slug,
       .base_slug = base_slug,
   };
@@ -1498,9 +1506,7 @@ md_scan(cmark_node *root, Bytes md_path, bool lint, Titles *titles,
     }
 
     case MdKindHeading: {
-      // Headings are titles at the top, or in paragraphs.
-      cmark_node *const parent = cmark_node_parent(node);
-      if (MdKindRoot == md_kind(parent) || MdKindParagraph == md_kind(parent)) {
+      if (md_heading_is_title(node)) {
         const Error err = md_title_add(node, titles, arena);
         if (ErrKindNone != err.kind) {
           return err;
@@ -1580,7 +1586,9 @@ static const char CODE_BLOCK_HEADER_END[] =
 typedef struct {
   Sb *sb;
   FootnoteDefs *footnote_defs;
+  // Met in the order they were collected.
   const Titles *titles;
+  usize titles_next;
   Arena *scratch;
 } MdRender;
 
@@ -1591,21 +1599,6 @@ md_paragraph_is_bare(cmark_node *paragraph) {
   cmark_node *const parent = cmark_node_parent(paragraph);
   return parent && MdKindListItem == md_kind(parent) &&
          md_only_paragraph(parent) == paragraph;
-}
-
-// The title collected for this heading.
-__attribute__((warn_unused_result)) static const Title *
-md_heading_title(const Titles *titles, cmark_node *heading) {
-  assert(titles);
-  assert(MdKindHeading == md_kind(heading));
-
-  const i32 line = md_line(heading);
-  for (usize i = 0; i < titles->len; i++) {
-    if (titles->data[i].start_md_line == line) {
-      return &titles->data[i];
-    }
-  }
-  return NULL;
 }
 
 // Render `root` and what it holds, or only what it holds if `skip_root`.
@@ -1809,11 +1802,18 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
     }
 
     case MdKindHeading: {
-      const Title *const title = md_heading_title(r->titles, node);
-      if (!title) {
+      // None collected for a heading in a quote, or in a title. Input.
+      if (!md_heading_is_title(node) ||
+          (enter && r->titles_next >= r->titles->len)) {
         return blog_error("failed to find title: position=%d:%d", md_line(node),
                           md_column(node));
       }
+      // Headings do not nest: the exit is of the title the enter took.
+      if (enter) {
+        r->titles_next += 1;
+      }
+      assert(r->titles_next >= 1);
+      const Title *const title = &r->titles->data[r->titles_next - 1];
       const i32 level = cmark_node_get_heading_level(node);
       assert(level >= 1);
       assert(level <= 6);
@@ -2111,6 +2111,8 @@ md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch) {
                   .titles = &titles,
                   .scratch = scratch};
     err = md_html_render(&r, doc.root, false);
+    // Each title was met, in order.
+    assert(ErrKindNone != err.kind || r.titles_next == titles.len);
     if (ErrKindNone == err.kind) {
       err = md_render_footnote_definitions(sb, &defs, scratch);
     }

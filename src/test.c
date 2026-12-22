@@ -44,15 +44,11 @@ __attribute__((warn_unused_result)) static Error test_lint_md(const char *md) {
   return err;
 }
 
-__attribute__((warn_unused_result)) static Title
-test_title(const char *text, u8 depth, i32 start_md_line) {
+__attribute__((warn_unused_result)) static Title test_title(const char *text,
+                                                            u8 depth) {
   const Bytes t = bytes_from_cstr(text);
   const Bytes slug = html_slug(t, test_arena);
-  return (Title){.text = t,
-                 .depth = depth,
-                 .start_md_line = start_md_line,
-                 .slug = slug,
-                 .base_slug = slug};
+  return (Title){.text = t, .depth = depth, .slug = slug, .base_slug = slug};
 }
 
 __attribute__((warn_unused_result)) static Bytes test_render_toc(Title *titles,
@@ -335,7 +331,7 @@ static void test_feed_titles_are_plain_text_escaped_once(void) {
 }
 
 static void test_toc_escapes_heading_text(void) {
-  Title titles[] = {test_title("Light & Dark mode", 2, 0)};
+  Title titles[] = {test_title("Light & Dark mode", 2)};
   const Bytes html = test_render_toc(titles, ARRAY_LEN(titles));
   assert(test_contains(html, "Light &amp; Dark mode"));
   assert(!test_contains(html, "Light & Dark mode"));
@@ -473,22 +469,22 @@ test_heading_lint_requires_headings_to_nest_one_level_at_a_time(void) {
 
 static void test_toc_survives_headings_that_do_not_nest(void) {
   // `md_scan` rejects these; the renderer still must not misnest.
-  Title deep_first[] = {test_title("Deep first", 2, 0),
-                        test_title("Shallow after", 1, 10)};
+  Title deep_first[] = {test_title("Deep first", 2),
+                        test_title("Shallow after", 1)};
   test_assert_tags_balanced(test_render_toc(deep_first, 2));
 
   // A skipped level does not open a `<ul>` outside of any `<li>`.
-  Title skipped[] = {test_title("Two", 2, 0), test_title("Four", 4, 10)};
+  Title skipped[] = {test_title("Two", 2), test_title("Four", 4)};
   Bytes html = test_render_toc(skipped, 2);
   test_assert_tags_balanced(html);
   assert(!test_contains(html, "<ul>\n<ul>"));
 
-  Title down_up[] = {test_title("A", 2, 0), test_title("B", 5, 1),
-                     test_title("C", 2, 2)};
+  Title down_up[] = {test_title("A", 2), test_title("B", 5),
+                     test_title("C", 2)};
   test_assert_tags_balanced(test_render_toc(down_up, 3));
 
-  Title ordinary[] = {test_title("A", 2, 0), test_title("B", 3, 1),
-                      test_title("C", 3, 2), test_title("D", 2, 3)};
+  Title ordinary[] = {test_title("A", 2), test_title("B", 3),
+                      test_title("C", 3), test_title("D", 2)};
   html = test_render_toc(ordinary, 4);
   test_assert_tags_balanced(html);
   assert(test_contains(html, "<ul>"));
@@ -1112,6 +1108,9 @@ static void test_render_article_errors(void) {
       S("Title: \nTags: x\n---\n"),
       S("Title: ```\nTags: x\n---\n"),
       S("Title: A\nTags: x\n---\n```cobol\nx\n```\n"),
+      // A heading that is no title: in the title itself, or in a quote.
+      S("Title: # A\nTags: x\n---\nBody.\n"),
+      S("Title: A\nTags: x\n---\n> ## Quoted\n"),
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
     assert(ErrKindNone == platform_write_file_sync(platform,
