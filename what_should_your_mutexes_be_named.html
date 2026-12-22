@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -154,7 +154,7 @@ barMux.Unlock()</code></pre>
 <p>And more generally, what is the best way to find out what naming conventions or code patterns are used in a project you don't know? I need a good tool to find these answers quickly.</p>
 <h2 id="structural-search">
   <a class="title" href="#structural-search">Structural search</a>
-  <a class="hash-anchor" href="#structural-search" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#structural-search" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I use <code>ripgrep</code> and <code>awk</code> all the time when developing, probably at least once a minute, and these tools can give us the answers... kind of, since they operate on raw text. Complex code constructs or contextual searches e.g. 'A function call whose third argument is a number and the function name starts with <code>get</code>' may be impossible to find correctly.</p>
 <p>What I often actually need to do is <em>search the code structurally</em>, meaning search the Abstract Syntax Tree (AST). And the good news is, there are tools nowadays than can do that! I never took the time to learn one, even though this came up a few times, so I felt this is finally the occasion.</p>
@@ -215,7 +215,7 @@ note[find-mtx-fields]: Mutex fields found
 <p>So, is there at least a convention used in the majority of cases? How can we aggregate the results?</p>
 <h2 id="a-naming-convention-to-rule-them-all">
   <a class="title" href="#a-naming-convention-to-rule-them-all">A naming convention to rule them all</a>
-  <a class="hash-anchor" href="#a-naming-convention-to-rule-them-all" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#a-naming-convention-to-rule-them-all" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Unfortunately I did not find a built-in way to post-process the results from <code>ast-grep</code>, so I resorted to outputting the matches as JSON, extracting the matched text with <code>jq</code>, and finally aggregating the results with good old AWK:</p>
 <div class="code-block">
@@ -311,7 +311,7 @@ END {
 </div>
 <h2 id="low-tech-alternatives">
   <a class="title" href="#low-tech-alternatives">Low-tech alternatives</a>
-  <a class="hash-anchor" href="#low-tech-alternatives" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#low-tech-alternatives" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>A quick and dirty way to achieve the same with a regexp is:</p>
 <div class="code-block">
@@ -351,7 +351,7 @@ in_struct &amp;&amp; /^}$/ { in_struct = 0 }</code></pre>
 <p>These approaches are not bullet-proof, but they will find most relevant code locations, which is enough.</p>
 <h2 id="limitations-of-structural-search-tools">
   <a class="title" href="#limitations-of-structural-search-tools">Limitations of structural search tools</a>
-  <a class="hash-anchor" href="#limitations-of-structural-search-tools" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#limitations-of-structural-search-tools" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <ul>
 <li>Most if not all structural search tools only work on a valid AST, and not every language is supported by every tool.</li>
@@ -366,14 +366,14 @@ in_struct &amp;&amp; /^}$/ { in_struct = 0 }</code></pre>
 </ul>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I think having one structural search program in your toolbox is a good idea, especially if you intend to use it as a linter and mass refactoring tool.</p>
 <p>If all you want to do is a one-time search, text search programs such as <code>ripgrep</code> and <code>awk</code> should probably be your first stab at it.</p>
 <p>Also, I think I would prefer using a SQL-like syntax to define rules, over writing YAML with pseudo-code constructs.</p>
 <h2 id="addendum-what-were-mutexes-named-in-the-c-implementation-of-the-go-compiler-and-runtime">
   <a class="title" href="#addendum-what-were-mutexes-named-in-the-c-implementation-of-the-go-compiler-and-runtime">Addendum: What were mutexes named in the C implementation of the Go compiler and runtime?</a>
-  <a class="hash-anchor" href="#addendum-what-were-mutexes-named-in-the-c-implementation-of-the-go-compiler-and-runtime" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-what-were-mutexes-named-in-the-c-implementation-of-the-go-compiler-and-runtime" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I wondered if the way mutexes are named in the Go project actually comes from the time were the Go compiler and much of the runtime were implemented in C.
 We can easily check this out with the same approach. This illustrates that <code>ast-grep</code> works for different languages, and also the slight differences.</p>

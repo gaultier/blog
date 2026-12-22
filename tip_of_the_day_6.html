@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -113,7 +113,7 @@ Do not edit it by hand.
 
 <h2 id="context">
   <a class="title" href="#context">Context</a>
-  <a class="hash-anchor" href="#context" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#context" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I have a Go service that has an in-memory LRU (Least Recently Used) cache to speed up some things.
 Here I am, writing documentation for this service, and it happens that you can specify in its configuration the maximum number of cache entries.
@@ -124,7 +124,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
 <p>Well... why modify the source code when we don't have too? Let's use <a href="https://github.com/bpftrace/bpftrace">bpftrace</a> to determine the distribution of entry sizes <em>at runtime</em> on the unmodified program! In the past I have used <a href="https://illumos.org/books/dtrace/preface.html#preface">DTrace</a> on macOS/FreeBSD which is similar and the direct inspiration for <code>bpftrace</code>. I find DTrace more powerful in some regards - although bpftrace has support for loops whereas DTrace does not. Point being, the bpftrace incantation can be adapted for DTrace pretty easily. Both of these tools are essential workhorses of exploratory programming and troubleshooting.</p>
 <h2 id="bpftrace">
   <a class="title" href="#bpftrace">Bpftrace</a>
-  <a class="hash-anchor" href="#bpftrace" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#bpftrace" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, the plan is: I run the tests under <code>bpftrace</code>, collect a histogram of the slice of bytes to be inserted in the cache, and voila!</p>
 <p>We can also run the real service with a load test to generate traffic, or simply wait for real traffic to come - all of that works, and DTrace/bpftrace are designed to inspect production programs without the risk of crashing them, or adversely impacting the system. The <code>bpftrace</code> incantation will be the same in all of these cases, only the binary (or process id) will change.</p>
@@ -169,7 +169,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
 <p>Note that we are doing very basic runtime inspection in this case, but we could also for example look at the hit rate of cache lookups, how much time inserting a new entry takes, etc. bpftrace and DTrace are really designed to be lightweight swiss-army knives.</p>
 <h2 id="addendum-function-arguments-in-bpftrace">
   <a class="title" href="#addendum-function-arguments-in-bpftrace">Addendum: Function arguments in bpftrace</a>
-  <a class="hash-anchor" href="#addendum-function-arguments-in-bpftrace" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-function-arguments-in-bpftrace" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><code>bpftrace</code> reads neither debug information nor C headers by default so all function arguments are register sized, i.e. 64 bits on x86_64. <code>bpftrace</code> does not even know how many arguments the function accepts!</p>
 <p>My function signature is (simplified):</p>

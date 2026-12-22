@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -173,7 +173,7 @@ Do not edit it by hand.
 <p><em>This is part 1, there will be more SQL optimization stories in the same vein.</em></p>
 <h2 id="the-context">
   <a class="title" href="#the-context">The context</a>
-  <a class="hash-anchor" href="#the-context" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-context" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The software is <a href="https://github.com/ory/kratos">Kratos</a>, a widely used authentication and identity management service. Users of this software are humans. Humans often register with an email and password (Kratos also supports passwordless schemes such as passkeys, WebAuthn, etc, but the proverbial email+password approach remains very much in use). Humans also tend to forget their password. That's why Kratos like any identity management service worth its salt, supports password recovery.</p>
 <p>The user enters one of their addresses (email, phone number, etc), a list of their masked addresses is shown to them, they pick one, and a recovery link or code is sent to them on that address. Using that link or code, they can setup a new password. Pretty standard:</p>
@@ -246,11 +246,11 @@ LIMIT 10</code></pre>
 <p>In any event: time to fix it.</p>
 <h2 id="investigation">
   <a class="title" href="#investigation">Investigation</a>
-  <a class="hash-anchor" href="#investigation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#investigation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <h3 id="statistics">
   <a class="title" href="#statistics">Statistics</a>
-  <a class="hash-anchor" href="#statistics" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#statistics" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>The CTO actually included in their original message a link to the SQL statement in the CockroachDB dashboard, which shows very surprising statistics:</p>
 <p><img src="crdb_recovery_addresses_1.png" alt="Statement statistics" /></p>
@@ -366,7 +366,7 @@ LIMIT 10</code></pre>
 <p>The next step is to inspect the plan being used in production using <code>EXPLAIN ANALYZE &lt;query&gt;</code>, or for even more details (specific to CockroachDB): <code>EXPLAIN ANALYZE (debug) &lt;query&gt;</code>.</p>
 <h3 id="query-execution">
   <a class="title" href="#query-execution">Query execution</a>
-  <a class="hash-anchor" href="#query-execution" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#query-execution" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p><em>One thing to note first: this particular setup uses CockroachDB multi-region. That means the database has several nodes in multiple regions and rows are region aware, because the table is defined as <code>LOCALITY REGIONAL BY ROW</code>. However, the data for an identity is stored in one region.</em></p>
 <p>The first thing the query does is this:</p>
@@ -393,7 +393,7 @@ LIMIT 10</code></pre>
 <p>This explains the high latency and CPU usage!</p>
 <h3 id="why">
   <a class="title" href="#why">Why?</a>
-  <a class="hash-anchor" href="#why" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#why" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>In CockroachDB, standard indexes are a tuple, e.g. <code>(nid, via, value)</code>. Conceptually, this is how the index looks like, with two tenants, <code>1</code> and <code>2</code>:</p>
 <p><img src="crdb_index.svg" alt="Index" /></p>
@@ -409,7 +409,7 @@ LIMIT 10</code></pre>
 <p>That's what the plan shows: <code>/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a'</code> means: for each region, get (all of) the data from the tenant (<code>nid</code>) <code>000e377a-062c-45b1-961c-1b28d682df6a</code>. And no other field is used in the index!</p>
 <h3 id="first-optimization-provide-via">
   <a class="title" href="#first-optimization-provide-via">First optimization: provide 'via'</a>
-  <a class="hash-anchor" href="#first-optimization-provide-via" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#first-optimization-provide-via" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p><code>via</code> is actually a derived value: given the user provided address <code>foo@bar.com</code> or <code>+49123456789</code>, we can trivially identify whether it is an email address or a phone number: if it contains the character <code>@</code>, it's an email address!</p>
 <p>So let's add the <code>via</code> clause in the query:</p>
@@ -439,7 +439,7 @@ spans: [/'gcp-europe-west3'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@
 <p>It's now a point lookup! We clearly see the full path from root to leaf: <code>/'gcp-us-west2'/'000e377a-062c-45b1-961c-1b28d682df6a'/'email'/'foo@bar.com'</code>, meaning for each region, we traverse the index using <code>nid</code> -&gt; <code>via</code> -&gt; <code>value</code>. And the plan even says for this first step: <code>actual row count: 1</code>. Perfect! Such a simple fix... If you know how multi-column indexes work in CockroachDB.</p>
 <h3 id="second-optimization-single-region">
   <a class="title" href="#second-optimization-single-region">Second optimization: single region</a>
-  <a class="hash-anchor" href="#second-optimization-single-region" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#second-optimization-single-region" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>The self join can be understood as two queries: first, find the identity with the user-provided address. Second, find all addresses for this identity.</p>
 <p>Only the first query truly needs to do a fan-out to all regions. Once we know the identity id, we know in which region it is. Since all the data for an identity is stored in one region, the second query does not need to talk to other regions at all!
@@ -463,7 +463,7 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <p>From the plan, we now see that the only time we fan-out to all regions is in the first step, afterwards, we stay within the same region. We also see that latency was cut by ~200 ms, as expected.</p>
 <h3 id="third-optimization-only-query-needed-columns">
   <a class="title" href="#third-optimization-only-query-needed-columns">Third optimization: only query needed columns</a>
-  <a class="hash-anchor" href="#third-optimization-only-query-needed-columns" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#third-optimization-only-query-needed-columns" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>In the original query we fetched all table columns. But I then realized that we only ever need to fetch and return the <code>value</code> column (the address) because this is what gets returned to the user browser to let them pick which address to receive the recovery link/code on. It's wasteful to query all columns and immediately throw them all away, except one.</p>
 <p>So this is a simple change:</p>
@@ -488,7 +488,7 @@ This is a big gain in terms of latency: at around 250ms network latency between 
 <p>So even if it's a small win, it is still a win.</p>
 <h2 id="final-results">
   <a class="title" href="#final-results">Final results</a>
-  <a class="hash-anchor" href="#final-results" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#final-results" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Let's observe the latency of this query in production during the deployment of the fix as a histogram:</p>
 <p><img src="crdb_recovery_addresses_3.png" alt="Results" /></p>
@@ -533,7 +533,7 @@ Time: 26ms total (execution 5ms / network 20ms)</code></pre>
 </ul>
 <h2 id="things-i-have-tried-to-little-effect">
   <a class="title" href="#things-i-have-tried-to-little-effect">Things I have tried to little effect</a>
-  <a class="hash-anchor" href="#things-i-have-tried-to-little-effect" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#things-i-have-tried-to-little-effect" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I initially tried to restructure the original self-join into a CTE that does not specify <code>via</code>:</p>
 <div class="code-block">
@@ -569,7 +569,7 @@ LIMIT 10;</code></pre>
 <p>This optimization by the way kicked in in the <a href="#results">Results</a> section, when querying for an address in the local region.</p>
 <h2 id="what-about-other-databases">
   <a class="title" href="#what-about-other-databases">What about other databases?</a>
-  <a class="hash-anchor" href="#what-about-other-databases" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#what-about-other-databases" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>To my knowledge, most relational databases work the same, meaning that for multi-column indexes <code>(A, B, C)</code>, the efficient way is to provide as many left-leading columns as possible. Quoting <a href="https://www.postgresql.org/docs/17/indexes-multicolumn.html">PostgreSQL 17</a> docs:</p>
 <blockquote>
@@ -590,7 +590,7 @@ LIMIT 10;</code></pre>
 <p>So in this particular case, I think PostgreSQL 18 might perform better than other databases with the original query.</p>
 <h2 id="future-avenues">
   <a class="title" href="#future-avenues">Future avenues</a>
-  <a class="hash-anchor" href="#future-avenues" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#future-avenues" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>More optimizations are definitely possible but were not done due to lack of time:</p>
 <ul>
@@ -604,7 +604,7 @@ LIMIT 10;</code></pre>
 </ul>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>A surface level lesson would be: all SQL performance problems are due to not using the right index. Which is not false! But there's much more here to take away.</p>
 <p>Relational databases are very complex beasts and CockroachDB is one of the most powerful and complex ones out there, especially in its multi-region setup. Know your database, read the docs, ask the developers if that's an option. There is no such thing as 'a SQL database' - every SQL database behaves wildly differently from the others.</p>

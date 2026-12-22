@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -131,7 +131,7 @@ That way, <code>FOR UPDATE</code> does the expected thing: full exclusive lock, 
 <p>That works... but it has <a href="/blog/optimization-tales-cockroachdb-part2-slow-logout.html#second-optimization-read-committed">downsides</a>. Turns out, the guarantees from <code>SERIALIZABLE</code> are really nice. Under weaker isolation levels, a litany of concurrency anomalies can occur, and it becomes hard to keep the application logic correct. Especially when concurrent transactions with different isolation levels exist in the codebase, possibly touching the same rows.</p>
 <h2 id="a-best-effort-exclusive-lock-come-again">
   <a class="title" href="#a-best-effort-exclusive-lock-come-again">A best-effort exclusive lock, come again?</a>
-  <a class="hash-anchor" href="#a-best-effort-exclusive-lock-come-again" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#a-best-effort-exclusive-lock-come-again" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Ok, so, if you're like me, you're probably currently reading the quote from the CockroachDB docs again and wondering: wait, what's a 'best-effort exclusive lock'? Why does it even exist? It is either exclusive, or it is not! Is it salesman snake oil?</p>
 <p>Imagine a mutex that <em>sometimes</em> works. <em>Sometimes</em> it guarantees exclusive access to the shared resource, <em>sometimes</em> not. The application would crash and burn very quickly!</p>
@@ -149,7 +149,7 @@ A serial execution is one in which each SQL-transaction executes to completion b
 <p>But then, why did CockroachDB even implement <code>SELECT ... FOR UPDATE</code>? Was it just for standard compliance?</p>
 <h2 id="why-does-it-even-exist">
   <a class="title" href="#why-does-it-even-exist">Why does it even exist?</a>
-  <a class="hash-anchor" href="#why-does-it-even-exist" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#why-does-it-even-exist" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>It turns out, there is a real reason. Imagine a concert ticket sale with a thundering herd of 10 000 concurrent requests that all try to update the same row to buy a ticket when the sale opens, e.g.:</p>
 <div class="code-block">
@@ -199,7 +199,7 @@ COMMIT; -- The ticket is bought!</code></pre>
 </div>
 <h2 id="what-makes-it-best-effort-exactly">
   <a class="title" href="#what-makes-it-best-effort-exactly">What makes it best-effort, exactly?</a>
-  <a class="hash-anchor" href="#what-makes-it-best-effort-exactly" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#what-makes-it-best-effort-exactly" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The docs mention a key fact:</p>
 <blockquote>
@@ -210,7 +210,7 @@ If a lease transfer or range split/merge occurs on a range held by an unreplicat
 <p>Interestingly, the last sentence means that nothing has to fail (like a node crashing) for the lock to be dropped.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><code>SERIALIZABLE</code> is great but sometimes expensive as I have written in the past. Sometimes, <a href="/blog/optimization-tales-cockroachdb-part2-slow-logout.html">making the writes conditional</a> is the answer.
 Other times, <a href="/blog/optimization-tales-cockroachdb-part3-slow-list-messages.html">writing to another range than the hot one</a> is the solution. And sometimes, a little 'best-effort' wait is all you need.</p>

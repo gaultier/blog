@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -137,7 +137,7 @@ Do not edit it by hand.
 <p>Well, today at work I hit this issue again so I thought I would document it. And the whole experience showcases well how working in Rust with lots of FFI interop feels like.</p>
 <h2 id="setting-the-stage">
   <a class="title" href="#setting-the-stage">Setting the stage</a>
-  <a class="hash-anchor" href="#setting-the-stage" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#setting-the-stage" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, I have a Rust API like this:</p>
 <div class="code-block">
@@ -267,7 +267,7 @@ error: memory leaked: alloc59029 (Rust heap, size: 16, align: 8), allocated here
 <p>Note that the standard test runner does not report memory leaks, unfortunately. If Miri does not work for a given use case, and we still want to check that there are no leaks, we have to reach for nightly sanitizers or Valgrind.</p>
 <h2 id="first-attempt-at-freeing-the-memory-properly">
   <a class="title" href="#first-attempt-at-freeing-the-memory-properly">First attempt at freeing the memory properly</a>
-  <a class="hash-anchor" href="#first-attempt-at-freeing-the-memory-properly" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#first-attempt-at-freeing-the-memory-properly" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Great, so let's free it at the end of the test, like C does, with <code>free</code> from libc, which we add as a dependency:</p>
 <div class="code-block">
@@ -353,7 +353,7 @@ brk(0x213c0000)                         = 0x213c0000
 <p>Let's stay on the safe side and assume that we ought to use <code>Vec::from_raw_parts</code> and let the <code>Vec</code> free the memory when it gets dropped at the end of the scope. The only problem is: This function requires the pointer, the length, <em>and the capacity</em>. Wait, but we lost the capacity when we returned the pointer + length to the caller in <code>MYLIB_get_foos()</code>, and the caller <em>does not care one bit about the capacity</em>! It's irrelevant to them! At work, the mobile developers using our library rightfully asked: wait, what is this <code>cap</code> field? Why do I care? What do I do with it? If you are used to manually managing your own memory, this is a very old concept, but if you are used to a Garbage Collector, it's very much new.</p>
 <h2 id="second-attempt-at-freeing-the-memory-properly">
   <a class="title" href="#second-attempt-at-freeing-the-memory-properly">Second attempt at freeing the memory properly</a>
-  <a class="hash-anchor" href="#second-attempt-at-freeing-the-memory-properly" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#second-attempt-at-freeing-the-memory-properly" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, let's first try to dodge the problem the <del>hacky</del> simple way by pretending that the memory is allocated by a <code>Box</code>, which only needs the pointer, just like <code>free()</code>:</p>
 <div class="code-block">
@@ -387,7 +387,7 @@ brk(0x213c0000)                         = 0x213c0000
 <p>Anyways, I guess we have to refactor our whole C API to do it the Rust Way(tm)!</p>
 <h2 id="third-attempt-at-freeing-the-memory-properly">
   <a class="title" href="#third-attempt-at-freeing-the-memory-properly">Third attempt at freeing the memory properly</a>
-  <a class="hash-anchor" href="#third-attempt-at-freeing-the-memory-properly" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#third-attempt-at-freeing-the-memory-properly" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, in our codebase at work, we have defined this type:</p>
 <div class="code-block">
@@ -459,7 +459,7 @@ mod tests {
 <p>And now, Miri is happy. Urgh. So, back to what we set out to do originally, <code>defer</code>.</p>
 <h2 id="defer">
   <a class="title" href="#defer">Defer</a>
-  <a class="hash-anchor" href="#defer" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#defer" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The test is trivial right now but in real code, there are many code paths that sometimes allocate, sometimes not, with validation interleaved, and early returns, so we'd really like if we could statically demonstrate that the memory is always correctly freed. To ourselves, to auditors, etc.</p>
 <p>One example at work of such hairy code is: building a linked list (in Rust), fetching more from the network based on the content of the last node in the list, and appending the additional data to the linked list, until some flag is detected in the encoded data. Oh, and there is also validation of the incoming data, so you might have to return early with a partially constructed list which should be properly cleaned up.</p>
@@ -512,7 +512,7 @@ error[E0502]: cannot borrow `foos.len` as immutable because it is also borrowed 
 <p>Despite the fact, that the version without defer, and with defer, are semantically equivalent and the borrow checker is fine with the former and not with the latter.</p>
 <h2 id="possible-solutions">
   <a class="title" href="#possible-solutions">Possible solutions</a>
-  <a class="hash-anchor" href="#possible-solutions" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#possible-solutions" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So that is why I argue that Rust should get a <code>defer</code> statement in the language and the borrow checker should be made aware of this construct to allow this approach to take place.</p>
 <p>But what can we do otherwise? Are there any alternatives?</p>
@@ -556,7 +556,7 @@ fn main() {
 </ul>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Rust + FFI is nasty and has a lot of friction. I went at work through all these steps I went through in this article, and this happens a lot.</p>
 <p>The crux of the issue is that there is a lot of knowledge to keep in our heads, lots of easy ways to shoot ourselves in the foot, and we have to reconcile what various tools tell us: even if the compiler is happy, the tests might not be. Even the tests are happy, Miri might not be. Even if we think we have done the right thing, we discover later, buried deep in the docs, that in fact, we didn't. It's definitely for experts only.</p>
@@ -564,7 +564,7 @@ fn main() {
 <p>EDIT: It's been <a href="https://chaos.social/@filmroellchen/113464336212759405">pointed</a> out to me that there are two on-going internal discussions by the Rust developers about this topic to possibly reserve the <code>defer</code> keyword for future use and maybe one day add this facility to the language: <a href="https://internals.rust-lang.org/t/pre-rfc-defer-statement/16644">1</a>, <a href="https://internals.rust-lang.org/t/a-defer-discussion/20387/71">2</a>.</p>
 <h2 id="addendum-one-more-gotcha">
   <a class="title" href="#addendum-one-more-gotcha">Addendum: One more gotcha</a>
-  <a class="hash-anchor" href="#addendum-one-more-gotcha" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-one-more-gotcha" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Rust guarantees that the underlying pointer in <code>Vec</code> is not null. And <code>OwningArrayC</code> mirrors <code>Vec</code>, so it should be the same, right? Well consider this C code:</p>
 <div class="code-block">

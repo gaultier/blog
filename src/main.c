@@ -1796,9 +1796,8 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       } else {
         sb_append(sb, S("</a>\n  <a class=\"hash-anchor\" href=\"#"));
         sb_append(sb, title->slug);
-        sb_append(sb, S("\" aria-hidden=\"true\" "
-                        "onclick=\"navigator.clipboard.writeText(this.href);\">"
-                        "</a>\n</h"));
+        // A shortcut for the mouse: the title is the same link, for all.
+        sb_append(sb, S("\" aria-hidden=\"true\" tabindex=\"-1\"></a>\n</h"));
         sb_append_byte(sb, level_char);
         sb_append(sb, S(">\n"));
       }

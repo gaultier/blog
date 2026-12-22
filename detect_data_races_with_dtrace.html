@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -147,7 +147,7 @@ Do not edit it by hand.
 <p>This is exacerbated by another actor: the CPU. On a typical machine, there are multiple CPUs, some on the same die and some on different dies, and they all have to coordinate to access the same memory. They also share a cache which has to be kept in sync with the real data. A data race will typically result in an out-of-date cache.</p>
 <h2 id="the-theory">
   <a class="title" href="#the-theory">The theory</a>
-  <a class="hash-anchor" href="#the-theory" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-theory" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><a href="https://go.dev/ref/mem#model">Go's memory model</a> defines a data race in terms of 'happens-before' and 'synchronized before':</p>
 <blockquote>
@@ -171,7 +171,7 @@ operations, which have special characteristics.</p>
 </blockquote>
 <h2 id="in-practice">
   <a class="title" href="#in-practice">In practice</a>
-  <a class="hash-anchor" href="#in-practice" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#in-practice" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This is great to have formally defined, but it's not very actionable. Many programming languages do not have enough compile time guarantees to avoid data races at compile time, and thus provide a runtime race detector: Go, C and C++ with Thread Sanitizer (a.k.a. TSan), etc.</p>
 <p>Typically these can detect some data races but not all, and incur a big performance penalty (I have experienced x5 to x20 slow-downs in real production code). Also, they typically require that <em>all</em> the code in the program is compiled with this detector enabled, which is sometimes very time-consuming, or not possible at all (some projects use closed-source libraries). Additionally there is the case of new emerging programming languages which do not have yet a race detector implemented.</p>
@@ -188,7 +188,7 @@ operations, which have special characteristics.</p>
 <p>This can be refined further as we'll see but it's good enough for now, and that's the basis of what Thread Sanitizer does.</p>
 <h2 id="a-c-example">
   <a class="title" href="#a-c-example">A C example</a>
-  <a class="hash-anchor" href="#a-c-example" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#a-c-example" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I have reproduced the Go race in C for simplicity, because Go inlines function calls quite heavily and some functions, e.g. <code>append()</code>, <code>len()</code>, are not real functions but in fact builtin, it's hard to trace them. Also, C is a lingua franca and since there is no runtime (garbage collector, scheduler) to speak of, I find it easier to understand what's going on. But no worries, we'll come back to the Go code in a bit.</p>
 <p>In theory DTrace can trace arbitrary instructions and static probes, but in Go static probes are annoying to declare since that needs CGO, and on ARM64 macOS (my current laptop) tracing arbitrary instructions does not work.</p>
@@ -299,7 +299,7 @@ int main() {
 </ul>
 <h2 id="thread-sanitizer">
   <a class="title" href="#thread-sanitizer">Thread Sanitizer</a>
-  <a class="hash-anchor" href="#thread-sanitizer" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#thread-sanitizer" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Now we run it with Thread Sanitizer:</p>
 <div class="code-block">
@@ -340,7 +340,7 @@ SUMMARY: ThreadSanitizer: data race blog1.c:14 in byte_array_get_len
 <p>But this was very rare in my testing.</p>
 <h2 id="the-dtrace-race-detector">
   <a class="title" href="#the-dtrace-race-detector">The DTrace race detector</a>
-  <a class="hash-anchor" href="#the-dtrace-race-detector" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-dtrace-race-detector" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Alright, now let's implement our idea in DTrace:</p>
 <div class="code-block">
@@ -495,7 +495,7 @@ pid$target::byte_array_?et_len:return
 <p>There are many ways to fix this race, this one might not be the best since it will cause a lot of lock contention, so let's try another approach.</p>
 <h2 id="improvements">
   <a class="title" href="#improvements">Improvements</a>
-  <a class="hash-anchor" href="#improvements" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#improvements" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Now you might be thinking: wait a minute, how do we know that the D script is actually working? It seems to track concurrent accesses, but the fix with the mutex actually creates a critical section, or 'exclusive' section, where only one thread has access at any point to the data structure. As such, there are no concurrent accesses.</p>
 <p>Let's check the correctness by applying a smarter, possibly more performant fix of the data race using a RW lock (called in Go <code>sync.RWMutex</code>):</p>
@@ -637,7 +637,7 @@ index a402298..271acf5 100644
 </div>
 <h2 id="benchmarks">
   <a class="title" href="#benchmarks">Benchmarks</a>
-  <a class="hash-anchor" href="#benchmarks" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#benchmarks" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <table>
 <thead>
@@ -698,7 +698,7 @@ index a402298..271acf5 100644
 </ul>
 <h2 id="back-to-go">
   <a class="title" href="#back-to-go">Back to Go</a>
-  <a class="hash-anchor" href="#back-to-go" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#back-to-go" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Alright, now that we have something working, let's try it on the <a href="https://github.com/ory-corp/cloud/blob/9790393d018f14d561429830a1757ff501ea0c0a/kratos/kratos-oss/courier/http_test.go#L29-L130">original racy Go program</a>.</p>
 <p>Due to the nature of Go, we have to make minor adjustments:</p>
@@ -842,7 +842,7 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
 </div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Thread Sanitizer does a lot more than what we have covered, because it understands all the synchronization primitives: condition variables, atomics, etc. It tracks 'happens before' relationships between threads that call these primitives. We do not do that in our crude D script, even though we perhaps could, with a good amount of post-processing in a general purpose language.</p>
 <p>Another major difference is that Thread Sanitizer is general purpose and tries to track all memory accesses, whereas our DTrace approach selectively tracks a few memory accesses: we 'zoom in' on a specific piece of code.</p>
@@ -853,7 +853,7 @@ There isn't a real reason for that, I just wanted to tweak the approach slightly
 <p>My recommendation would still be to use your programming language or platform recommended race detector if possible. DTrace is a good fallback if that's not feasible or if you want to avoid recompiling, for example when troubleshooting in the production environment.</p>
 <h2 id="addendum-the-full-code">
   <a class="title" href="#addendum-the-full-code">Addendum: The full code</a>
-  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The D script for C</summary>

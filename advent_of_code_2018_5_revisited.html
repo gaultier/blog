@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -148,7 +148,7 @@ It means we want to remove adjacent characters which are the same letter and hav
 <p>This coincided with me listening to an interview from the VLC developers saying they wrote hundred of thousand of lines of (multi platform!) Assembly code by hand in their new AV1 decoder. I thought that was intriguing, who still writes assembly by hand in 2023? Well these guys are no idiots so I should try it as well.</p>
 <h2 id="the-new-solution">
   <a class="title" href="#the-new-solution">The new solution</a>
-  <a class="hash-anchor" href="#the-new-solution" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-new-solution" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I came up with a new algorithm, which on paper does less work. It's one linear pass on the input, and does not allocate.</p>
 <p>Since the result we care about is the number of remaining characters, we simply keep track of the count as we sift through the input.</p>
@@ -208,7 +208,7 @@ We could memoize this location, but that would basically come down to the Scheme
 <p>Let's implement it in x86_64 assembly!</p>
 <h2 id="the-x86-64-implementation">
   <a class="title" href="#the-x86-64-implementation">The x86_64 implementation</a>
-  <a class="hash-anchor" href="#the-x86-64-implementation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-x86-64-implementation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><em>For a gentle introduction to x64 assembly, go read an <a href="/blog/x11_x64.html">earlier article</a> of mine.</em></p>
 <div class="code-block">
@@ -441,7 +441,7 @@ static solve:function
 </div>
 <h2 id="benchmarking">
   <a class="title" href="#benchmarking">Benchmarking</a>
-  <a class="hash-anchor" href="#benchmarking" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#benchmarking" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, did it work? Is it fast? Let's compare the old C solution (also embedding the input data for a fair comparison) with our new Assembly one:</p>
 <div class="code-block">
@@ -467,7 +467,7 @@ Summary
 <p>Yes, indeed, almost twice as fast!</p>
 <h2 id="learnings">
   <a class="title" href="#learnings">Learnings</a>
-  <a class="hash-anchor" href="#learnings" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#learnings" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <ul>
 <li>Assembly can absolutely be written by hand, although with (much) more effort and a harder time troubleshooting what goes wrong.</li>
@@ -480,11 +480,11 @@ Summary
 </ul>
 <h2 id="appendix-the-full-code">
   <a class="title" href="#appendix-the-full-code">Appendix: The full code</a>
-  <a class="hash-anchor" href="#appendix-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#appendix-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <h3 id="the-old-c-implementation">
   <a class="title" href="#the-old-c-implementation">The old C implementation</a>
-  <a class="hash-anchor" href="#the-old-c-implementation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-old-c-implementation" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <details>
   <summary>The full code</summary>
@@ -1197,7 +1197,7 @@ int main() {
 </details>
 <h3 id="the-x64-implementation">
   <a class="title" href="#the-x64-implementation">The x64 implementation</a>
-  <a class="hash-anchor" href="#the-x64-implementation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-x64-implementation" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <details>
   <summary>The full code</summary>

@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -172,7 +172,7 @@ Do not edit it by hand.
 <p><em>The full code can be found at the end of this article.</em></p>
 <h2 id="cgo-does-not-have-unions">
   <a class="title" href="#cgo-does-not-have-unions">CGO does not have unions</a>
-  <a class="hash-anchor" href="#cgo-does-not-have-unions" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#cgo-does-not-have-unions" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This is known to Go developers: Go does not have tagged unions, also called sum types, algebraic data types, etc. But C, and Rust, do have them, and Go needs to generate Go types for each C type, so that we can use them! So what does it do? Let's have a look.</p>
 <p>So, here is a (very useful) C tagged union:</p>
@@ -379,7 +379,7 @@ func DoStuff() {
 <p><strong>My ask to the Go team:</strong> mention the approach with getters and setters in the docs. The only thing the <a href="https://pkg.go.dev/cmd/cgo">docs</a> have to say about unions right now is: <code>As Go doesn't have support for C's union type in the general case, C's union types are represented as a Go byte array with the same length</code>. And I don't expect Go to have (tagged) unions anytime soon, so that's the best we can do.</p>
 <h2 id="slices-vs-strings">
   <a class="title" href="#slices-vs-strings">Slices vs Strings</a>
-  <a class="hash-anchor" href="#slices-vs-strings" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#slices-vs-strings" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Quick Go trivia question: what's the difference between <code>[]byte</code> (a slice of bytes) and <code>string</code> (which is a slice of bytes underneath)?</p>
 <p>...</p>
@@ -497,7 +497,7 @@ Kitty
 <p><strong>My ask to the Go team:</strong> attempt to develop more advanced checks to detect this issue at runtime.</p>
 <h2 id="test-a-c-function-in-go-tests">
   <a class="title" href="#test-a-c-function-in-go-tests">Test a C function in Go tests</a>
-  <a class="hash-anchor" href="#test-a-c-function-in-go-tests" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#test-a-c-function-in-go-tests" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We are principled programmers who write tests. Let's write a test to ensure that <code>animal_make_dog()</code> does indeed create a dog, i.e. the kind is <code>ANIMAL_KIND_DOG</code>:</p>
 <div class="code-block">
@@ -582,14 +582,14 @@ ok  	cgo/app	0.003s</code></pre>
 <p><strong>My ask to the Go team:</strong> let's allow the use of Cgo in tests.</p>
 <h2 id="the-go-compiler-does-not-detect-changes">
   <a class="title" href="#the-go-compiler-does-not-detect-changes">The Go compiler does not detect changes</a>
-  <a class="hash-anchor" href="#the-go-compiler-does-not-detect-changes" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-go-compiler-does-not-detect-changes" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>People are used to say: Go builds so fast! And yes, it's not a slow compiler, but if you have ever built the Go compiler from scratch, you will have noticed it takes a significant amount of time still. What Go is really good at, is caching: it's really smart at detecting what changed, and only rebuilding that. And that's great! Until it isn't.</p>
 <p>Sometimes, changes to the Cgo build flags, or to the <code>.a</code> library, were not detected by Go. I could not really reproduce these issues reliably, but they do happen.</p>
 <p>Solution: force a clean build with <code>go build -a</code>.</p>
 <h2 id="false-positive-warnings">
   <a class="title" href="#false-positive-warnings">False positive warnings</a>
-  <a class="hash-anchor" href="#false-positive-warnings" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#false-positive-warnings" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Sometimes we need to run some C code once at startup, when the package gets initialized:</p>
 <div class="code-block">
@@ -669,7 +669,7 @@ cgo-gcc-prolog:78:49: warning: unused variable ‘_cgo_a’ [-Wunused-variable]<
 <p><strong>My ask to the Go team:</strong> Let's please fix the false positives and allow people to enable some basic warnings. <code>-Wall</code> is the bare minimum!</p>
 <h2 id="white-space-is-significant">
   <a class="title" href="#white-space-is-significant">White space is significant</a>
-  <a class="hash-anchor" href="#white-space-is-significant" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#white-space-is-significant" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Let's go back to the <code>app/cfuncs.go</code> we just created that builds fine:</p>
 <div class="code-block">
@@ -769,7 +769,7 @@ import &quot;C&quot;
 <p><strong>My ask to the Go team:</strong> Can we please fix this? Or at least document it? There is zero mention of this pitfall anywhere, as far as I can see.</p>
 <h2 id="debug-go-and-c-rust">
   <a class="title" href="#debug-go-and-c-rust">Debug Go and C/Rust</a>
-  <a class="hash-anchor" href="#debug-go-and-c-rust" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#debug-go-and-c-rust" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>It's very simple, you have two exclusive choices:</p>
 <ul>
@@ -914,7 +914,7 @@ Values returned:
 <p><strong>My ask for the Go team:</strong>: Well, ideally both debuggers would work fully with CGO. But since this issue is known for years...I don't have much hope.</p>
 <h3 id="strace-bpftrace">
   <a class="title" href="#strace-bpftrace">Strace, bpftrace</a>
-  <a class="hash-anchor" href="#strace-bpftrace" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#strace-bpftrace" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>It's the same issue manifesting in a different way: it's not just debuggers than do not understand the call stack, it's also <code>strace</code>:</p>
 <div class="code-block">
@@ -968,7 +968,7 @@ Dog: 42
 <p>So, let's use <code>bpftrace</code>, I guess.</p>
 <h2 id="cross-compile">
   <a class="title" href="#cross-compile">Cross-compile</a>
-  <a class="hash-anchor" href="#cross-compile" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#cross-compile" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So picture me, building my Go program (a web service) using Cgo. Locally, it builds very quickly, due to Rust and Go caching.</p>
 <p>Now, time to build in Docker to be able to test my changes:</p>
@@ -1084,12 +1084,12 @@ Executed in    1.47 secs</code></pre>
 <p><strong>My ask for the Go team</strong>: None actually, they have done an amazing job on the build system to support this use-case, and on the documentation.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Cgo is rocky, but there are no real blocking issues, apart from the debugging pain point, mostly lots of small pains. Half the cure is being aware of the ailment, as the saying goes. So armed with this knowledge, I wish you god speed with your Cgo projects!</p>
 <h2 id="addendum-the-full-code">
   <a class="title" href="#addendum-the-full-code">Addendum: the full code</a>
-  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The full code</summary>

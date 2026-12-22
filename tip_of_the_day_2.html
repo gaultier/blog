@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -135,7 +135,7 @@ Do not edit it by hand.
 <p>Another way to look at it, is that the allocations are append only. They never get freed during their 'life'. The program is split into 'phases'. Typically, each phase has its own arena, and when it reaches its end, the whole arena gets nuked from space along with all entities allocated from it. It's a great way to simplify the code, make it faster, and escape from the 'web of pointers' hell.</p>
 <h2 id="the-standard-arena">
   <a class="title" href="#the-standard-arena">The standard arena</a>
-  <a class="hash-anchor" href="#the-standard-arena" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-standard-arena" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>A typical arena looks like that:</p>
 <div class="code-block">
@@ -178,7 +178,7 @@ int main() {
 <p>Very simple, just ask the OS to give us a region of virtual memory and off we go (on Windows, the system call is named differently but is equivalent).</p>
 <h2 id="the-bug">
   <a class="title" href="#the-bug">The bug</a>
-  <a class="hash-anchor" href="#the-bug" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-bug" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Now, since we use a system call directly, sanitizers and runtime checks from the libc allocator do not apply, since we bypass them completely. In a way, it is also a feature: it means that our program will behave exactly the same on all OSes, have the exact same memory layout, and use the exact same amount of memory. It does not depend on the libc or allocator.</p>
 <p>So it turns out that I had a bug in my code: I allocated an array from the arena, and then accidentally wrote past the bounds of my array (so far, this sounds like a typical story from the C trenches).</p>
@@ -203,7 +203,7 @@ int main() {
 <p>This behavior is however not consistent, running the programs many times will sometimes crash and sometimes not. It all depends if the memory pages for the different arenas are contiguous or not.</p>
 <h2 id="the-solution">
   <a class="title" href="#the-solution">The solution</a>
-  <a class="hash-anchor" href="#the-solution" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-solution" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So how do we fix it? What I did was defense in depth:</p>
 <ul>
@@ -257,17 +257,17 @@ int main() {
 <p>So that's it, a poor man's Address Sanitizer in a few lines of code.</p>
 <h2 id="variations">
   <a class="title" href="#variations">Variations</a>
-  <a class="hash-anchor" href="#variations" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#variations" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <h3 id="the-paranoid-approach">
   <a class="title" href="#the-paranoid-approach">The paranoid approach</a>
-  <a class="hash-anchor" href="#the-paranoid-approach" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-paranoid-approach" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>If we are really paranoid, we could change how the arena works, to make every allocation get a new, separate page from the OS. That means that creating the arena would do nothing, and allocating from the arena would do the real allocation. This approach is, to me, indistinguishable from a general purpose allocator a la <code>malloc</code> from libc, just one that's very naive, and probably much slower.</p>
 <p>But, if there is a pesky out-of-bound bug pestering you, that could be worth trying.</p>
 <h3 id="the-bucket-per-type-approach">
   <a class="title" href="#the-bucket-per-type-approach">The bucket per type approach</a>
-  <a class="hash-anchor" href="#the-bucket-per-type-approach" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-bucket-per-type-approach" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>On <a href="https://www.youtube.com/watch?v=t7EJTO0-reg">Apple platforms</a>, the libc allocator has a hardening mode that can be enabled at compile time. It stems from the realization that many security vulnerabilities rely on type confusion: The program thinks it is handling an entity of type <code>X</code>, but due to a logic bug, or an attacker's meddling, or the allocator reusing freshly freed memory from another place in the program, it is actually of another type <code>Y</code>. This results in an entity being in an 'impossible' state which is great for an attacker. Also, reusing a previously allocated-then-freed object with a different type, without zero-initializing it, can leak secrets or information about the state of the program, to an attacker.</p>
 <p>There's a whole class of attacks where the first step is to make the program allocate and free objects many times, of an attacker controlled size, so that the heap is in the right 'shape', with a high statistical chance. Meaning, a few targeted objects are next to each other in the heap, for the attack to occur.</p>
@@ -277,7 +277,7 @@ int main() {
 <p>Still, this is an interesting approach, and could be implemented in our context by having one arena store all entities of one type, i.e. one arena is one bucket.</p>
 <h2 id="see-also">
   <a class="title" href="#see-also">See also</a>
-  <a class="hash-anchor" href="#see-also" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#see-also" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><em>Astute readers have also mentioned: using canaries in the available space in the arena to detect illegal accesses, putting the real data at the start or end of the page to catch out-of-bounds accesses respectively before and after the allocation, periodic checks for long-running applications, randomizing where the guard pages are placed relative to the allocation, running the tests a number of times to catch inconsistent behavior, and finally, teaching Address Sanitizer to be aware of our custom arena allocator so that it does these checks for us. That's super cool! See the linked discussions at the start.</em></p>
 <p>I wrote in the past about adding memory profiling to an arena allocator: <a href="/blog/roll_your_own_memory_profiling.html">Roll your own memory profiling: it's actually not hard</a>.</p>

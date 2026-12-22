@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -118,7 +118,7 @@ Do not edit it by hand.
 <p><em>Continuing my Go + DTrace series, but this time with is a small entry.</em></p>
 <h2 id="the-problem">
   <a class="title" href="#the-problem">The problem</a>
-  <a class="hash-anchor" href="#the-problem" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-problem" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We've all been there: a test fails, and you're digging through code, wondering how or if a file is being accessed.</p>
 <p>Go can bake files into the final executable at build time with the <code>//go:embed</code> syntax. This is handy for example for SQL migration files, so that the application can apply pending SQL migrations (if any) at start-up.
@@ -129,7 +129,7 @@ And files can also be read at runtime of course.</p>
 <p>I could also inspect system calls, but I would need watch <code>open</code>, <code>open_nocancel</code>, <code>open_extended</code>, on some platforms <code>open64</code>, and also follow child processes (<code>opensnoop</code> uses this approach by the way)... There surely is an easier way?</p>
 <h2 id="the-solution">
   <a class="title" href="#the-solution">The solution</a>
-  <a class="hash-anchor" href="#the-solution" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-solution" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Well, yes! The DTrace docs mention the <a href="https://illumos.org/books/dtrace/chp-io.html#chp-io">io</a> provider, with the <code>start</code> probe, which is exactly what we need:</p>
 <blockquote>
@@ -183,7 +183,7 @@ migratest.test ??/testdata/20240131100001_testdata.sql</code></pre>
 <p>Then, looking at the last few lines of output: The executable name is this time <code>migratest.test</code> so those other SQL files are read at run time.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>With DTrace, we unveiled the truth in a few lines of D script: some SQL files (schema migrations) were read at build time, and some at run time (also schema migrations for some reason, as well as test data).</p>
 <p>The question that started it all could be answered a number of different ways, but by using DTrace we have access to all the niceties it offers such as call stacks, a view into the kernel, custom logic, etc.</p>
@@ -192,7 +192,7 @@ migratest.test ??/testdata/20240131100001_testdata.sql</code></pre>
 <p>But in a more dynamic way: in DTrace, if we observe some event happening, for example a child process being spawned, we can enter a different branch of our logic and print different things, thanks to the imperative-ish nature of the D language. This kind of thing would not be easy to do in SQL.</p>
 <h2 id="addendum-the-io-provider-vs-the-syscall-provider">
   <a class="title" href="#addendum-the-io-provider-vs-the-syscall-provider">Addendum: The io provider vs. the syscall provider</a>
-  <a class="hash-anchor" href="#addendum-the-io-provider-vs-the-syscall-provider" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-io-provider-vs-the-syscall-provider" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The advantage of using the <code>io</code> provider is that it should be cross-platform, whereas observing particular syscalls is not (did you know that DTrace works on Windows? What are the syscalls there to open a file? I don't know).</p>
 <p>Additionally, the <code>io</code> provider gives our D script kernel-space data, but <code>syscall</code> gives us user-space data, which we must remember to copy manually with <code>copyin</code> before inspecting it. So it's easier with <code>io</code> and potentially faster.</p>

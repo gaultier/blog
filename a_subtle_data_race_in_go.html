@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -133,7 +133,7 @@ Do not edit it by hand.
 <p>The diff for the fix was very small, just a few lines, and contained neither mutexes, nor pointers, nor goroutines, nor any concurrency construct for that matter. How could it be?</p>
 <h2 id="the-original-code">
   <a class="title" href="#the-original-code">The original code</a>
-  <a class="hash-anchor" href="#the-original-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-original-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I have managed to reproduce the race in a self-contained Go program resembling the real production code, and the diff for the fix is basically the same as the real one. It's a web server with a middleware to do rate limiting. The actual rate limiting code is omitted because it does not matter:</p>
 <div class="code-block">
@@ -183,7 +183,7 @@ func main() {
 <p>Can you spot the data race? Feel free to pause for a second. I glanced at code very similar to this for like, 10 minutes, to even begin to form hypotheses about a data race, while knowing from the get go there is a data race, and having the fix in front of me.</p>
 <h2 id="symptoms-of-the-bug">
   <a class="title" href="#symptoms-of-the-bug">Symptoms of the bug</a>
-  <a class="hash-anchor" href="#symptoms-of-the-bug" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#symptoms-of-the-bug" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Let's observe the behavior with a few HTTP requests:</p>
 <div class="code-block">
@@ -223,7 +223,7 @@ path=/ rate_limit_enabled=yes</code></pre>
 <p>In the real code at work it was actually not a security issue, since the parameter in question governed something related to metrics about rate limiting, not rate limiting itself, so the consequence was only that some metrics were wrong. Which is how the bug was initially spotted.</p>
 <h2 id="the-fix">
   <a class="title" href="#the-fix">The fix</a>
-  <a class="hash-anchor" href="#the-fix" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-fix" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The diff for the fix looks like this:</p>
 <div class="code-block">
@@ -283,7 +283,7 @@ path=/ rate_limit_enabled=yes</code></pre>
 <p>As expected.</p>
 <h2 id="explanation">
   <a class="title" href="#explanation">Explanation</a>
-  <a class="hash-anchor" href="#explanation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#explanation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Go, like many languages, has closures: functions that implicitly capture their environment as needed so that surrounding variables can be accessed within the function scope.</p>
 <p>The <code>NewMiddleware</code> function returns a closure (the middleware) that implicitly captures the <code>rateLimitEnabled</code> variable. The intent in the original code was to treat the function argument, which is passed by value (as most programming languages do), as essentially an automatic local variable. When mutated, nothing is visible outside of the scope of the function, as if we just used a local variable.</p>
@@ -340,7 +340,7 @@ func rateLimitMiddleware(w http.ResponseWriter, r *http.Request, env *ClosureEnv
 </div>
 <h2 id="conclusion-and-recommendations">
   <a class="title" href="#conclusion-and-recommendations">Conclusion and recommendations</a>
-  <a class="hash-anchor" href="#conclusion-and-recommendations" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion-and-recommendations" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This was quite a subtle data race which took me time to spot and understand. The go race detector did not notice it, even when throwing lots of concurrent requests at it. LLMs, when asked to analyze the code, did not spot it.</p>
 <p>The good news is: The Go memory model gives us some guarantees for data races. Contrary to C or C++, where a data race means the wild west of undefined behavior, it only means in Go that we may read/write the wrong value, when reading/writing machine word sizes or smaller (which is the case of booleans). We even find quite a strong guarantee in the <a href="https://go.dev/ref/mem#restrictions">Implementation Restrictions for Programs Containing Data Races</a> section:</p>
@@ -390,7 +390,7 @@ int res = fn();</code></pre>
 </ol>
 <h2 id="addendum-a-reproducer-program-for-the-go-race-detector">
   <a class="title" href="#addendum-a-reproducer-program-for-the-go-race-detector">Addendum: A reproducer program for the Go race detector</a>
-  <a class="hash-anchor" href="#addendum-a-reproducer-program-for-the-go-race-detector" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-a-reproducer-program-for-the-go-race-detector" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Here is a reproducer program with the same issue but this time the Go race detector finds the data race:</p>
 <div class="code-block">
@@ -471,7 +471,7 @@ Goroutine 7 (running) created at:
 <p>It's not completely clear to me why the Go race detector finds the race in this program but not in the original program since each HTTP request is handled in its own goroutine, both programs should be analogous. Maybe not enough concurrent HTTP traffic?</p>
 <h2 id="addendum-the-fixed-code-in-full">
   <a class="title" href="#addendum-the-fixed-code-in-full">Addendum: The fixed code in full</a>
-  <a class="hash-anchor" href="#addendum-the-fixed-code-in-full" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-fixed-code-in-full" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <div class="code-block">
   <div class="code-header">

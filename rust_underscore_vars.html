@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -128,7 +128,7 @@ let _bar = foo();</code></pre>
 <p>And for the longest time I thought these were the same. But they're not.</p>
 <h2 id="context">
   <a class="title" href="#context">Context</a>
-  <a class="hash-anchor" href="#context" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#context" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I realized it when writing code for this very blog, to implement live-reloading: one thread watches the file system, and when a change is noticed, it signals another thread, which sends an event to the browser, to reload the page:</p>
 <div class="code-block">
@@ -185,7 +185,7 @@ protect against spurious wakeups.</p>
 <p>However for simplicity of the implementation, and since this should be rare, and the consequence is fine (one unnecessary hot-reload of the page in the browser), I do not do this, and the value is unused.</p>
 <h2 id="the-difference">
   <a class="title" href="#the-difference">The difference</a>
-  <a class="hash-anchor" href="#the-difference" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-difference" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The compiler gave me a warning for this code though, which puzzled me for a second:</p>
 <div class="code-block">
@@ -247,14 +247,14 @@ help: consider binding to an unused variable to avoid immediately dropping the v
 </blockquote>
 <h2 id="learnings">
   <a class="title" href="#learnings">Learnings</a>
-  <a class="hash-anchor" href="#learnings" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#learnings" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The same can happen for all resource-holding variables in Rust (files, sockets, memory allocations, etc): dropping releases the underlying resource (invisibly), and we need to be cognizant of <a href="/blog/perhaps_rust_needs_defer.html">when the drop happens</a>. To do that, we can log inside the <code>drop</code> function, set a breakpoint in the debugger, use DTrace, read the assembly, etc.</p>
 <p>Sometimes, like in this very case, it is fine that the drop happens immediately, since code executing right after does not use the resource, and that typically helps performance: the critical section is shorter.</p>
 <p>And finally, thanks to the implementers of the Rust compiler who thought of this lint!</p>
 <h2 id="further-reading">
   <a class="title" href="#further-reading">Further reading</a>
-  <a class="hash-anchor" href="#further-reading" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#further-reading" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This is the implementation for the lint, which has a longer explanation: <a href="https://doc.rust-lang.org/stable/nightly-rustc/src/rustc_lint/let_underscore.rs.html">https://doc.rust-lang.org/stable/nightly-rustc/src/rustc_lint/let_underscore.rs.html</a>.</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

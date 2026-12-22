@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -159,7 +159,7 @@ Do not edit it by hand.
 
 <h2 id="introduction">
   <a class="title" href="#introduction">Introduction</a>
-  <a class="hash-anchor" href="#introduction" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#introduction" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Graphs are everywhere in Software Engineering, or so we are told by Computer Science teachers and interviewers. But sometimes, they do show up in real problems.</p>
 <p>Not too long ago, I was tasked to create a Web API to create and update a company's hierarchy of employee, and display that on a web page. Basically, who reports to whom.</p>
@@ -185,7 +185,7 @@ Miranda -&gt; Angela</code></pre>
 <p><img src="kahns_algorithm_1_invalid.svg" alt="Invalid employee hierarchy" /></p>
 <h2 id="the-database">
   <a class="title" href="#the-database">The database</a>
-  <a class="hash-anchor" href="#the-database" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-database" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So how do we store all of those people in the database?</p>
 <div class="code-block">
@@ -228,7 +228,7 @@ Miranda -&gt; Angela</code></pre>
 <p>From now one, I will use the graph of employees (where <code>Zoe</code> has two managers) as example since that's a possible input to our API and we need to detect this case.</p>
 <h2 id="topological-sort">
   <a class="title" href="#topological-sort">Topological sort</a>
-  <a class="hash-anchor" href="#topological-sort" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#topological-sort" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>From Wikipedia:</p>
 <blockquote>
@@ -293,7 +293,7 @@ Zoe</code></pre>
 <p><em>Note that that's not the only solution and there are ways to detect cycles without creating a topological sort, but this algorithm seems relatively unknown and does not come up often on the Internet, so let's discover how it works and implement it. I promise, it's not complex.</em></p>
 <h2 id="how-to-store-the-graph-in-memory">
   <a class="title" href="#how-to-store-the-graph-in-memory">How to store the graph in memory</a>
-  <a class="hash-anchor" href="#how-to-store-the-graph-in-memory" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#how-to-store-the-graph-in-memory" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>There are many ways to do so, and Kahn's algorithm does not dictate which one to use.</p>
 <p>We'll use an <a href="https://en.wikipedia.org/wiki/Adjacency_matrix">adjacency matrix</a>, because it's simple conceptually, maps well to Kahn's algorithm, and can be optimized if needed.</p>
@@ -342,7 +342,7 @@ But note that this adjacency matrix is a concept, it shows what information is p
 <p>Alright, now that we know how our graph is represented, on to the algorithm.</p>
 <h2 id="kahn-s-algorithm">
   <a class="title" href="#kahn-s-algorithm">Kahn's algorithm</a>
-  <a class="hash-anchor" href="#kahn-s-algorithm" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#kahn-s-algorithm" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><a href="https://en.wikipedia.org/wiki/Topological_sorting#Kahn's_algorithm">Kahn's algorithm</a> keeps track of nodes with no incoming edge, and mutates the graph (in our case the adjacency matrix), by removing one edge at a time, until there are no more edges, and builds a list of nodes in the right order, which is the output.</p>
 <p>Here's the pseudo-code:</p>
@@ -399,7 +399,7 @@ Note that this algorithm is not capable by itself to point out which cycle there
 <p>This algorithm is loose concerning the order of some operations, for example, picking a node with no incoming edge, or in which order the nodes in <code>S</code> are stored. That gives room for an implementation to use certain data structures or orders that are faster, but in some cases we want the order to be always the same to solve ties in the stable way and to be reproducible. In order to do that, we simply use the alphabetical order. So in our example above, at line 5, we picked <code>Zoe</code> out of <code>[Zoe, Bella, Miranda]</code>. Using this method, we would keep the working set <code>S</code> sorted alphabetically and pick <code>Bella</code> out of <code>[Bella, Miranda, Zoe]</code>.</p>
 <h2 id="implementation">
   <a class="title" href="#implementation">Implementation</a>
-  <a class="hash-anchor" href="#implementation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#implementation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I implemented this at the time in Go, but I will use for this article the lingua franca of the 2010s, JavaScript.</p>
 <p><em>I don't write JavaScript these days, I stopped many years ago, so apologies in advance if I am not using all the bells and whistles of 'Modern JavaScript', or if the code is not quite idiomatic.</em></p>
@@ -422,7 +422,7 @@ const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;J
 </div>
 <h3 id="helpers">
   <a class="title" href="#helpers">Helpers</a>
-  <a class="hash-anchor" href="#helpers" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#helpers" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>We need a helper function to check if a node has no incoming edge (line 9 in the algorithm):</p>
 <div class="code-block">
@@ -487,7 +487,7 @@ const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;J
 </div>
 <h3 id="the-algorithm">
   <a class="title" href="#the-algorithm">The algorithm</a>
-  <a class="hash-anchor" href="#the-algorithm" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-algorithm" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>We are finally ready to implement the algorithm. It's a straightforward, line by line, translation of the pseudo-code:</p>
 <div class="code-block">
@@ -544,7 +544,7 @@ const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;J
 <p>But in our specific case, we just want a valid insertion order in the database, and so this is enough.</p>
 <h3 id="inserting-entries-in-the-database">
   <a class="title" href="#inserting-entries-in-the-database">Inserting entries in the database</a>
-  <a class="hash-anchor" href="#inserting-entries-in-the-database" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#inserting-entries-in-the-database" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>Now, we can produce the SQL code to insert our entries. We operate on a clone of the adjacency matrix for convenience because we later need to know what is the outgoing edge for a given node.</p>
 <p>We handle the special case of the root first, which is the last element, and then we go through the topologically sorted list of employees in reverse order, and insert each one. We use a one liner to get the manager id by name when inserting to avoid many round trips to the database:</p>
@@ -584,7 +584,7 @@ INSERT INTO people SELECT &quot;Zoe&quot;, rowid FROM people WHERE name = &quot;
 </div>
 <h3 id="detecting-cycles">
   <a class="title" href="#detecting-cycles">Detecting cycles</a>
-  <a class="hash-anchor" href="#detecting-cycles" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#detecting-cycles" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>As we said earlier, we get that for free, so let's check our implementation against this invalid example:</p>
 <p><img src="kahns_algorithm_4.svg" alt="Employee hierarchy with cycle" /></p>
@@ -621,7 +621,7 @@ Error: Graph has at least one cycle</code></pre>
 </div>
 <h3 id="detecting-multiple-roots">
   <a class="title" href="#detecting-multiple-roots">Detecting multiple roots</a>
-  <a class="hash-anchor" href="#detecting-multiple-roots" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#detecting-multiple-roots" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>One thing that topological sorting does not do for us is to detect the case of multiple roots in the graph, for example:</p>
 <p><img src="kahns_algorithm_3.svg" alt="Employee hierarchy with multiple roots" /></p>
@@ -672,7 +672,7 @@ console.log(hasMultipleRoots(adjacencyMatrix));</code></pre>
 <p>And we get: <code>true</code>. With our previous (valid) example, we get: <code>false</code>.</p>
 <h2 id="playing-with-the-database">
   <a class="title" href="#playing-with-the-database">Playing with the database</a>
-  <a class="hash-anchor" href="#playing-with-the-database" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#playing-with-the-database" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We can query each employee along with their manager name so:</p>
 <div class="code-block">
@@ -697,14 +697,14 @@ WHERE employee.name = ?</code></pre>
 <p>We can also do this with hairy recursive Common Table Expression (CTE) but I'll leave that to the reader.</p>
 <h2 id="closing-thoughts">
   <a class="title" href="#closing-thoughts">Closing thoughts</a>
-  <a class="hash-anchor" href="#closing-thoughts" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#closing-thoughts" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Graphs and algorithms operating on them do not have to be complicated. Using an adjacency matrix and Kahn's algorithm, we can achieve a lot with little and it remains simple.</p>
 <p>There are many ways to optimize the code in this article; the point was not to write the most efficient code, but to showcase in the clearest, simplest way possible to detect cycles and store a graph/tree in memory and in a database.</p>
 <p>If you want to play with the code here and try to make it faster, go at it!</p>
 <h2 id="addendum-the-full-code">
   <a class="title" href="#addendum-the-full-code">Addendum: the full code</a>
-  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The full code</summary>

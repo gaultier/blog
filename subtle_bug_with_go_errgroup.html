@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -125,7 +125,7 @@ Do not edit it by hand.
 <p>You can have a look at the real production code <a href="https://github.com/ory/kratos/commit/a7f50abc99ddd7b6dac7dea09004feeb8e84c323">here</a> if you are interested. After all, it's open source!</p>
 <h2 id="the-program">
   <a class="title" href="#the-program">The program</a>
-  <a class="hash-anchor" href="#the-program" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-program" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Today, we are writing a program validating passwords. Well, the most minimal version thereof. It contains the old password, takes the new password on the command line, and runs a few checks to see if this password is fine:</p>
 <ul>
@@ -277,7 +277,7 @@ new password set: $2a$10$pmOOg5VOFEIjFk47hstoQeFbgHFTzxChpsp77SuuE4yvlSK9Ds4SG‚è
 <p>Wait, the last one should have been rejected, what's going on?</p>
 <h2 id="bug-investigation">
   <a class="title" href="#bug-investigation">Bug investigation</a>
-  <a class="hash-anchor" href="#bug-investigation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#bug-investigation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We can use the debugger, or strace/DTrace, or add logs, or simply look at the python static HTTP server, the verdict is the same: no HTTP request is made in <code>checkHaveIBeenPawned</code>. How is this possible? I can see the Go function call!</p>
 <p>At first I thought a data race was happening between goroutines, having been recently <a href="/blog/a_subtle_data_race_in_go.html">burnt by that</a>. But it turned out it was something different.</p>
@@ -365,7 +365,7 @@ new password set: $2a$10$.oyEO/cSmTWugfwdpoADYOB/AM.uHjz1HodOysS3ksIS.FS4RvTx.‚è
 <p>This is the fix I went for in the real production <a href="https://github.com/ory/kratos/commit/c7fedfe21f2e95f89b54ced34bf9b49bd5f64fb9">code</a>.</p>
 <h2 id="alternative-fix">
   <a class="title" href="#alternative-fix">Alternative fix</a>
-  <a class="hash-anchor" href="#alternative-fix" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#alternative-fix" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>What if I told you there is a one character change that fixes the issue?</p>
 <div class="code-block">
@@ -391,7 +391,7 @@ index ae602df..6bcbfa3 100644
 <p>Why does it work? Well, the <code>ctx</code> we get from <code>errgroup.WithContext(ctx)</code> is a child of the <code>ctx</code> passed to our function, and also shadows it in the current scope. Then, when we call <code>checkHaveIBeenPawned(ctx, newPassword)</code>, we use this child context that just got canceled by <code>g.Wait()</code> the line before. By not shadowing the parent context, the same call <code>checkHaveIBeenPawned(ctx, newPassword)</code> now uses this parent context, which has <em>not</em> been canceled in any way. So it works as expected. We could also name the two contexts differently to avoid this pitfall.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The <code>errgroup</code> concept is pretty great. It greatly simplifies equivalent code written using Go channels which get real hairy real soon (you can check the <a href="https://github.com/ory/kratos/commit/a7f50abc99ddd7b6dac7dea09004feeb8e84c323">diff</a> for the real production code: the old code used two naked channels + a goroutine, the new code uses the <code>errgroup</code>). And it can yield real performance gains.</p>
 <p>But, as it is often the case in Go, you do need to read the fine prints, because the type system is not expressive enough to reflect the pre- and post-conditions of APIs.</p>
@@ -403,7 +403,7 @@ index ae602df..6bcbfa3 100644
 <p>And again, big thanks to my colleague <a href="https://github.com/zepatrik">Patrik</a> for finding the root cause!</p>
 <h2 id="addendum">
   <a class="title" href="#addendum">Addendum</a>
-  <a class="hash-anchor" href="#addendum" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Comments have pointed out that there is an old, known Github issue about this very API flaw: <a href="https://github.com/golang/go/issues/34510">https://github.com/golang/go/issues/34510</a> :</p>
 <blockquote>

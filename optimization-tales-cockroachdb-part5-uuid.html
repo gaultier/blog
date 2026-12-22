@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -119,7 +119,7 @@ Do not edit it by hand.
 <p>I am ashamed to say that I discovered this trick very recently. It's so simple and yet powerful, and it yields a <strong>50x</strong> speed-up for free.</p>
 <h2 id="the-slowness">
   <a class="title" href="#the-slowness">The slowness</a>
-  <a class="hash-anchor" href="#the-slowness" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-slowness" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So here it is: in <a href="https://github.com/ory/kratos">Kratos</a>, all database ids are UUIDs v4, meaning: 122 random bits<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref>1</a></sup>
 . And most of our tables are <code>REGIONAL BY ROW</code>, meaning: the data is sharded by region, and we can ensure at the database level that data for an entity (including all of its related data in JOIN tables) is located in one region. Which is fantastic for compliance and regulatory reasons!</p>
@@ -149,7 +149,7 @@ So if the Europe region wants to insert the same UUID as the Asia region, the tw
 <p>All of this yields: when we do an <code>INSERT</code> on a <code>REGIONAL BY ROW</code> table, even if it's just randomly generated values that have no chance of already existing, we wait for all regions to answer, and that takes around 250ms in our setup. Each time. That sucks.</p>
 <h2 id="the-optimization">
   <a class="title" href="#the-optimization">The optimization</a>
-  <a class="hash-anchor" href="#the-optimization" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-optimization" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>An astute reader may now be asking: well, if this value is 122 random bits<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref>1</a></sup>
 , there is essentially no chance of collision, it is unique by construction given a good enough random number generator, so why bother asking the other regions, when the answer will be in 99.9999999[...]9999% of the cases: 'this id is unknown to me'?</p>
@@ -167,7 +167,7 @@ So if the Europe region wants to insert the same UUID as the Asia region, the tw
 <p>Since the database now picks the id, we need <code>RETURNING id</code> for the application to know it and be able to use it (if necessary).</p>
 <h2 id="the-production-impact">
   <a class="title" href="#the-production-impact">The production impact</a>
-  <a class="hash-anchor" href="#the-production-impact" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-production-impact" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, the best example of this optimization taking place is this change, where a very frequent <code>INSERT</code> went from ~250 ms (typical latency between regions) to ~5ms, simply by moving the UUID generation from the application to the database:</p>
 <p><img src="crdb_opt_5.png" alt="Latency histogram" /></p>
@@ -179,7 +179,7 @@ So if the Europe region wants to insert the same UUID as the Asia region, the tw
 <p>And finally, if for some reason the application logic and queries cannot be easily modified, CockroachDB offers a setting to turn off unique checks, to achieve the same. But I would not recommend doing that.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Given that I work on a complex, 10-year-old production system with lots of customers and no allowance for downtime, the only optimizations that are acceptable are the ones that:</p>
 <ul>

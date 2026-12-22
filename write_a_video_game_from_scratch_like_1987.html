@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -168,7 +168,7 @@ Do not edit it by hand.
 </blockquote>
 <h2 id="what-we-re-making">
   <a class="title" href="#what-we-re-making">What we're making</a>
-  <a class="hash-anchor" href="#what-we-re-making" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#what-we-re-making" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The 11th version of the X protocol was born in 1987 and has not changed since. Since it predates GPUs by a decade or so, its model does not really fit the hardware of today. Still, it's everywhere. Any Unix has a X server, even macOS with XQuartz, and now Windows supports running GUI Linux applications inside WSL! X11 has never been so ubiquitous. The protocol is relatively simple and the entry bar is low: we only need to create a socket and we're off the races. And for 2D applications, there's no need to be a Vulkan wizard or even interact with the GPU. Hell, it will work even without any GPU!</p>
 <p>Everyone writing GUIs these days use a giant pile of libraries, starting with the <del>overly complicated</del> venerable <code>libX11</code> and <code>libxcb</code> libraries, to Qt and SDL.</p>
@@ -185,7 +185,7 @@ Do not edit it by hand.
 <p>Or perhaps you simply enjoy, like me, peeking behind the curtain to understand the magician's tricks. It almost always ends up with: &quot;That's it? That's all there is to it?&quot;.</p>
 <h2 id="authentication">
   <a class="title" href="#authentication">Authentication</a>
-  <a class="hash-anchor" href="#authentication" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#authentication" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>In previous articles, we connected to the X server without any authentication.</p>
 <p>Let's be a bit more refined: we now also support the X authentication protocol.</p>
@@ -377,7 +377,7 @@ AuthEntry :: struct {
 <p>All in all I find Odin's approach very elegant. I usually want the ability to use a different allocator in a given function, but also if I don't care, it will do the right thing and use the standard allocator.</p>
 <h2 id="opening-a-window">
   <a class="title" href="#opening-a-window">Opening a window</a>
-  <a class="hash-anchor" href="#opening-a-window" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#opening-a-window" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This part is almost exactly the same as the first linked article so I'll speed run this.</p>
 <p>First we open a UNIX domain socket:</p>
@@ -794,7 +794,7 @@ main :: proc() {
 <p>Time to start programming the game itself!</p>
 <h2 id="loading-assets">
   <a class="title" href="#loading-assets">Loading assets</a>
-  <a class="hash-anchor" href="#loading-assets" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#loading-assets" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>What's a game without nice looking pictures <del>stolen from somewhere on the internet</del> ?</p>
 <p>Here is our sprite, the one image containing all our assets:</p>
@@ -1048,7 +1048,7 @@ x11_copy_area :: proc(
 <p>We are now ready to focus on the game entities.</p>
 <h2 id="the-game-entities">
   <a class="title" href="#the-game-entities">The game entities</a>
-  <a class="hash-anchor" href="#the-game-entities" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-game-entities" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We have a few different entities we want to show, each is a 16x16 section of the sprite sheet. Let's define their coordinates to be readable:</p>
 <div class="code-block">
@@ -1168,7 +1168,7 @@ ASSET_COORDINATES: [Entity_kind]Position = {
 <p>The next step is to respond to events.</p>
 <h2 id="reacting-to-keyboard-and-mouse-events">
   <a class="title" href="#reacting-to-keyboard-and-mouse-events">Reacting to keyboard and mouse events</a>
-  <a class="hash-anchor" href="#reacting-to-keyboard-and-mouse-events" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#reacting-to-keyboard-and-mouse-events" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This is very straightforward. Since the only messages we expect are for keyboard and mouse events, with a fixed size of 32 bytes, we simply read 32 bytes exactly in a blocking fashion. The first byte indicates which kind of event it is:</p>
 <div class="code-block">
@@ -1260,7 +1260,7 @@ ASSET_COORDINATES: [Entity_kind]Position = {
 <p>That's it!</p>
 <h2 id="game-logic-uncover-a-cell">
   <a class="title" href="#game-logic-uncover-a-cell">Game logic: uncover a cell</a>
-  <a class="hash-anchor" href="#game-logic-uncover-a-cell" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#game-logic-uncover-a-cell" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The last thing to do is implementing the game rules.</p>
 <p>From my faint memory, when uncovering a cell, we have two cases:</p>
@@ -1374,7 +1374,7 @@ locate_entity_by_coordinate :: proc(win_x: u16, win_y: u16) -&gt; (idx: int, row
 <p><img src="https://github.com/gaultier/minesweeper-from-scratch/raw/master/screenshot.png" alt="Screenshot" /></p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>X11 is old and crufty, but also gets out of the way. Once a few utility functions to open the window, receive events, etc have been implemented, it can be forgotten and we can focus all our attention on the game. That's very valuable. How many libraries, frameworks and development environments can say the same?</p>
 <p>I also enjoy that it works with any programming language, any tech stack. Don't need no bindings, no FFI, just send some bytes over the socket. You can even do that in Bash (don't tempt me!).</p>
@@ -1383,7 +1383,7 @@ locate_entity_by_coordinate :: proc(win_x: u16, win_y: u16) -&gt; (idx: int, row
 <p>I hope that you had as much fun as I did!</p>
 <h2 id="addendum-the-full-code">
   <a class="title" href="#addendum-the-full-code">Addendum: the full code</a>
-  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The full code</summary>

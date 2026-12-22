@@ -114,6 +114,14 @@ darkLightModeButton.addEventListener('click', function(e) {
   localStorage.setItem('colorScheme', root.style.colorScheme);
 });
 
+// A heading's `#` copies the link to its section, then goes there.
+document.addEventListener('click', (e) => {
+  const anchor = e.target.closest('.hash-anchor');
+  if (anchor) {
+    navigator.clipboard.writeText(anchor.href);
+  }
+});
+
 document.querySelectorAll('.copy-code').forEach(el => {
   el.addEventListener('click', function(e){
     const codeBlock = el.closest('.code-block').querySelector('code');

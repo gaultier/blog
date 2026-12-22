@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -136,7 +136,7 @@ Do not edit it by hand.
 <p>As always: the code is <a href="https://github.com/ory/x/commit/91e6c4715c2d187b350e3fc589308edd23f6791d">open-source</a>.</p>
 <h2 id="quick-and-dirty-check">
   <a class="title" href="#quick-and-dirty-check">Quick and dirty check</a>
-  <a class="hash-anchor" href="#quick-and-dirty-check" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#quick-and-dirty-check" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Optimization work can be very unrewarding: you spend a lot of time and at the end when you measure, to see no difference (or perhaps worse performance than before!).</p>
 <p>So it's also very important, if possible, to do a quick and dirty check at the beginning, to see if the optimization has any legs.</p>
@@ -147,7 +147,7 @@ Do not edit it by hand.
 <p>Alright, it's confirmed that this optimization is worth it!</p>
 <h2 id="the-implementation">
   <a class="title" href="#the-implementation">The implementation</a>
-  <a class="hash-anchor" href="#the-implementation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-implementation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We could do the same as in the prototype above: assume that a human or a tool maintains a golden database file up to date, and when a test starts, it copies this golden file, and uses it as its database.</p>
 <p>However, that requires some out-of-band process, since new SQL migrations get added every few days, and there is a risk that this golden file gets out of sync.</p>
@@ -183,7 +183,7 @@ Do not edit it by hand.
 </ul>
 <h2 id="edge-cases-and-dead-ends">
   <a class="title" href="#edge-cases-and-dead-ends">Edge cases and dead-ends</a>
-  <a class="hash-anchor" href="#edge-cases-and-dead-ends" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#edge-cases-and-dead-ends" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>SQLite boasts about having only one database file, which is trivially shared with others, copied, etc. It was true for a long time, but nowadays, there is a journal file (<code>.db-journal</code>), a WAL file (when using WAL mode: <code>.db-wal</code>), shared memory files when multiple processes are accessing the same database (which is the case when running go tests for multiple packages: <code>.db-shm</code>), etc.</p>
 <p>That means that simply using <code>cp</code> might work in some, but not in all cases, and lead to corrupted databases or flaky tests. SQLite comes out of the box with a solution: the <a href="https://sqlite.org/backup.html">backup API</a>, which we use here, and it takes care of all these ancillary files, it works also in in-memory mode, etc.</p>
@@ -197,13 +197,13 @@ Do not edit it by hand.
 <p>Since many tests run in parallel possibly in different processes, and we do not have any synchronization mechanism (like a lock file) for simplicity, there is a chance that multiple tests concurrently create the golden database file. This is fine: it is a bit of extra work, but correctness is guaranteed by the use of <code>os.Rename</code> (<code>rename(2)</code> under the hood) as the final step, which is atomic. And also: the file would be replaced by exactly the same content, so this not an issue.</p>
 <h2 id="why-not-squash-all-migrations">
   <a class="title" href="#why-not-squash-all-migrations">Why not squash all migrations?</a>
-  <a class="hash-anchor" href="#why-not-squash-all-migrations" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#why-not-squash-all-migrations" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>A seemingly simpler approach is to squash all SQL migrations into one file called <code>current_schema.sql</code> and apply that, meaning there is only one migration, the current schema. However that also requires maintaining this file by hand each time a new SQL migration is added, and in our case there is not one current schema but many: we have a surprisingly large matrix of 'current schemas': <strong>4 databases engines</strong> (SQLite, MySQL, PostgreSQL, CockroachDB, each with their own specific migrations) <strong>x 6 applications x 2 variants</strong> (OSS and enterprise), at least.</p>
 <p>The golden database file is essentially the current schema, using content addressing, in an already optimized binary form instead of SQL, automatically managed by the code instead of by hand.</p>
 <h2 id="why-not-use">
   <a class="title" href="#why-not-use">Why not use ... ?</a>
-  <a class="hash-anchor" href="#why-not-use" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#why-not-use" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Some people use database transactions to run the test code in, and rollback at the end of the test, so that we can back to a pristine state.</p>
 <p>This works, but I don't like it because in various SQL engines, there are many differences between code running inside a transaction and outside of it. See <a href="https://www.datadoghq.com/blog/engineering/debugging-postgres-performance/">this article</a> for a deep-dive with Postgres. Performance is different, the WAL looks different, etc.</p>
@@ -211,7 +211,7 @@ Do not edit it by hand.
 <p>Some people use a 'template' database that they clone in each test. This is essentially what we do here, it's just that our 'template' is itself a plain database. Postgres is to my knowledge the only engine where a 'template' database is a concept, and for this database, it's a great approach I think. I prototyped it a little bit but never shipped it.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The final speed-up when running all tests using SQLite is <strong>2.2x</strong>. It's not quite the 7x from the prototype but that was expected: the real implementation always does more work (SHA256 computations, etc) and cannot take shortcuts.</p>
 <p>I think it's overall pretty good, given that there is no cost (we simply do less work) and the diff is relatively short. It took quite a bit of experimentation and research, for example I spent way too much time inspecting performance profiles and wondering why we spent so much time acquiring and releasing locks inside SQLite, turns out it was just a symptom of doing way to many schema changes, which in SQLite require locking the whole database or whole table. And there are still a few things we could optimize, but I'm happy with the approach, it has been rock solid for a few months already, and I will definitely use it in future projects.</p>

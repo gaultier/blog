@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -152,7 +152,7 @@ Do not edit it by hand.
 </blockquote>
 <h2 id="pprof">
   <a class="title" href="#pprof">Pprof</a>
-  <a class="hash-anchor" href="#pprof" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#pprof" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Here is the plan:</p>
 <ol>
@@ -166,7 +166,7 @@ Do not edit it by hand.
 </blockquote>
 <h2 id="the-text-format">
   <a class="title" href="#the-text-format">The text format</a>
-  <a class="hash-anchor" href="#the-text-format" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-text-format" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Here is the text format we want to generate:</p>
 <div class="code-block">
@@ -359,7 +359,7 @@ Total: 0.0 MB
 </div>
 <h2 id="generating-a-pprof-profile">
   <a class="title" href="#generating-a-pprof-profile">Generating a pprof profile</a>
-  <a class="hash-anchor" href="#generating-a-pprof-profile" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#generating-a-pprof-profile" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Let's start with a very simple arena (directly based on <a href="https://nullprogram.com/blog/2023/09/27/">https://nullprogram.com/blog/2023/09/27/</a>) and show how it is used:</p>
 <div class="code-block">
@@ -668,7 +668,7 @@ $ pprof --web ./a.out heap.profile</code></pre>
 </p>
 <h2 id="variations-and-limitations">
   <a class="title" href="#variations-and-limitations">Variations and limitations</a>
-  <a class="hash-anchor" href="#variations-and-limitations" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#variations-and-limitations" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <ul>
 <li>For this article we always do memory profiling and abort once the arena is full; but it does not have to be this way. Memory profiling could be enabled in a CLI program with a command line flag; if it is disabled we do not create a memory profile nor an arena for it. Or, it could be enabled/disabled dynamically, after a given amount of time, etc. It could also stop when its dedicated arena is full instead of aborting the whole program.</li>
@@ -679,7 +679,7 @@ $ pprof --web ./a.out heap.profile</code></pre>
 </ul>
 <h2 id="alternatives">
   <a class="title" href="#alternatives">Alternatives</a>
-  <a class="hash-anchor" href="#alternatives" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#alternatives" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><code>pprof</code> (the Perl one) is not the only way to get this information.</p>
 <p>It turns out that your browser comes with a built-in profiler and a nice one to use at that! And it has support for native allocations, stack traces and so forth. Another possibility is the new <code>pprof</code> (the Go one). They all have more features than the original <code>pprof</code> that are really handy, most notably:</p>
@@ -701,14 +701,14 @@ $ pprof --web ./a.out heap.profile</code></pre>
 </ul>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>I like that one of the most common memory profilers uses a very simple text format that anyone can generate, and that's it's stand-alone. It's very UNIXy!</p>
 <p>Nonetheless, I will in the future explore the other aforementioned profilers (probably the Chrome one because it seems the most straightforward) and I do not think it should be much additional work. It's nice to leverage the existing browser to avoid having to install a profiler.</p>
 <p>After all, it's been <a href="https://technology.riotgames.com/news/profiling-real-world-performance-league">done before</a>!</p>
 <h2 id="addendum-the-full-code">
   <a class="title" href="#addendum-the-full-code">Addendum: the full code</a>
-  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The full code</summary>

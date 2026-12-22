@@ -1795,9 +1795,10 @@ fn md_html_render<'a>(
                     write!(content, r##"  <a class="title" href="#{}">"##, title.slug)?;
                 } else {
                     writeln!(content, "</a>")?;
+                    // A shortcut for the mouse: the title is the same link, for all.
                     writeln!(
                         content,
-                        r##"  <a class="hash-anchor" href="#{}" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>"##,
+                        r##"  <a class="hash-anchor" href="#{}" aria-hidden="true" tabindex="-1"></a>"##,
                         title.slug
                     )?;
                     writeln!(content, "</h{}>", depth)?;

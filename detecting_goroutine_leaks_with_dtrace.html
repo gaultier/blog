@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -142,7 +142,7 @@ Do not edit it by hand.
 <p>What to do then? Well, as always, DTrace comes to the rescue!</p>
 <h2 id="what-is-a-goroutine-leak-and-why-is-it-a-problem">
   <a class="title" href="#what-is-a-goroutine-leak-and-why-is-it-a-problem">What is a goroutine leak, and why is it a problem?</a>
-  <a class="hash-anchor" href="#what-is-a-goroutine-leak-and-why-is-it-a-problem" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#what-is-a-goroutine-leak-and-why-is-it-a-problem" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Simply, a goroutine 'leaks' if it is blocked waiting on an unreachable object: a mutex, channel, wait condition, etc. No place in the program still holds a reference to this object, which means this object can never be 'unlocked' and the goroutine can never be unblocked.</p>
 <p>And it turns out that Go currently offers us various ways to accidentally enter this case: forgetting to read from a channel for example.</p>
@@ -152,7 +152,7 @@ Do not edit it by hand.
 doing garbage collection, scheduling, collecting statistics, etc, in the Go runtime.</p>
 <h2 id="watch-goroutines-be-created-and-destroyed-with-dtrace">
   <a class="title" href="#watch-goroutines-be-created-and-destroyed-with-dtrace">Watch goroutines be created and destroyed with DTrace</a>
-  <a class="hash-anchor" href="#watch-goroutines-be-created-and-destroyed-with-dtrace" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#watch-goroutines-be-created-and-destroyed-with-dtrace" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Alright, let's start slow first with the simplest Go program using goroutines we can think of:</p>
 <div class="code-block">
@@ -238,7 +238,7 @@ dtrace: pid 28627 has exited
 <p>Then, in <code>runtime.gdestroy</code>, we can react only to our own goroutines being destroyed. There, <code>arg0</code> contains the goroutine id/pointer to be destroyed.</p>
 <h2 id="a-naive-approach-count-goroutines-creations-and-deletions">
   <a class="title" href="#a-naive-approach-count-goroutines-creations-and-deletions">A naive approach: count goroutines creations and deletions</a>
-  <a class="hash-anchor" href="#a-naive-approach-count-goroutines-creations-and-deletions" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#a-naive-approach-count-goroutines-creations-and-deletions" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <div class="code-block">
   <div class="code-header">
@@ -277,7 +277,7 @@ pid$target::runtime.gdestroy:entry
 </ul>
 <h2 id="a-leaky-program">
   <a class="title" href="#a-leaky-program">A leaky program</a>
-  <a class="hash-anchor" href="#a-leaky-program" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#a-leaky-program" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Let's take the same leaky Go program as the original <a href="https://antonz.org/detecting-goroutine-leaks/">article</a>:</p>
 <div class="code-block">
@@ -375,7 +375,7 @@ goroutine 140000036c0 destroyed: count=0</code></pre>
 </div>
 <h2 id="a-better-approach-track-blocked-goroutines">
   <a class="title" href="#a-better-approach-track-blocked-goroutines">A better approach: Track blocked goroutines</a>
-  <a class="hash-anchor" href="#a-better-approach-track-blocked-goroutines" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#a-better-approach-track-blocked-goroutines" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Our current D script is flawed: consider a goroutine that does <code>time.Sleep(10*time.Second)</code>. It will appear as 'leaking' for 10 seconds, after which it will be destroyed and not appear as 'leaking' anymore. So what's the cutoff? Should we wait one minute, one hour?</p>
 <p>Well, remember the initial definition of a goroutine leak:</p>
@@ -607,7 +607,7 @@ END: count=0 blocked_count=0</code></pre>
 </div>
 <h2 id="discussion">
   <a class="title" href="#discussion">Discussion</a>
-  <a class="hash-anchor" href="#discussion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#discussion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This D script is much better, however it does not implement the full algorithm from Go's new goroutine leak detector: We know what goroutines are blocked on an object, but in order to mark them officially as leaking, the object should be unreachable.</p>
 <p>Thus, we would need to also 1) track which object is being blocked on, and 2) track the Garbage Collector operations, to know when said object gets garbage collected, which means it becomes unreachable.</p>
@@ -617,7 +617,7 @@ END: count=0 blocked_count=0</code></pre>
 so this could get confusing.</p>
 <h2 id="limitations">
   <a class="title" href="#limitations">Limitations</a>
-  <a class="hash-anchor" href="#limitations" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#limitations" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The <code>runtime/HACKING.md</code> document mentions:</p>
 <blockquote>
@@ -837,7 +837,7 @@ pid$target::runtime.gopark:entry
 </details>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>With a few simple DTrace probes, we can observe the Go runtime creating, parking, unparking, and destroying goroutines, along with a way to uniquely identify the goroutine in question. From these primitives, we can track goroutine leaks, but that's not all! We could do a lot more, all in DTrace (or possibly with a bit of post-processing):</p>
 <ul>
@@ -877,7 +877,7 @@ pid$target::runtime.gopark:entry
 <p>When used in conjunction with tracking functions from our code, like we did in the first DTrace snippet in this article, Go feels a lot less magic! I wish I did that as a beginner. Computer, the power of DTrace compels you! Show me what you are doing!</p>
 <h2 id="addendum-the-full-script">
   <a class="title" href="#addendum-the-full-script">Addendum: The full script</a>
-  <a class="hash-anchor" href="#addendum-the-full-script" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-script" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The full script</summary>

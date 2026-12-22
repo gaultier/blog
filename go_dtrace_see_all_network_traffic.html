@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -143,7 +143,7 @@ Do not edit it by hand.
 <p>Let's see how, one step at a time.</p>
 <h2 id="level-1-observe-all-write-read-system-calls">
   <a class="title" href="#level-1-observe-all-write-read-system-calls">Level 1: Observe all write/read system calls</a>
-  <a class="hash-anchor" href="#level-1-observe-all-write-read-system-calls" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#level-1-observe-all-write-read-system-calls" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This is the easiest and also what <code>iosnoop</code> or <code>dtruss</code> do.</p>
 <p>The simplest form is this:</p>
@@ -182,7 +182,7 @@ syscall::read:return
 <p>Another point: we could be slightly more conservative by also instrumenting the <code>write(2)</code> system call in two steps, because technically, the data that is going to be written, has not yet been paged in by the kernel, and thus could result in a page fault when we try to copy it. The solution is to do it in two steps, same as <code>read(2)</code>, because at the return point, the data has definitely been paged in. I think this is most likely to happen if you write data from the <code>.rodata</code> or <code>.data</code> sections of the executable which have not yet been accessed, but I have found that nearly all real-world programs write dynamic data which has already been faulted in. The <a href="https://illumos.org/books/dtrace/chp-user.html#chp-user">docs</a> mention this fact.</p>
 <h3 id="trace-multiple-processes">
   <a class="title" href="#trace-multiple-processes">Trace multiple processes</a>
-  <a class="hash-anchor" href="#trace-multiple-processes" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#trace-multiple-processes" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>Observing system calls system-wide also has the advantage that we can trace multiple processes (by PID or name) in the same script, which is quite nice:</p>
 <div class="code-block">
@@ -199,7 +199,7 @@ syscall::read:return
 <p>Then, no need to provide a PID in the DTrace invocation: <code>sudo dtrace -s myscript.d</code>.</p>
 <h3 id="trace-all-system-calls-for-networking">
   <a class="title" href="#trace-all-system-calls-for-networking">Trace all system calls for networking</a>
-  <a class="hash-anchor" href="#trace-all-system-calls-for-networking" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#trace-all-system-calls-for-networking" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>Multiple probes can be grouped with commas when they share the same action, so we can instrument <em>all</em> system calls that do networking in a compact manner. Fortunately, they share the same first few arguments in the same order. I did not list every single one here, this just for illustrative purposes:</p>
 <div class="code-block">
@@ -237,7 +237,7 @@ syscall::recvfrom:return
 </div>
 <h2 id="level-2-only-observe-network-data">
   <a class="title" href="#level-2-only-observe-network-data">Level 2: Only observe network data</a>
-  <a class="hash-anchor" href="#level-2-only-observe-network-data" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#level-2-only-observe-network-data" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>A typical program will print things on stderr and stdout, load files from disk, and generally do I/O that's not related to networking, and this will show up in our script.</p>
 <p>The approach I have used is to record which file descriptors are real sockets. We can do this by  tracing the <code>socket(2)</code> or <code>listen(2)</code> system calls and recording the file descriptor in a global map. Then, we only trace I/O system calls that operate on these file descriptors:</p>
@@ -277,7 +277,7 @@ syscall::read:entry, syscall::recvfrom_nocancel:entry, syscall::recvfrom:entry
 <p>In this case, we could first run <code>lsof -i TCP -p &lt;pid</code> to see the file descriptor for these connections and then in the <code>BEGIN {}</code> clause of our D script, add these file descriptors to the <code>socket_fds</code> set manually.</p>
 <h3 id="alternative-the-tcp-provider">
   <a class="title" href="#alternative-the-tcp-provider">Alternative: the tcp provider</a>
-  <a class="hash-anchor" href="#alternative-the-tcp-provider" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#alternative-the-tcp-provider" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>The <a href="https://docs.oracle.com/en/operating-systems/solaris/oracle-solaris/11.4/dtrace-guide/tcp-probes.html">tcp</a> provider offers two probes of interest for us: <code>send</code> and <code>receive</code>. With these, we can see what data gets sent over tcp, to/from which address and port, etc. This is quite low-level and seems more designed to help debug the TCP stack, but it can be used.</p>
 <p>Let's see an example:</p>
@@ -327,7 +327,7 @@ tcp:::receive
 <p>So this approach is mentioned for completeness, but unless you are a kernel developer working on the TCP stack... This is not so useful.</p>
 <h2 id="level-3-see-encrypted-data-in-clear">
   <a class="title" href="#level-3-see-encrypted-data-in-clear">Level 3: See encrypted data in clear</a>
-  <a class="hash-anchor" href="#level-3-see-encrypted-data-in-clear" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#level-3-see-encrypted-data-in-clear" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Most websites use TLS nowadays (<code>https://</code>) and will encrypt their data before sending it over the wire. Let's take a simple Go program that makes an HTTP GET request over TLS to demonstrate:</p>
 <div class="code-block">
@@ -413,7 +413,7 @@ Set-Cookie: __Se</code></pre>
 </div>
 <h2 id="level-4-see-compressed-data-in-clear">
   <a class="title" href="#level-4-see-compressed-data-in-clear">Level 4: See compressed data in clear</a>
-  <a class="hash-anchor" href="#level-4-see-compressed-data-in-clear" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#level-4-see-compressed-data-in-clear" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>For compressed data, the same trick as for encrypted data can be used: find the encode/decode functions and print the input/output, respectively.</p>
 <p>Let's take a contrived example where our program sends a random, gzipped string over the network:</p>
@@ -481,7 +481,7 @@ Accept-Encoding: gzip
 </div>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>All of these approaches can be used in conjunction to see data that has been first compressed, perhaps hashed, then encrypted, etc.</p>
 <p>Once again, DTrace shines by its versatility compared to other tools such as Wireshark (can only observe data on the wire, if it's encrypted then tough luck) or <code>strace</code> (can only see system calls). It can programmatically inspect user-space memory, kernel memory, get the stack trace, etc.</p>

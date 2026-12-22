@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -129,7 +129,7 @@ Do not edit it by hand.
 <p>This is for functions; but what about C++ methods? Here is a trick to rewrite one C++ method at a time, without headaches. And by the way, this works whatever the language you are rewriting the project in, it does not have to be Rust!</p>
 <h2 id="the-trick">
   <a class="title" href="#the-trick">The trick</a>
-  <a class="hash-anchor" href="#the-trick" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-trick" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <ol>
 <li>Make the C++ class a <a href="https://en.cppreference.com/w/cpp/language/classes#Standard-layout_class">standard layout class</a>. This is defined by the C++ standard. In layman terms, this makes the C++ class be similar to a plain C struct. With a few allowances, for example the C++ class can still use inheritance and a few other things. Most notably, virtual methods are forbidden. I don't care about this limitation because I never use virtual methods myself and this is my least favorite feature in any programming language.</li>
@@ -141,7 +141,7 @@ Do not edit it by hand.
 <p>This is all very abstract? Let's proceed with an example!</p>
 <h2 id="example">
   <a class="title" href="#example">Example</a>
-  <a class="hash-anchor" href="#example" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#example" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Here is our fancy C++ class, <code>User</code>. It stores a name, a uuid, and a comment count. A user can write comments, which is just a string, that we print.</p>
 <div class="code-block">
@@ -382,7 +382,7 @@ Comment count: 2</code></pre>
 </ul>
 <h2 id="accessing-std-string-from-rust">
   <a class="title" href="#accessing-std-string-from-rust">Accessing std::string from Rust</a>
-  <a class="hash-anchor" href="#accessing-std-string-from-rust" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#accessing-std-string-from-rust" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><code>std::string</code> should be an opaque type from the perspective of Rust, because it is not the same across platforms or even compiler versions, so we cannot exactly describe its layout.</p>
 <p>But we only want to access the underlying bytes of the string. We thus need a helper on the C++ side, that will extract these bytes for us.</p>
@@ -460,7 +460,7 @@ Comment count: 2</code></pre>
 <p>Alternatively, if we cannot or do not want to change the Rust signature, we can make the C++ helper <code>get_std_string_pointer_and_length</code> have a C convention and take a void pointer, so that Rust will call the helper itself, at the cost of numerous casts in and out of <code>void*</code>.</p>
 <h2 id="improving-the-std-string-situation">
   <a class="title" href="#improving-the-std-string-situation">Improving the std::string situation</a>
-  <a class="hash-anchor" href="#improving-the-std-string-situation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#improving-the-std-string-situation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <ul>
 <li>Instead of modeling <code>std::string</code> as an array of bytes whose size is platform-dependent, we could move this field to the end of the C++ class and remove it entirely from Rust (since it is unused there). This would break <code>sizeof(User) == sizeof(UserC)</code>, it would now be <code>sizeof(User) - sizeof(std::string) == sizeof(UserC)</code>. Thus, the layout would be exactly the same (until the last field which is fine) between C++ and Rust. However, it will be an ABI breakage, if external users depend on the exact layout of the C++ class, and C++ constructors will have to be adapted since they rely on the order of fields. This approach is basically the same as the <a href="https://en.wikipedia.org/wiki/Flexible_array_member">flexible array member</a> feature in C.</li>
@@ -468,7 +468,7 @@ Comment count: 2</code></pre>
 </ul>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>We now have successfully re-written a C++ class method. This technique is great because the C++ class could have hundreds of methods, in a real codebase, and we can still rewrite them one at a time, without breaking or touching the others.</p>
 <p>The big caveat is that: the more C++ specific features and standard types the class is using, the more difficult this technique is to apply, necessitating helpers to make conversions from one type to another, and/or numerous tedious casts. If the C++ class is basically a C struct only using C types, it will be very easy.</p>
@@ -486,7 +486,7 @@ Comment count: 2</code></pre>
 <p>And boom, project rewritten.</p>
 <h2 id="addendum-the-full-code">
   <a class="title" href="#addendum-the-full-code">Addendum: the full code</a>
-  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#addendum-the-full-code" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <details>
   <summary>The full code</summary>

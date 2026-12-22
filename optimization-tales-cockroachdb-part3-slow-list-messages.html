@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -127,7 +127,7 @@ Do not edit it by hand.
 <p>As always, the code is <a href="https://github.com/ory/kratos/commit/6a4842144492f41a8598629f16e63a1617257cc0">open-source</a>!</p>
 <h2 id="the-investigation">
   <a class="title" href="#the-investigation">The investigation</a>
-  <a class="hash-anchor" href="#the-investigation" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-investigation" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>The table (only showing the relevant fields) looks like this:</p>
 <div class="code-block">
@@ -212,7 +212,7 @@ spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-as
 <p>So, completely suboptimal.</p>
 <h2 id="the-right-fix">
   <a class="title" href="#the-right-fix">The right fix</a>
-  <a class="hash-anchor" href="#the-right-fix" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-right-fix" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>What we want is this index: <code>(nid, created_at, id)</code> so that the 3 provided fields in the query are used in the index.</p>
 <p>It turns out that this index used to exist! And then at some point it was removed. Either the person thought this index is unused, or that another index is better in this case. But that was the wrong move.</p>
@@ -229,7 +229,7 @@ spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-as
 <p>Since <code>Kratos</code> supports 4 databases (SQLite, PostgreSQL, MySQL, CockroachDB), and this fix works on all databases, every single user benefits from it!</p>
 <h2 id="the-wrong-fix">
   <a class="title" href="#the-wrong-fix">The wrong fix</a>
-  <a class="hash-anchor" href="#the-wrong-fix" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#the-wrong-fix" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Since the query provides <code>nid</code>, <code>id</code>, and <code>created_at</code>, would the index <code>(nid, id, created_at)</code> also work?</p>
 <p>Counter-intuitively: no!</p>
@@ -240,7 +240,7 @@ spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-as
 <p>We alternatively could drop <code>id</code> from the <code>ORDER BY</code> clause since it is debatable whether a stable total order is required in this particular case (<code>id</code> is used as a tiebreaker in case two elements have the same <code>created_at</code>), but I decided not to, because that would be a potential breaking change, and also it would require modifying the pagination library that generates this query. This pagination library is used throughout the codebase so that would be a big risky change.</p>
 <h2 id="results">
   <a class="title" href="#results">Results</a>
-  <a class="hash-anchor" href="#results" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#results" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Comparing the statistics in the CockroachDB dashboard before/after, that's what we see:</p>
 <table>
@@ -276,7 +276,7 @@ spans: [/'gcp-asia-northeast1'/'000e377a-062c-45b1-961c-1b28d682df6a' - /'gcp-as
 <p><img src="crdb_optimization_part3_results.png" alt="Results" /></p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This issue was quite similar to part 1, with a similar number of rows scanned in the millions. This one resulted in an even worse CPU usage due to the sorting done in the query (<code>ORDER BY</code>), and while in part 1, the fix was to specify more fields in the query to better use the existing index, here we instead chose to add a previously (and erroneously) removed index.</p>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

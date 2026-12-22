@@ -27,7 +27,7 @@ Do not edit it by hand.
   }
 }
 </script>
-<script type="module" src="main.js" integrity="sha256-MsYjKilJSGUD7O9fyeY19nWqGZU1VCplwwPTjMtpiKg=" async></script>
+<script type="module" src="main.js" integrity="sha256-mLchkrPcI3egxKDCKF1BGm4ks6gKj7AAq8jnLLIuLPE=" async></script>
 <script type="module" src="search.js" integrity="sha256-0r4DtSFrJPZ0JdiNjZT1MFTcw7uZrrYcE0+VLqqkCXA=" async></script>
 </head>
 <body>
@@ -149,12 +149,12 @@ Do not edit it by hand.
 <p>Well, let's take a tour of all the OS APIs to handle them.</p>
 <h2 id="windows-settimer">
   <a class="title" href="#windows-settimer">Windows: SetTimer</a>
-  <a class="hash-anchor" href="#windows-settimer" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#windows-settimer" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>This will be brief because I do not develop on Windows. The official documentation mentions the <a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-settimer">SetTimer</a> function from Win32 and you pass it a timeout and a callback. Alternatively, since Windows applications come with a built-in event queue, an event of type <code>WM_TIMER</code> gets emitted and can be consumed from the queue. Simple, and it composes with other OS events, I like it.</p>
 <h3 id="readers-suggestions-createwaitabletimer-createthreadpooltimer-createtimerqueuetimer">
   <a class="title" href="#readers-suggestions-createwaitabletimer-createthreadpooltimer-createtimerqueuetimer">Readers suggestions: CreateWaitableTimer, CreateThreadpoolTimer, CreateTimerQueueTimer</a>
-  <a class="hash-anchor" href="#readers-suggestions-createwaitabletimer-createthreadpooltimer-createtimerqueuetimer" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#readers-suggestions-createwaitabletimer-createthreadpooltimer-createtimerqueuetimer" aria-hidden="true" tabindex="-1"></a>
 </h3>
 <p>Readers with experience with <code>SetTimer</code> have pointed out that <code>SetTimer</code> has flaws:</p>
 <ul>
@@ -169,7 +169,7 @@ Do not edit it by hand.
 </ul>
 <h2 id="posix-timer-create-timer-settime">
   <a class="title" href="#posix-timer-create-timer-settime">POSIX: timer_create, timer_settime</a>
-  <a class="hash-anchor" href="#posix-timer-create-timer-settime" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#posix-timer-create-timer-settime" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>POSIX has one API for timers, and it sucks. A timer is created with <code>timer_create</code>, which does initially nothing, and the timer is started with a timeout using <code>timer_settime</code>. When the timeout is reached, a signal is sent to the program. And that's the issue. Signals are <em>very</em> problematic, as seen in my <a href="/blog/way_too_many_ways_to_wait_for_a_child_process_with_a_timeout.html">previous article</a>:</p>
 <ul>
@@ -207,7 +207,7 @@ the array of elements to be sorted.</p>
 <p>So...let's accept that writing signal handlers correctly is not feasible for us mere mortals. Many people have concluded the same in the past and have created better OS APIs that do not involve signals at all. Let's look into that.</p>
 <h2 id="linux-timerfd-create-timerfd-settime">
   <a class="title" href="#linux-timerfd-create-timerfd-settime">Linux: timerfd_create, timerfd_settime</a>
-  <a class="hash-anchor" href="#linux-timerfd-create-timerfd-settime" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#linux-timerfd-create-timerfd-settime" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, we all heard the saying: In Unix, everything is a file. So, what if a timer was also a file (descriptor)? And we could ask the OS to notify our program whenever there is data to read (i.e.: when our timer triggers), like with a file or a socket?
 That's the whole idea behind <code>timerfd_create</code> and <code>timerfd_settime</code>. We create a timer, we get a file descriptor back.</p>
@@ -314,7 +314,7 @@ the timerfd interface that appeared in Linux 2.6.25.</p>
 <p>So, pretty good, but not ubiquitous. The search continues.</p>
 <h2 id="bsd-kqueue-kevent">
   <a class="title" href="#bsd-kqueue-kevent">BSD: kqueue/kevent</a>
-  <a class="hash-anchor" href="#bsd-kqueue-kevent" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#bsd-kqueue-kevent" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><code>kqueue</code> might be my favorite OS API: it can watch any OS entity for changes with just one call. Even timers! As it is often the case for BSD-borne APIs, they are well designed and well documented. The man page says:</p>
 <blockquote>
@@ -402,7 +402,7 @@ int main() {
 Great news, and thanks, nice reader!</em></p>
 <h2 id="illumos-port-create">
   <a class="title" href="#illumos-port-create">Illumos: port_create</a>
-  <a class="hash-anchor" href="#illumos-port-create" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#illumos-port-create" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>So, Illumos (in)famously has its own API for multiplexing events from disjoint sources, that is different from <code>kqueue</code>, and some Illumos developers have publicly stated they now wished they had adopted <code>kqueue</code> back in the day.</p>
 <p>Anyways, similarly to kqueue, their API (<code>port_create</code>) also supports timers! From the <a href="https://illumos.org/man/3C/port_create">man page</a>:</p>
@@ -414,7 +414,7 @@ as its notification mechanism.</p>
 <p>Interestingly, the timer is created using the POSIX API that normally triggers a signal upon timer expiration, but thanks to <code>port_create</code>, the signal is instead turned into an event ports notification, as if it was a file descriptor. I think it's pretty clever, because that means that historical code creating timers need not be modified. In other words, it makes the POSIX API sane by circumventing signals and integrating it into a more modern facility to make it composable with other OS entities.</p>
 <h2 id="macos-dispatch-source-create">
   <a class="title" href="#macos-dispatch-source-create">macOS: dispatch_source_create</a>
-  <a class="hash-anchor" href="#macos-dispatch-source-create" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#macos-dispatch-source-create" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Apple developers, in their infinite wisdom, decided to support <code>kqueue</code> timers, and also invented their own thing.</p>
 <p>It's called <a href="https://man.archlinux.org/man/dispatch_source_create.3.en">dispatch_source_create</a> and it supports timers with <code>DISPATCH_SOURCE_TYPE_TIMER</code>.</p>
@@ -422,7 +422,7 @@ as its notification mechanism.</p>
 <p><code>libdispatch</code> has technically been ported to many platforms but I suppose this is just like <code>libkqueue</code> on Linux: it exposes the familiar API, but under the hood, it translates all calls to the OS-specific API, so for all intents and purposes, this syscall is macOS specific (well, and iOS, tvOS, IpadOS, etc, but let's group them all into a 'macOS' bucket).</p>
 <h2 id="linux-io-uring">
   <a class="title" href="#linux-io-uring">Linux: io_uring</a>
-  <a class="hash-anchor" href="#linux-io-uring" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#linux-io-uring" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p><code>io_uring</code> is a fascinating Linux-only approach to essentially make every blocking system call... non-blocking. A syscall is enqueued into a ring buffer shared between userspace and the kernel, as a 'request', and at some point in time, a 'response' is enqueued by the kernel into a separate ring buffer that our program can read. It's simple, it's composable, it's great.</p>
 <p>At the beginning I said that a blocking 'sleep' was not enough, because our program cannot do any work while sleeping. <code>io_uring</code> renders this moot: we can (conceptually) enqueue a sleep, do some work, for example enqueue other syscalls, and whenever our sleep finishes, we can dequeue it from the second ring buffer, and voila: we just implemented a timer.</p>
@@ -488,7 +488,7 @@ int main() {
 </div>
 <h2 id="all-oses-timers-fully-implemented-in-userspace">
   <a class="title" href="#all-oses-timers-fully-implemented-in-userspace">All OSes: timers fully implemented in userspace</a>
-  <a class="hash-anchor" href="#all-oses-timers-fully-implemented-in-userspace" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#all-oses-timers-fully-implemented-in-userspace" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Frustrated by my research, not having found one sane API that exists on all Unices, I wondered: How does <code>libuv</code>, the C library powering all of the asynchronous I/O for NodeJS, do it? I knew they support <a href="https://docs.libuv.org/en/v1.x/timer.html">timers</a>. And they support all OSes, even the most obscure ones like AIX. Surely, they have found the best OS API!</p>
 <p>Let's make a super simple C program using libuv timers (loosely adapted from their test suite):</p>
@@ -571,7 +571,7 @@ precision.</p>
 <p><em>Addendum</em>: A reader has pointed out that <a href="https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/Timer.cpp">Webkit</a> does exactly the same.</p>
 <h2 id="conclusion">
   <a class="title" href="#conclusion">Conclusion</a>
-  <a class="hash-anchor" href="#conclusion" aria-hidden="true" onclick="navigator.clipboard.writeText(this.href);"></a>
+  <a class="hash-anchor" href="#conclusion" aria-hidden="true" tabindex="-1"></a>
 </h2>
 <p>Writing cross-platform C code typically means writing two code paths: one for Windows and one for Unix. But for multiplexed I/O, and for timers, each Unix has its own idea of what's the Right Way(tm).</p>
 <p>To sum up:</p>
