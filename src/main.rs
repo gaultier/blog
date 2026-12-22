@@ -483,22 +483,47 @@ fn hash_article_inputs(
 // Lint an article body. The `<h1>` is rendered from the `Title:` metadata, so
 // the body starts one level below it: the first heading must be `##`, and each
 // heading may go at most one level deeper than the previous one.
-fn md_lint(node: NodeRef, md_path: &Path) -> anyhow::Result<()> {
+fn md_scan(
+    root: NodeRef,
+    md_path: &Path,
+    lint: bool,
+    titles: &mut Vec<Title>,
+) -> anyhow::Result<()> {
     assert!(
-        matches!(node.get()?, Node::Root),
-        "linting starts at the root"
+        matches!(root.get()?, Node::Root),
+        "scanning starts at the root"
     );
     assert_eq!(Some("md"), md_path.extension().and_then(|e| e.to_str()));
+    assert!(titles.is_empty());
 
     // The `<h1>` rendered from the metadata is the heading every article body
     // nests under.
     let mut previous_heading_depth = 1u8;
-    let mut walk = MdWalk::new(node);
+    let mut title_to_counter: BTreeMap<String, u32> = BTreeMap::new();
+    let mut walk = MdWalk::new(root);
     while let Some((node, enter)) = walk.next() {
         if !enter {
             continue;
         }
-        md_lint_node(&mut walk, node, md_path, &mut previous_heading_depth)?;
+        let kind = node.get()?;
+        if lint {
+            md_lint_node(node, &kind, md_path, &mut previous_heading_depth)?;
+        }
+        match kind {
+            // Neither linted inside, nor holding titles.
+            Node::FootnoteDefinition { .. }
+            | Node::FootnoteReference { .. }
+            | Node::Image { .. }
+            | Node::Link { .. } => walk.skip_inside(node),
+            Node::Heading { depth } => {
+                let parent = node.parent().expect("a heading has a parent");
+                // Headings are titles at the top, or in paragraphs.
+                if matches!(parent.get()?, Node::Root | Node::Paragraph) {
+                    md_title_add(node, depth, &mut title_to_counter, titles)?;
+                }
+            }
+            _ => {}
+        }
     }
 
     // Only ever moved to the depth of a heading that was accepted.
@@ -545,10 +570,10 @@ fn md_lint_spelling(text: &str) -> Option<&str> {
     None
 }
 
-// Lint the node just entered, skipping what it holds if it is not linted inside.
-fn md_lint_node<'a>(
-    walk: &mut MdWalk<'a>,
-    node: NodeRef<'a>,
+// Lint the node just entered.
+fn md_lint_node(
+    node: NodeRef,
+    kind: &Node,
     md_path: &Path,
     previous_heading_depth: &mut u8,
 ) -> anyhow::Result<()> {
@@ -559,11 +584,8 @@ fn md_lint_node<'a>(
     assert!(*previous_heading_depth <= 6);
     assert!(!md_path.as_os_str().is_empty());
 
-    match node.get()? {
-        // Not linted inside.
-        Node::FootnoteDefinition { .. } | Node::FootnoteReference { .. } | Node::Image { .. } => {
-            walk.skip_inside(node)
-        }
+    match *kind {
+        Node::FootnoteDefinition { .. } | Node::FootnoteReference { .. } | Node::Image { .. } => {}
         Node::SoftBreak
         | Node::Break
         | Node::InlineCode(_)
@@ -571,7 +593,6 @@ fn md_lint_node<'a>(
         | Node::ThematicBreak => {}
 
         Node::Link { url } => {
-            walk.skip_inside(node);
             // TODO: external links.
             if !url.starts_with("/") {
                 return Ok(());
@@ -1168,67 +1189,53 @@ fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<Git
 }
 
 // TODO: Return Rc<String> or Cow<str>?
-fn md_collect_titles(
-    root: NodeRef,
+// Add the title of `heading`, with a unique slug.
+fn md_title_add(
+    node: NodeRef,
+    depth: u8,
     title_to_counter: &mut BTreeMap<String, u32>,
     titles: &mut Vec<Title>,
 ) -> anyhow::Result<()> {
-    let mut walk = MdWalk::new(root);
-    while let Some((node, enter)) = walk.next() {
-        if !enter {
-            continue;
-        }
-        match node.get()? {
-            // Headings are found at the top, or in paragraphs.
-            Node::Root | Node::Paragraph => continue,
-            _ => walk.skip_inside(node),
-        }
-        let Node::Heading { depth } = node.get()? else {
-            continue;
-        };
-        {
-            assert!(depth >= 1);
-            assert!(depth <= 6);
-            // A heading is not necessarily one text node: it can hold inline
-            // code, a link, or emphasis. Flatten it to plain text for the slug
-            // and the table of contents.
-            let mut content = String::new();
-            md_text_append(node, &mut content)?;
-            if content.is_empty() {
-                bail!(
-                    "heading has no text content: position={:?}",
-                    node.position()
-                );
-            }
-
-            // Key the counter on the slug rather than on the title text:
-            // `## Foo!` and `## Foo?` are different titles that collapse to the
-            // same slug, and would otherwise both claim `id="foo"`.
-            let slug = html_slug(&content);
-            let counter = *title_to_counter
-                .entry(slug.clone())
-                .and_modify(|c| *c += 1)
-                .or_insert(0);
-            let slug = if counter > 0 {
-                format!("{}-{}", slug, counter)
-            } else {
-                slug
-            };
-            // The slug is about to become an `id` attribute and the target of
-            // a `#` link. `html_slug` asserts these same properties on its own
-            // side of the call: this is the reading end of that pair.
-            assert!(!slug.starts_with('-'));
-            assert!(!slug.ends_with('-'));
-            assert!(!slug.contains("--"));
-
-            titles.push(Title {
-                text: content,
-                depth,
-                start_md_line: node.position().line,
-                slug,
-            });
-        }
+    assert!(depth >= 1);
+    assert!(depth <= 6);
+    // A heading is not necessarily one text node: it can hold inline
+    // code, a link, or emphasis. Flatten it to plain text for the slug
+    // and the table of contents.
+    let mut content = String::new();
+    md_text_append(node, &mut content)?;
+    if content.is_empty() {
+        bail!(
+            "heading has no text content: position={:?}",
+            node.position()
+        );
     }
+
+    // Key the counter on the slug rather than on the title text:
+    // `## Foo!` and `## Foo?` are different titles that collapse to the
+    // same slug, and would otherwise both claim `id="foo"`.
+    let slug = html_slug(&content);
+    let counter = *title_to_counter
+        .entry(slug.clone())
+        .and_modify(|c| *c += 1)
+        .or_insert(0);
+    let slug = if counter > 0 {
+        format!("{}-{}", slug, counter)
+    } else {
+        slug
+    };
+    // The slug is about to become an `id` attribute and the target of
+    // a `#` link. `html_slug` asserts these same properties on its own
+    // side of the call: this is the reading end of that pair.
+    assert!(!slug.starts_with('-'));
+    assert!(!slug.ends_with('-'));
+    assert!(!slug.contains("--"));
+
+    titles.push(Title {
+        text: content,
+        depth,
+        start_md_line: node.position().line,
+        slug,
+    });
     Ok(())
 }
 
@@ -1315,7 +1322,7 @@ fn html_slug(s: &str) -> String {
     let res = res.trim_matches(|c| c == '-').to_owned();
 
     // A slug is an `id` attribute and the target of a `#` link: lowercase
-    // ASCII, with no leading, trailing or repeated `-`. `md_collect_titles`
+    // ASCII, with no leading, trailing or repeated `-`. `md_title_add`
     // asserts the same properties on the other side of the call.
     assert!(!res.starts_with('-'));
     assert!(!res.ends_with('-'));
@@ -1588,8 +1595,7 @@ fn md_html_append(md_content: &str, html_content: &mut Vec<u8>) -> anyhow::Resul
 
     md_parse(md_content, |root| {
         let mut md_titles = Vec::with_capacity(12);
-        let mut title_to_counter: BTreeMap<String, u32> = BTreeMap::new();
-        md_collect_titles(root, &mut title_to_counter, &mut md_titles)?;
+        md_scan(root, Path::new("index.md"), false, &mut md_titles)?;
 
         let mut footnote_defs = Vec::new();
         md_html_render(html_content, &mut footnote_defs, root, false, &md_titles)?;
@@ -1728,7 +1734,7 @@ fn md_html_render<'a>(
             Node::Text(value) => text_sanitize_for_html_into(content, value, false),
             Node::SoftBreak => content.push(b'\n'),
             Node::Code { lang, value } => {
-                // `md_lint` rejects a code block without a language, but not
+                // `md_scan` rejects a code block without a language, but not
                 // every path through this renderer is linted first (`index.md`
                 // and the article titles are not), so state the assumption
                 // where it is relied upon rather than only where it is
@@ -1953,7 +1959,7 @@ fn md_render_toc(content: &mut Vec<u8>, titles: &[Title]) -> anyhow::Result<()> 
         assert!(!open_depths.is_empty());
         assert_eq!(base_depth, open_depths[0]);
 
-        // `md_lint` rejects an article whose headings start below `##` or skip
+        // `md_scan` rejects an article whose headings start below `##` or skip
         // a level, so the stack below just follows them. It still opens one
         // level at a time and pops instead of subtracting depths, so even
         // unlinted input cannot make it underflow or misnest.
@@ -2135,11 +2141,8 @@ fn md_render_article(
     writeln!(sb, r#"</div>"#)?;
 
     md_parse(md_content_article, |root| {
-        md_lint(root, &md_path)?;
-
         let mut md_titles = Vec::with_capacity(12);
-        let mut title_to_counter: BTreeMap<String, u32> = BTreeMap::new();
-        md_collect_titles(root, &mut title_to_counter, &mut md_titles)?;
+        md_scan(root, &md_path, true, &mut md_titles)?;
 
         md_render_toc(&mut sb, &md_titles)?;
 
@@ -2654,7 +2657,7 @@ fn generate_all(cache: &mut HashMap<u64, Article>) -> anyhow::Result<()> {
 fn check_langs() {
     // Design integrity of the two lists, checked before anything is rendered.
     // A language listed twice, or in both lists, means one of the two entries
-    // is dead: `md_lint` accepts a code block on the first match.
+    // is dead: `md_scan` accepts a code block on the first match.
     assert!(STANDARD_LANGS.is_sorted(), "STANDARD_LANGS is not sorted");
     assert!(CUSTOM_LANGS.is_sorted(), "CUSTOM_LANGS is not sorted");
     for (i, lang) in STANDARD_LANGS.iter().enumerate() {
@@ -3193,14 +3196,15 @@ mod tests {
     }
 
     fn lint_md(md: &str) -> anyhow::Result<()> {
-        md_parse(md, |root| md_lint(root, Path::new("test.md")))
+        md_parse(md, |root| {
+            md_scan(root, Path::new("test.md"), true, &mut Vec::new())
+        })
     }
 
     fn collect_titles(md: &str) -> Vec<Title> {
         let mut titles = Vec::new();
-        let mut counters = BTreeMap::new();
         md_parse(md, |root| {
-            md_collect_titles(root, &mut counters, &mut titles)
+            md_scan(root, Path::new("test.md"), false, &mut titles)
         })
         .unwrap();
         titles
@@ -3607,7 +3611,7 @@ mod tests {
 
     #[test]
     fn toc_survives_headings_that_do_not_nest() {
-        // `md_lint` rejects all of these before the renderer sees them; this
+        // `md_scan` rejects all of these before the renderer sees them; this
         // pins that the renderer cannot panic or misnest if one slips through.
         // `##` first and `#` after: this underflowed `current - base`.
 
