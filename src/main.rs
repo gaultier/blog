@@ -604,7 +604,8 @@ fn file_read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
 }
 
 fn file_read_to_string(path: impl AsRef<Path>) -> io::Result<String> {
-    String::from_utf8(file_read(path)?).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
+    String::from_utf8(file_read(path)?)
+        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
 }
 
 fn file_write(path: impl AsRef<Path>, data: impl AsRef<[u8]>) -> io::Result<()> {
@@ -683,19 +684,28 @@ fn git_run(args: &[&str], what: &str) -> anyhow::Result<String> {
     // git writes warnings here without failing, which is not our problem to
     // turn into a build error.
     if !output.stderr.is_empty() {
-        eprintln!("{} stderr: {}", what, String::from_utf8_lossy(&output.stderr));
+        eprintln!(
+            "{} stderr: {}",
+            what,
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 // SHA-1 or SHA-256, in lowercase hex, as `git rev-parse` prints it.
 fn git_is_commit_id(s: &str) -> bool {
-    (s.len() == 40 || s.len() == 64) && s.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    (s.len() == 40 || s.len() == 64)
+        && s.bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
 // A ref git writes, like `refs/heads/main`: nothing that leaves `.git`.
 fn git_is_ref_name(r: &str) -> bool {
-    r.len() > 5 && r.starts_with("refs/") && !r.contains("..") && r.bytes().all(|c| c > b' ' && c < 0x7f && c != b'\\')
+    r.len() > 5
+        && r.starts_with("refs/")
+        && !r.contains("..")
+        && r.bytes().all(|c| c > b' ' && c < 0x7f && c != b'\\')
 }
 
 // `HEAD`'s commit id, read from `.git` the way git does, without running it:
@@ -767,7 +777,11 @@ fn git_assert_is_ancestor(commit: &str) {
         .args(["merge-base", "--is-ancestor", commit, "HEAD"])
         .status()
         .expect("failed to run git merge-base");
-    assert!(status.success(), "history rewritten: delete {}", GIT_CACHE_PATH);
+    assert!(
+        status.success(),
+        "history rewritten: delete {}",
+        GIT_CACHE_PATH
+    );
 }
 
 fn git_cache_serialize(head: &str, stats: &[GitStat]) -> String {
@@ -811,7 +825,8 @@ fn git_cache_parse(data: &str) -> Option<(String, Vec<GitStat>)> {
     let mut stats: Vec<GitStat> = Vec::new();
     for line in lines {
         let mut split = line.splitn(3, '\t');
-        let (Some(creation_date), Some(modification_date), Some(path)) = (split.next(), split.next(), split.next())
+        let (Some(creation_date), Some(modification_date), Some(path)) =
+            (split.next(), split.next(), split.next())
         else {
             return None;
         };
@@ -823,7 +838,9 @@ fn git_cache_parse(data: &str) -> Option<(String, Vec<GitStat>)> {
             || !creation_date.contains('T')
             || !modification_date.contains('T')
             || creation_date > modification_date
-            || stats.last().is_some_and(|last| last.path_from_git_root.as_str() >= path)
+            || stats
+                .last()
+                .is_some_and(|last| last.path_from_git_root.as_str() >= path)
         {
             return None;
         }
@@ -844,8 +861,12 @@ fn git_cache_parse(data: &str) -> Option<(String, Vec<GitStat>)> {
 fn git_cache_write(head: &str, stats: &[GitStat]) -> anyhow::Result<()> {
     file_write(GIT_CACHE_PATH_TMP, git_cache_serialize(head, stats))
         .with_context(|| format!("failed to write {}", GIT_CACHE_PATH_TMP))?;
-    fs::rename(GIT_CACHE_PATH_TMP, GIT_CACHE_PATH)
-        .with_context(|| format!("failed to rename {} to {}", GIT_CACHE_PATH_TMP, GIT_CACHE_PATH))?;
+    fs::rename(GIT_CACHE_PATH_TMP, GIT_CACHE_PATH).with_context(|| {
+        format!(
+            "failed to rename {} to {}",
+            GIT_CACHE_PATH_TMP, GIT_CACHE_PATH
+        )
+    })?;
     Ok(())
 }
 
@@ -955,8 +976,10 @@ fn git_parse_log(output_str: &str) -> anyhow::Result<Vec<GitStat>> {
 fn git_apply_log(base: Vec<GitStat>, output_str: &str) -> anyhow::Result<Vec<GitStat>> {
     let mut lines = output_str.lines().peekable();
 
-    let mut res: BTreeMap<String, GitStat> =
-        base.into_iter().map(|gs| (gs.path_from_git_root.clone(), gs)).collect();
+    let mut res: BTreeMap<String, GitStat> = base
+        .into_iter()
+        .map(|gs| (gs.path_from_git_root.clone(), gs))
+        .collect();
 
     loop {
         // End?
@@ -3917,7 +3940,13 @@ mod tests {
     fn test_git_stats_key(stats: &[GitStat]) -> Vec<(String, String, String)> {
         stats
             .iter()
-            .map(|gs| (gs.creation_date.clone(), gs.modification_date.clone(), gs.path_from_git_root.clone()))
+            .map(|gs| {
+                (
+                    gs.creation_date.clone(),
+                    gs.modification_date.clone(),
+                    gs.path_from_git_root.clone(),
+                )
+            })
             .collect()
     }
 
@@ -3939,8 +3968,12 @@ mod tests {
         assert!(git_is_commit_id("829dda3a375670b6375ff17cb4bcc2f96a4db293"));
         assert!(git_is_commit_id(&"0123456789abcdef".repeat(4)));
         assert!(!git_is_commit_id("829dda3a"));
-        assert!(!git_is_commit_id("829DDA3A375670B6375FF17CB4BCC2F96A4DB293"));
-        assert!(!git_is_commit_id("829dda3a375670b6375ff17cb4bcc2f96a4db29g"));
+        assert!(!git_is_commit_id(
+            "829DDA3A375670B6375FF17CB4BCC2F96A4DB293"
+        ));
+        assert!(!git_is_commit_id(
+            "829dda3a375670b6375ff17cb4bcc2f96a4db29g"
+        ));
         assert!(!git_is_commit_id("HEAD"));
         assert!(!git_is_commit_id(""));
     }
