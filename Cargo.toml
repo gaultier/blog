@@ -14,7 +14,6 @@ notify = "8.2.0"
 # RSS feed.
 uuid = {version="1.21.0", features=["v5"]}
 # Subresource Integrity hashes.
-sha2 = "0.10"
 
 # A panic is a bug, and this program has no state worth unwinding for. Aborting
 # in dev too means the debug binary fails the same way the released one does,
