@@ -98,11 +98,11 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">#!/bin/sh</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-c">#!/bin/sh</span></span>
 <span class="code-line"></span>
 <span class="code-line">swift () {</span>
-<span class="code-line">  echo &quot;Building Swift...&quot;</span>
-<span class="code-line">  (cd &quot;./swift&quot; &amp;&amp; swift build)</span>
+<span class="code-line">  <span class="hl-t">echo</span> <span class="hl-s">&quot;Building Swift...&quot;</span></span>
+<span class="code-line">  (<span class="hl-t">cd</span> <span class="hl-s">&quot;./swift&quot;</span> &amp;&amp; swift build)</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">swift</span></code></pre>
@@ -117,14 +117,14 @@ Then we use generators to produce client code in various languages.</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">--- test.sh	2026-03-04 17:50:38</span>
-<span class="code-line">+++ test_fixed.sh	2026-03-04 17:50:34</span>
-<span class="code-line">@@ -4,7 +4,7 @@</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">--- test.sh	2026-03-04 17:50:38</span></span>
+<span class="code-line"><span class="hl-m">+++ test_fixed.sh	2026-03-04 17:50:34</span></span>
+<span class="code-line"><span class="hl-m">@@ -4,7 +4,7 @@</span></span>
 <span class="code-line"> </span>
 <span class="code-line"> swift () {</span>
 <span class="code-line">   echo &quot;Running Swift...&quot;</span>
-<span class="code-line">-  (cd &quot;my-swift-project&quot; &amp;&amp; swift build)</span>
-<span class="code-line">+  (cd &quot;my-swift-project&quot; &amp;&amp; exec swift build)</span>
+<span class="code-line"><span class="hl-d">-  (cd &quot;my-swift-project&quot; &amp;&amp; swift build)</span></span>
+<span class="code-line"><span class="hl-a">+  (cd &quot;my-swift-project&quot; &amp;&amp; exec swift build)</span></span>
 <span class="code-line"> }</span>
 <span class="code-line"> </span>
 <span class="code-line"> swift</span></code></pre>
@@ -135,10 +135,10 @@ Then we use generators to produce client code in various languages.</p>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">fn main() {</span>
-<span class="code-line">    println!(&quot;hello&quot;);</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">    <span class="hl-f">println</span>!(<span class="hl-s">&quot;hello&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    main();</span>
+<span class="code-line">    <span class="hl-f">main</span>();</span>
 <span class="code-line"></span>
 <span class="code-line">    [...]</span>
 <span class="code-line">}</span></code></pre>
@@ -149,7 +149,7 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo c</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo c</span>
 <span class="code-line">warning: function cannot return without recursing</span>
 <span class="code-line">    --&gt; src/main.rs:1279:1</span>
 <span class="code-line">     |</span>
@@ -168,8 +168,8 @@ Then we use generators to produce client code in various languages.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build /tmp/main.go</span>
-<span class="code-line">$ staticcheck /tmp/main.go</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build /tmp/main.go</span>
+<span class="code-line"><span class="hl-m">$</span> staticcheck /tmp/main.go</span>
 <span class="code-line">/tmp/main.go:7:2: infinite recursive call (SA5007)</span></code></pre>
 </div>
 <p>So that will be my advice: the shell is fine for one-liners. Anything else, just use your favorite general purpose programming language (and accompanying linters), it'll be simpler, better, faster, stronger.</p>

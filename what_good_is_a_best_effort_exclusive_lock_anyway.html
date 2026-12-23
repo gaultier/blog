@@ -150,17 +150,17 @@ A serial execution is one in which each SQL-transaction executes to completion b
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">BEGIN;</span>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">BEGIN</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">-- 'Touch' the row.</span>
-<span class="code-line">SELECT tickets_sold FROM concerts WHERE id = ?;</span>
+<span class="code-line"><span class="hl-c">-- 'Touch' the row.</span></span>
+<span class="code-line"><span class="hl-k">SELECT</span> tickets_sold <span class="hl-k">FROM</span> concerts <span class="hl-k">WHERE</span> id = ?;</span>
 <span class="code-line"></span>
-<span class="code-line">-- Lots of expensive SQL for billing, credit card stuff ...</span>
+<span class="code-line"><span class="hl-c">-- Lots of expensive SQL for billing, credit card stuff ...</span></span>
 <span class="code-line"></span>
-<span class="code-line">-- This will potentially contend a lot.</span>
-<span class="code-line">UPDATE concerts SET tickets_sold = tickets_sold + 1 WHERE id = ?;</span>
+<span class="code-line"><span class="hl-c">-- This will potentially contend a lot.</span></span>
+<span class="code-line"><span class="hl-k">UPDATE</span> concerts <span class="hl-k">SET</span> tickets_sold = tickets_sold + <span class="hl-s">1</span> <span class="hl-k">WHERE</span> id = ?;</span>
 <span class="code-line"></span>
-<span class="code-line">COMMIT; -- The ticket is bought!</span></code></pre>
+<span class="code-line"><span class="hl-k">COMMIT</span>; <span class="hl-c">-- The ticket is bought!</span></span></code></pre>
 </div>
 <p>Only one transaction commits and all others retry from the start. That's great for correctness: when all transactions (finally) finish, the count will have the right value, no double increments or lost increments can happen.</p>
 <p>However, it is potentially very expensive to retry from the start of the transaction (even though CockroachDB can automatically retry the transaction server-side in some cases, transparently to the application).</p>
@@ -176,16 +176,16 @@ A serial execution is one in which each SQL-transaction executes to completion b
   </div>
 <pre><code class="language-diff"><span class="code-line">  BEGIN;</span>
 <span class="code-line"></span>
-<span class="code-line">- -- 'Touch' the row.</span>
-<span class="code-line">- SELECT tickets_sold FROM concerts WHERE id = ?;</span>
-<span class="code-line">+ -- 'Touch' the row and take a best-effort lock on it.</span>
-<span class="code-line">+ -- Concurrent transactions now wait here.</span>
-<span class="code-line">+ SELECT tickets_sold FROM concerts WHERE id = ? FOR UPDATE;</span>
+<span class="code-line"><span class="hl-d">- -- 'Touch' the row.</span></span>
+<span class="code-line"><span class="hl-d">- SELECT tickets_sold FROM concerts WHERE id = ?;</span></span>
+<span class="code-line"><span class="hl-a">+ -- 'Touch' the row and take a best-effort lock on it.</span></span>
+<span class="code-line"><span class="hl-a">+ -- Concurrent transactions now wait here.</span></span>
+<span class="code-line"><span class="hl-a">+ SELECT tickets_sold FROM concerts WHERE id = ? FOR UPDATE;</span></span>
 <span class="code-line"></span>
 <span class="code-line">  -- Lots of expensive SQL for billing, credit card stuff ...</span>
 <span class="code-line"></span>
-<span class="code-line">- -- This will potentially contend a lot.</span>
-<span class="code-line">+ -- Now this is much less contended.</span>
+<span class="code-line"><span class="hl-d">- -- This will potentially contend a lot.</span></span>
+<span class="code-line"><span class="hl-a">+ -- Now this is much less contended.</span></span>
 <span class="code-line">  UPDATE concerts SET tickets_sold = tickets_sold + 1 WHERE id = ?;</span>
 <span class="code-line"></span>
 <span class="code-line">  COMMIT; -- The ticket is bought!</span></code></pre>

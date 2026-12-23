@@ -93,9 +93,9 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ staticcheck  ./...</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> staticcheck  ./...</span>
 <span class="code-line">-: module requires at least go1.23.6, but Staticcheck was built with go1.23.1 (compile)</span>
-<span class="code-line">$ go version</span>
+<span class="code-line"><span class="hl-m">$</span> go version</span>
 <span class="code-line">go version go1.23.6 linux/amd64</span></code></pre>
 </div>
 <p>Indeed the project was specifying <code>go 1.23.6</code> in <code>go.mod</code>.</p>
@@ -105,13 +105,13 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ which staticcheck</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">which</span> staticcheck</span>
 <span class="code-line">/home/pg/go/bin/staticcheck</span>
-<span class="code-line">$ rm /home/pg/go/bin/staticcheck</span>
-<span class="code-line">$ which staticcheck</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">rm</span> /home/pg/go/bin/staticcheck</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">which</span> staticcheck</span>
 <span class="code-line">which: no staticcheck </span>
-<span class="code-line">$ go install honnef.co/go/tools/cmd/staticcheck@v0.5.1</span>
-<span class="code-line">$ staticcheck  ./...</span>
+<span class="code-line"><span class="hl-m">$</span> go install honnef.co/go/tools/cmd/staticcheck@v0.<span class="hl-s">5.1</span></span>
+<span class="code-line"><span class="hl-m">$</span> staticcheck  ./...</span>
 <span class="code-line">-: module requires at least go1.23.6, but Staticcheck was built with go1.23.1 (compile)</span></code></pre>
 </div>
 <p>I even tried the <code>-a</code> flag for <code>go install</code> to force a clean build (since <code>go install</code> fetches the sources and builds them) to no avail.</p>
@@ -121,10 +121,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go install golang.org/dl/go1.23.6@latest</span>
-<span class="code-line">$ go1.23.6 download</span>
-<span class="code-line">$ go1.23.6 install honnef.co/go/tools/cmd/staticcheck@v0.5.1</span>
-<span class="code-line">$ staticcheck  -tags=integration_tests ./... # Works!</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go install golang.org/dl/go1.<span class="hl-s">23.6</span>@latest</span>
+<span class="code-line"><span class="hl-m">$</span> go1.<span class="hl-s">23.6</span> download</span>
+<span class="code-line"><span class="hl-m">$</span> go1.<span class="hl-s">23.6</span> install honnef.co/go/tools/cmd/staticcheck@v0.<span class="hl-s">5.1</span></span>
+<span class="code-line"><span class="hl-m">$</span> staticcheck  -tags=integration_tests ./... <span class="hl-c"># Works!</span></span></code></pre>
 </div>
 <p>That was a TIL for me.</p>
 <p>Note that Go 1.24 supports the project listing tools directly in <code>go.mod</code> which would probably solve this issue directly.</p>

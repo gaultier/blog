@@ -186,7 +186,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">CREATE TABLE IF NOT EXISTS people(name TEXT NOT NULL UNIQUE, manager BIGINT REFERENCES people)</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">CREATE</span> <span class="hl-k">TABLE</span> <span class="hl-k">IF</span> <span class="hl-k">NOT</span> <span class="hl-k">EXISTS</span> <span class="hl-f">people</span>(name <span class="hl-t">TEXT</span> <span class="hl-k">NOT</span> <span class="hl-k">NULL</span> <span class="hl-k">UNIQUE</span>, manager <span class="hl-k">BIGINT</span> <span class="hl-k">REFERENCES</span> people)</span></code></pre>
 </div>
 <p>Each employee has an optional reference to a manager.</p>
 <blockquote>
@@ -198,7 +198,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">INSERT INTO people VALUES('Ellen, CEO', NULL)</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">VALUES</span>(<span class="hl-s">'Ellen, CEO'</span>, <span class="hl-k">NULL</span>)</span></code></pre>
 </div>
 <p>And to save <code>Jane, CFO</code> in the database:</p>
 <div class="code-block">
@@ -206,7 +206,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">INSERT INTO people VALUES('Jane, CFO', 1)</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">VALUES</span>(<span class="hl-s">'Jane, CFO'</span>, <span class="hl-s">1</span>)</span></code></pre>
 </div>
 <p>Where <code>Ellen, CEO</code>, Jane's boss, which we just inserted before, has the id <code>1</code>.</p>
 <p>Immediately, we notice that to insert an employee, their manager needs to already by in the database, by virtue of the self-referential foreign key <code>manager BIGINT REFERENCES people</code>.</p>
@@ -250,7 +250,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ tsort &lt; people.txt</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">tsort</span> &lt; people.txt</span>
 <span class="code-line">Bella</span>
 <span class="code-line">Miranda</span>
 <span class="code-line">Zoe</span>
@@ -266,7 +266,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ tsort &lt; people.txt</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">tsort</span> &lt; people.txt</span>
 <span class="code-line">Bella</span>
 <span class="code-line">Miranda</span>
 <span class="code-line">tsort: -: input contains a loop:</span>
@@ -402,16 +402,16 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">const adjacencyMatrix = [</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 1, 0, 0],</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">const</span> adjacencyMatrix = [</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
 <span class="code-line">];</span>
 <span class="code-line"></span>
-<span class="code-line">const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;Jane&quot;, &quot;Miranda&quot;, &quot;Zoe&quot;];</span></code></pre>
+<span class="code-line"><span class="hl-k">const</span> nodes = [<span class="hl-s">&quot;Angela&quot;</span>, <span class="hl-s">&quot;Bella&quot;</span>, <span class="hl-s">&quot;Ellen&quot;</span>, <span class="hl-s">&quot;Jane&quot;</span>, <span class="hl-s">&quot;Miranda&quot;</span>, <span class="hl-s">&quot;Zoe&quot;</span>];</span></code></pre>
 </div>
 <h3 id="helpers">
   <a class="title" href="#helpers">Helpers</a>
@@ -423,17 +423,17 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">function hasNodeNoIncomingEdge(adjacencyMatrix, nodeIndex) {</span>
-<span class="code-line">  const column = nodeIndex;</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">function</span> <span class="hl-f">hasNodeNoIncomingEdge</span>(adjacencyMatrix, nodeIndex) {</span>
+<span class="code-line">  <span class="hl-k">const</span> column = nodeIndex;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (let row = 0; row &lt; adjacencyMatrix.length; row += 1) {</span>
-<span class="code-line">    const cell = adjacencyMatrix[row][column];</span>
-<span class="code-line">    if (cell != 0) {</span>
-<span class="code-line">      return false;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-k">let</span> row = <span class="hl-s">0</span>; row &lt; adjacencyMatrix.length; row += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-k">const</span> cell = adjacencyMatrix[row][column];</span>
+<span class="code-line">    <span class="hl-k">if</span> (cell != <span class="hl-s">0</span>) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">false</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return true;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">true</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Then, using this helper, we can define a second helper to initially collect all the nodes with no incoming edge (line 2 in the algorithm):</p>
@@ -442,8 +442,8 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">function getNodesWithNoIncomingEdge(adjacencyMatrix, nodes) {</span>
-<span class="code-line">  return nodes.filter((_, i) =&gt; hasNodeNoIncomingEdge(adjacencyMatrix, i));</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">function</span> <span class="hl-f">getNodesWithNoIncomingEdge</span>(adjacencyMatrix, nodes) {</span>
+<span class="code-line">  <span class="hl-k">return</span> nodes.<span class="hl-f">filter</span>((_, i) =&gt; <span class="hl-f">hasNodeNoIncomingEdge</span>(adjacencyMatrix, i));</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We can try it:</p>
@@ -452,7 +452,7 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">console.log(getNodesWithNoIncomingEdge(adjacencyMatrix, nodes));</span></code></pre>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(<span class="hl-f">getNodesWithNoIncomingEdge</span>(adjacencyMatrix, nodes));</span></code></pre>
 </div>
 <p>And it outputs:</p>
 <div class="code-block">
@@ -460,7 +460,7 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">[ 'Bella', 'Miranda', 'Zoe' ]</span></code></pre>
+<pre><code class="language-javascript"><span class="code-line">[ <span class="hl-s">'Bella'</span>, <span class="hl-s">'Miranda'</span>, <span class="hl-s">'Zoe'</span> ]</span></code></pre>
 </div>
 <p>We need one final helper, to determine if the graph has edges (line 12), which is straightforward:</p>
 <div class="code-block">
@@ -468,14 +468,14 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">function graphHasEdges(adjacencyMatrix) {</span>
-<span class="code-line">  for (let row = 0; row &lt; adjacencyMatrix.length; row += 1) {</span>
-<span class="code-line">    for (let column = 0; column &lt; adjacencyMatrix.length; column += 1) {</span>
-<span class="code-line">      if (adjacencyMatrix[row][column] == 1) return true;</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">function</span> <span class="hl-f">graphHasEdges</span>(adjacencyMatrix) {</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-k">let</span> row = <span class="hl-s">0</span>; row &lt; adjacencyMatrix.length; row += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-k">let</span> column = <span class="hl-s">0</span>; column &lt; adjacencyMatrix.length; column += <span class="hl-s">1</span>) {</span>
+<span class="code-line">      <span class="hl-k">if</span> (adjacencyMatrix[row][column] == <span class="hl-s">1</span>) <span class="hl-k">return</span> <span class="hl-s">true</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return false;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">false</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <h3 id="the-algorithm">
@@ -488,33 +488,33 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">function topologicalSort(adjacencyMatrix) {</span>
-<span class="code-line">  const L = [];</span>
-<span class="code-line">  const S = getNodesWithNoIncomingEdge(adjacencyMatrix, nodes);</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">function</span> <span class="hl-f">topologicalSort</span>(adjacencyMatrix) {</span>
+<span class="code-line">  <span class="hl-k">const</span> L = [];</span>
+<span class="code-line">  <span class="hl-k">const</span> S = <span class="hl-f">getNodesWithNoIncomingEdge</span>(adjacencyMatrix, nodes);</span>
 <span class="code-line"></span>
-<span class="code-line">  while (S.length &gt; 0) {</span>
-<span class="code-line">    const node = S.pop();</span>
-<span class="code-line">    L.push(node);</span>
-<span class="code-line">    const nodeIndex = nodes.indexOf(node);</span>
+<span class="code-line">  <span class="hl-k">while</span> (S.length &gt; <span class="hl-s">0</span>) {</span>
+<span class="code-line">    <span class="hl-k">const</span> node = S.<span class="hl-f">pop</span>();</span>
+<span class="code-line">    L.<span class="hl-f">push</span>(node);</span>
+<span class="code-line">    <span class="hl-k">const</span> nodeIndex = nodes.<span class="hl-f">indexOf</span>(node);</span>
 <span class="code-line"></span>
-<span class="code-line">    for (let mIndex = 0; mIndex &lt; nodes.length; mIndex += 1) {</span>
-<span class="code-line">      const hasEdgeFromNtoM = adjacencyMatrix[nodeIndex][mIndex];</span>
-<span class="code-line">      if (!hasEdgeFromNtoM) continue;</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-k">let</span> mIndex = <span class="hl-s">0</span>; mIndex &lt; nodes.length; mIndex += <span class="hl-s">1</span>) {</span>
+<span class="code-line">      <span class="hl-k">const</span> hasEdgeFromNtoM = adjacencyMatrix[nodeIndex][mIndex];</span>
+<span class="code-line">      <span class="hl-k">if</span> (!hasEdgeFromNtoM) <span class="hl-k">continue</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">      adjacencyMatrix[nodeIndex][mIndex] = 0;</span>
+<span class="code-line">      adjacencyMatrix[nodeIndex][mIndex] = <span class="hl-s">0</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">      if (hasNodeNoIncomingEdge(adjacencyMatrix, mIndex)) {</span>
-<span class="code-line">        const m = nodes[mIndex];</span>
-<span class="code-line">        S.push(m);</span>
+<span class="code-line">      <span class="hl-k">if</span> (<span class="hl-f">hasNodeNoIncomingEdge</span>(adjacencyMatrix, mIndex)) {</span>
+<span class="code-line">        <span class="hl-k">const</span> m = nodes[mIndex];</span>
+<span class="code-line">        S.<span class="hl-f">push</span>(m);</span>
 <span class="code-line">      }</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  if (graphHasEdges(adjacencyMatrix)) {</span>
-<span class="code-line">    throw new Error(&quot;Graph has at least one cycle&quot;);</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">graphHasEdges</span>(adjacencyMatrix)) {</span>
+<span class="code-line">    <span class="hl-k">throw</span> <span class="hl-k">new</span> <span class="hl-t">Error</span>(<span class="hl-s">&quot;Graph has at least one cycle&quot;</span>);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return L;</span>
+<span class="code-line">  <span class="hl-k">return</span> L;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Let's try it:</p>
@@ -523,7 +523,7 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">console.log(topologicalSort(adjacencyMatrix, nodes));</span></code></pre>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(<span class="hl-f">topologicalSort</span>(adjacencyMatrix, nodes));</span></code></pre>
 </div>
 <p>We get:</p>
 <div class="code-block">
@@ -531,7 +531,7 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">[ 'Zoe', 'Jane', 'Miranda', 'Bella', 'Angela', 'Ellen' ]</span></code></pre>
+<pre><code class="language-javascript"><span class="code-line">[ <span class="hl-s">'Zoe'</span>, <span class="hl-s">'Jane'</span>, <span class="hl-s">'Miranda'</span>, <span class="hl-s">'Bella'</span>, <span class="hl-s">'Angela'</span>, <span class="hl-s">'Ellen'</span> ]</span></code></pre>
 </div>
 <p>Interestingly, it is not the same order as <code>tsort</code>, but it is indeed a valid topological ordering. That's because there are ties between some nodes and we do not resolve those ties the exact same way <code>tsort</code> does.</p>
 <p>But in our specific case, we just want a valid insertion order in the database, and so this is enough.</p>
@@ -546,19 +546,19 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">const employeesTopologicallySorted = topologicalSort(structuredClone(adjacencyMatrix), nodes)</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">const</span> employeesTopologicallySorted = <span class="hl-f">topologicalSort</span>(<span class="hl-f">structuredClone</span>(adjacencyMatrix), nodes)</span>
 <span class="code-line"></span>
-<span class="code-line">const root = employeesTopologicallySorted[employeesTopologicallySorted.length - 1];</span>
-<span class="code-line">console.log(`INSERT INTO people VALUES(&quot;${root}&quot;, NULL)`);</span>
+<span class="code-line"><span class="hl-k">const</span> root = employeesTopologicallySorted[employeesTopologicallySorted.length - <span class="hl-s">1</span>];</span>
+<span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(<span class="hl-s">`INSERT INTO people VALUES(&quot;${root}&quot;, NULL)`</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">for (let i = employeesTopologicallySorted.length - 2; i &gt;= 0; i -= 1) {</span>
-<span class="code-line">  const employee = employeesTopologicallySorted[i];</span>
-<span class="code-line">  const employeeIndex = nodes.indexOf(employee);</span>
+<span class="code-line"><span class="hl-k">for</span> (<span class="hl-k">let</span> i = employeesTopologicallySorted.length - <span class="hl-s">2</span>; i &gt;= <span class="hl-s">0</span>; i -= <span class="hl-s">1</span>) {</span>
+<span class="code-line">  <span class="hl-k">const</span> employee = employeesTopologicallySorted[i];</span>
+<span class="code-line">  <span class="hl-k">const</span> employeeIndex = nodes.<span class="hl-f">indexOf</span>(employee);</span>
 <span class="code-line"></span>
-<span class="code-line">  const managerIndex = adjacencyMatrix[employeeIndex].indexOf(1);</span>
-<span class="code-line">  const manager = nodes[managerIndex];</span>
-<span class="code-line">  console.log(</span>
-<span class="code-line">    `INSERT INTO people SELECT &quot;${employee}&quot;, rowid FROM people WHERE name = &quot;${manager}&quot; LIMIT 1;`,</span>
+<span class="code-line">  <span class="hl-k">const</span> managerIndex = adjacencyMatrix[employeeIndex].<span class="hl-f">indexOf</span>(<span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-k">const</span> manager = nodes[managerIndex];</span>
+<span class="code-line">  <span class="hl-k">console</span>.<span class="hl-f">log</span>(</span>
+<span class="code-line">    <span class="hl-s">`INSERT INTO people SELECT &quot;${employee}&quot;, rowid FROM people WHERE name = &quot;${manager}&quot; LIMIT 1;`</span>,</span>
 <span class="code-line">  );</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -568,12 +568,12 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">INSERT INTO people VALUES(&quot;Ellen&quot;, NULL);</span>
-<span class="code-line">INSERT INTO people SELECT &quot;Angela&quot;, rowid FROM people WHERE name = &quot;Ellen&quot; LIMIT 1;</span>
-<span class="code-line">INSERT INTO people SELECT &quot;Bella&quot;, rowid FROM people WHERE name = &quot;Angela&quot; LIMIT 1;</span>
-<span class="code-line">INSERT INTO people SELECT &quot;Miranda&quot;, rowid FROM people WHERE name = &quot;Angela&quot; LIMIT 1;</span>
-<span class="code-line">INSERT INTO people SELECT &quot;Jane&quot;, rowid FROM people WHERE name = &quot;Ellen&quot; LIMIT 1;</span>
-<span class="code-line">INSERT INTO people SELECT &quot;Zoe&quot;, rowid FROM people WHERE name = &quot;Jane&quot; LIMIT 1;</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">VALUES</span>(&quot;Ellen&quot;, <span class="hl-k">NULL</span>);</span>
+<span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">SELECT</span> &quot;Angela&quot;, rowid <span class="hl-k">FROM</span> people <span class="hl-k">WHERE</span> name = &quot;Ellen&quot; <span class="hl-k">LIMIT</span> <span class="hl-s">1</span>;</span>
+<span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">SELECT</span> &quot;Bella&quot;, rowid <span class="hl-k">FROM</span> people <span class="hl-k">WHERE</span> name = &quot;Angela&quot; <span class="hl-k">LIMIT</span> <span class="hl-s">1</span>;</span>
+<span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">SELECT</span> &quot;Miranda&quot;, rowid <span class="hl-k">FROM</span> people <span class="hl-k">WHERE</span> name = &quot;Angela&quot; <span class="hl-k">LIMIT</span> <span class="hl-s">1</span>;</span>
+<span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">SELECT</span> &quot;Jane&quot;, rowid <span class="hl-k">FROM</span> people <span class="hl-k">WHERE</span> name = &quot;Ellen&quot; <span class="hl-k">LIMIT</span> <span class="hl-s">1</span>;</span>
+<span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> people <span class="hl-k">SELECT</span> &quot;Zoe&quot;, rowid <span class="hl-k">FROM</span> people <span class="hl-k">WHERE</span> name = &quot;Jane&quot; <span class="hl-k">LIMIT</span> <span class="hl-s">1</span>;</span></code></pre>
 </div>
 <h3 id="detecting-cycles">
   <a class="title" href="#detecting-cycles">Detecting cycles</a>
@@ -587,18 +587,18 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">const adjacencyMatrix = [</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 0, 0, 1], // =&gt; We change the last element of this row (Ellen's row, Zoe's column) from 0 to 1.</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 1, 0, 0],</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">const</span> adjacencyMatrix = [</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>], <span class="hl-c">// =&gt; We change the last element of this row (Ellen's row, Zoe's column) from 0 to 1.</span></span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
 <span class="code-line">];</span>
 <span class="code-line"></span>
-<span class="code-line">const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;Jane&quot;, &quot;Miranda&quot;, &quot;Zoe&quot;];</span>
+<span class="code-line"><span class="hl-k">const</span> nodes = [<span class="hl-s">&quot;Angela&quot;</span>, <span class="hl-s">&quot;Bella&quot;</span>, <span class="hl-s">&quot;Ellen&quot;</span>, <span class="hl-s">&quot;Jane&quot;</span>, <span class="hl-s">&quot;Miranda&quot;</span>, <span class="hl-s">&quot;Zoe&quot;</span>];</span>
 <span class="code-line"></span>
-<span class="code-line">const employeesTopologicallySorted = topologicalSort(structuredClone(adjacencyMatrix), nodes);</span></code></pre>
+<span class="code-line"><span class="hl-k">const</span> employeesTopologicallySorted = <span class="hl-f">topologicalSort</span>(<span class="hl-f">structuredClone</span>(adjacencyMatrix), nodes);</span></code></pre>
 </div>
 <p>And we get an error as expected:</p>
 <div class="code-block">
@@ -606,8 +606,8 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">/home/pg/my-code/blog/kahns_algorithm.js:63</span>
-<span class="code-line">    throw new Error(&quot;Graph has at least one cycle&quot;);</span>
+<pre><code class="language-shell"><span class="code-line">/home/pg/my-code/blog/kahns_algorithm.js:<span class="hl-s">63</span></span>
+<span class="code-line">    throw new <span class="hl-f">Error</span>(<span class="hl-s">&quot;Graph has at least one cycle&quot;</span>);</span>
 <span class="code-line">    ^</span>
 <span class="code-line"></span>
 <span class="code-line">Error: Graph has at least one cycle</span></code></pre>
@@ -624,21 +624,21 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">function hasMultipleRoots(adjacencyMatrix) {</span>
-<span class="code-line">  let countOfRowsWithOnlyZeroes = 0;</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">function</span> <span class="hl-f">hasMultipleRoots</span>(adjacencyMatrix) {</span>
+<span class="code-line">  <span class="hl-k">let</span> countOfRowsWithOnlyZeroes = <span class="hl-s">0</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (let row = 0; row &lt; adjacencyMatrix.length; row += 1) {</span>
-<span class="code-line">    let rowHasOnlyZeroes = true;</span>
-<span class="code-line">    for (let column = 0; column &lt; adjacencyMatrix.length; column += 1) {</span>
-<span class="code-line">      if (adjacencyMatrix[row][column] != 0) {</span>
-<span class="code-line">        rowHasOnlyZeroes = false;</span>
-<span class="code-line">        break;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-k">let</span> row = <span class="hl-s">0</span>; row &lt; adjacencyMatrix.length; row += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-k">let</span> rowHasOnlyZeroes = <span class="hl-s">true</span>;</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-k">let</span> column = <span class="hl-s">0</span>; column &lt; adjacencyMatrix.length; column += <span class="hl-s">1</span>) {</span>
+<span class="code-line">      <span class="hl-k">if</span> (adjacencyMatrix[row][column] != <span class="hl-s">0</span>) {</span>
+<span class="code-line">        rowHasOnlyZeroes = <span class="hl-s">false</span>;</span>
+<span class="code-line">        <span class="hl-k">break</span>;</span>
 <span class="code-line">      }</span>
 <span class="code-line">    }</span>
-<span class="code-line">    if (rowHasOnlyZeroes) countOfRowsWithOnlyZeroes += 1;</span>
+<span class="code-line">    <span class="hl-k">if</span> (rowHasOnlyZeroes) countOfRowsWithOnlyZeroes += <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return countOfRowsWithOnlyZeroes &gt; 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> countOfRowsWithOnlyZeroes &gt; <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Let's try it with our invalid example from above:</p>
@@ -647,20 +647,20 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">const adjacencyMatrix = [</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 0, 0, 0, 0],</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">const</span> adjacencyMatrix = [</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
 <span class="code-line">];</span>
 <span class="code-line"></span>
-<span class="code-line">const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;Jane&quot;, &quot;Miranda&quot;, &quot;Zoe&quot;, &quot;Kelly&quot;];</span>
+<span class="code-line"><span class="hl-k">const</span> nodes = [<span class="hl-s">&quot;Angela&quot;</span>, <span class="hl-s">&quot;Bella&quot;</span>, <span class="hl-s">&quot;Ellen&quot;</span>, <span class="hl-s">&quot;Jane&quot;</span>, <span class="hl-s">&quot;Miranda&quot;</span>, <span class="hl-s">&quot;Zoe&quot;</span>, <span class="hl-s">&quot;Kelly&quot;</span>];</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">console.log(hasMultipleRoots(adjacencyMatrix));</span></code></pre>
+<span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(<span class="hl-f">hasMultipleRoots</span>(adjacencyMatrix));</span></code></pre>
 </div>
 <p>And we get: <code>true</code>. With our previous (valid) example, we get: <code>false</code>.</p>
 <h2 id="playing-with-the-database">
@@ -673,7 +673,7 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT a.name as employee_name, COALESCE(b.name, '') as manager_name FROM people a LEFT JOIN people b ON a.manager = b.rowid;</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> a.name <span class="hl-k">as</span> employee_name, <span class="hl-f">COALESCE</span>(b.name, <span class="hl-s">''</span>) <span class="hl-k">as</span> manager_name <span class="hl-k">FROM</span> people a <span class="hl-k">LEFT</span> <span class="hl-k">JOIN</span> people b <span class="hl-k">ON</span> a.manager = b.rowid;</span></code></pre>
 </div>
 <p>To query the manager (N+1) and the manager's manager (N+2) of an employee:</p>
 <div class="code-block">
@@ -681,11 +681,11 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT COALESCE(n_plus_1.name, ''), COALESCE(n_plus_2.name, '')</span>
-<span class="code-line">FROM people employee</span>
-<span class="code-line">LEFT JOIN people n_plus_1 ON employee.manager = n_plus_1.rowid</span>
-<span class="code-line">LEFT JOIN people n_plus_2 ON n_plus_1.manager = n_plus_2.rowid</span>
-<span class="code-line">WHERE employee.name = ?</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> <span class="hl-f">COALESCE</span>(n_plus_1.name, <span class="hl-s">''</span>), <span class="hl-f">COALESCE</span>(n_plus_2.name, <span class="hl-s">''</span>)</span>
+<span class="code-line"><span class="hl-k">FROM</span> people employee</span>
+<span class="code-line"><span class="hl-k">LEFT</span> <span class="hl-k">JOIN</span> people n_plus_1 <span class="hl-k">ON</span> employee.manager = n_plus_1.rowid</span>
+<span class="code-line"><span class="hl-k">LEFT</span> <span class="hl-k">JOIN</span> people n_plus_2 <span class="hl-k">ON</span> n_plus_1.manager = n_plus_2.rowid</span>
+<span class="code-line"><span class="hl-k">WHERE</span> employee.name = ?</span></code></pre>
 </div>
 <p>We can also do this with hairy recursive Common Table Expression (CTE) but I'll leave that to the reader.</p>
 <h2 id="closing-thoughts">
@@ -706,106 +706,106 @@ Note that this algorithm is not capable by itself to point out which cycle there
     <span>Javascript</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-javascript"><span class="code-line">const adjacencyMatrix = [</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 1, 0, 0, 0],</span>
-<span class="code-line">  [1, 0, 0, 0, 0, 0],</span>
-<span class="code-line">  [0, 0, 0, 1, 0, 0],</span>
+<pre><code class="language-javascript"><span class="code-line"><span class="hl-k">const</span> adjacencyMatrix = [</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
+<span class="code-line">  [<span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>],</span>
 <span class="code-line">];</span>
 <span class="code-line"></span>
-<span class="code-line">const nodes = [&quot;Angela&quot;, &quot;Bella&quot;, &quot;Ellen&quot;, &quot;Jane&quot;, &quot;Miranda&quot;, &quot;Zoe&quot;];</span>
+<span class="code-line"><span class="hl-k">const</span> nodes = [<span class="hl-s">&quot;Angela&quot;</span>, <span class="hl-s">&quot;Bella&quot;</span>, <span class="hl-s">&quot;Ellen&quot;</span>, <span class="hl-s">&quot;Jane&quot;</span>, <span class="hl-s">&quot;Miranda&quot;</span>, <span class="hl-s">&quot;Zoe&quot;</span>];</span>
 <span class="code-line"></span>
-<span class="code-line">function hasNodeNoIncomingEdge(adjacencyMatrix, nodeIndex) {</span>
-<span class="code-line">  const column = nodeIndex;</span>
+<span class="code-line"><span class="hl-k">function</span> <span class="hl-f">hasNodeNoIncomingEdge</span>(adjacencyMatrix, nodeIndex) {</span>
+<span class="code-line">  <span class="hl-k">const</span> column = nodeIndex;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (let row = 0; row &lt; adjacencyMatrix.length; row += 1) {</span>
-<span class="code-line">    const cell = adjacencyMatrix[row][column];</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-k">let</span> row = <span class="hl-s">0</span>; row &lt; adjacencyMatrix.length; row += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-k">const</span> cell = adjacencyMatrix[row][column];</span>
 <span class="code-line"></span>
-<span class="code-line">    if (cell != 0) {</span>
-<span class="code-line">      return false;</span>
+<span class="code-line">    <span class="hl-k">if</span> (cell != <span class="hl-s">0</span>) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">false</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return true;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">true</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">function getNodesWithNoIncomingEdge(adjacencyMatrix, nodes) {</span>
-<span class="code-line">  return nodes.filter((_, i) =&gt; hasNodeNoIncomingEdge(adjacencyMatrix, i));</span>
+<span class="code-line"><span class="hl-k">function</span> <span class="hl-f">getNodesWithNoIncomingEdge</span>(adjacencyMatrix, nodes) {</span>
+<span class="code-line">  <span class="hl-k">return</span> nodes.<span class="hl-f">filter</span>((_, i) =&gt; <span class="hl-f">hasNodeNoIncomingEdge</span>(adjacencyMatrix, i));</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">function graphHasEdges(adjacencyMatrix) {</span>
-<span class="code-line">  for (let row = 0; row &lt; adjacencyMatrix.length; row += 1) {</span>
-<span class="code-line">    for (let column = 0; column &lt; adjacencyMatrix.length; column += 1) {</span>
-<span class="code-line">      if (adjacencyMatrix[row][column] == 1) return true;</span>
+<span class="code-line"><span class="hl-k">function</span> <span class="hl-f">graphHasEdges</span>(adjacencyMatrix) {</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-k">let</span> row = <span class="hl-s">0</span>; row &lt; adjacencyMatrix.length; row += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-k">let</span> column = <span class="hl-s">0</span>; column &lt; adjacencyMatrix.length; column += <span class="hl-s">1</span>) {</span>
+<span class="code-line">      <span class="hl-k">if</span> (adjacencyMatrix[row][column] == <span class="hl-s">1</span>) <span class="hl-k">return</span> <span class="hl-s">true</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return false;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">false</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">function topologicalSort(adjacencyMatrix) {</span>
-<span class="code-line">  const L = [];</span>
-<span class="code-line">  const S = getNodesWithNoIncomingEdge(adjacencyMatrix, nodes);</span>
+<span class="code-line"><span class="hl-k">function</span> <span class="hl-f">topologicalSort</span>(adjacencyMatrix) {</span>
+<span class="code-line">  <span class="hl-k">const</span> L = [];</span>
+<span class="code-line">  <span class="hl-k">const</span> S = <span class="hl-f">getNodesWithNoIncomingEdge</span>(adjacencyMatrix, nodes);</span>
 <span class="code-line"></span>
-<span class="code-line">  while (S.length &gt; 0) {</span>
-<span class="code-line">    const node = S.pop();</span>
-<span class="code-line">    L.push(node);</span>
-<span class="code-line">    const nodeIndex = nodes.indexOf(node);</span>
+<span class="code-line">  <span class="hl-k">while</span> (S.length &gt; <span class="hl-s">0</span>) {</span>
+<span class="code-line">    <span class="hl-k">const</span> node = S.<span class="hl-f">pop</span>();</span>
+<span class="code-line">    L.<span class="hl-f">push</span>(node);</span>
+<span class="code-line">    <span class="hl-k">const</span> nodeIndex = nodes.<span class="hl-f">indexOf</span>(node);</span>
 <span class="code-line"></span>
-<span class="code-line">    for (let mIndex = 0; mIndex &lt; nodes.length; mIndex += 1) {</span>
-<span class="code-line">      const hasEdgeFromNtoM = adjacencyMatrix[nodeIndex][mIndex];</span>
-<span class="code-line">      if (!hasEdgeFromNtoM) continue;</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-k">let</span> mIndex = <span class="hl-s">0</span>; mIndex &lt; nodes.length; mIndex += <span class="hl-s">1</span>) {</span>
+<span class="code-line">      <span class="hl-k">const</span> hasEdgeFromNtoM = adjacencyMatrix[nodeIndex][mIndex];</span>
+<span class="code-line">      <span class="hl-k">if</span> (!hasEdgeFromNtoM) <span class="hl-k">continue</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">      adjacencyMatrix[nodeIndex][mIndex] = 0;</span>
+<span class="code-line">      adjacencyMatrix[nodeIndex][mIndex] = <span class="hl-s">0</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">      if (hasNodeNoIncomingEdge(adjacencyMatrix, mIndex)) {</span>
-<span class="code-line">        const m = nodes[mIndex];</span>
-<span class="code-line">        S.push(m);</span>
+<span class="code-line">      <span class="hl-k">if</span> (<span class="hl-f">hasNodeNoIncomingEdge</span>(adjacencyMatrix, mIndex)) {</span>
+<span class="code-line">        <span class="hl-k">const</span> m = nodes[mIndex];</span>
+<span class="code-line">        S.<span class="hl-f">push</span>(m);</span>
 <span class="code-line">      }</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  if (graphHasEdges(adjacencyMatrix)) {</span>
-<span class="code-line">    throw new Error(&quot;Graph has at least one cycle&quot;);</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">graphHasEdges</span>(adjacencyMatrix)) {</span>
+<span class="code-line">    <span class="hl-k">throw</span> <span class="hl-k">new</span> <span class="hl-t">Error</span>(<span class="hl-s">&quot;Graph has at least one cycle&quot;</span>);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return L;</span>
+<span class="code-line">  <span class="hl-k">return</span> L;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">function hasMultipleRoots(adjacencyMatrix) {</span>
-<span class="code-line">  let countOfRowsWithOnlyZeroes = 0;</span>
+<span class="code-line"><span class="hl-k">function</span> <span class="hl-f">hasMultipleRoots</span>(adjacencyMatrix) {</span>
+<span class="code-line">  <span class="hl-k">let</span> countOfRowsWithOnlyZeroes = <span class="hl-s">0</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (let row = 0; row &lt; adjacencyMatrix.length; row += 1) {</span>
-<span class="code-line">    let rowHasOnlyZeroes = true;</span>
-<span class="code-line">    for (let column = 0; column &lt; adjacencyMatrix.length; column += 1) {</span>
-<span class="code-line">      if (adjacencyMatrix[row][column] != 0) {</span>
-<span class="code-line">        rowHasOnlyZeroes = false;</span>
-<span class="code-line">        break;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-k">let</span> row = <span class="hl-s">0</span>; row &lt; adjacencyMatrix.length; row += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-k">let</span> rowHasOnlyZeroes = <span class="hl-s">true</span>;</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-k">let</span> column = <span class="hl-s">0</span>; column &lt; adjacencyMatrix.length; column += <span class="hl-s">1</span>) {</span>
+<span class="code-line">      <span class="hl-k">if</span> (adjacencyMatrix[row][column] != <span class="hl-s">0</span>) {</span>
+<span class="code-line">        rowHasOnlyZeroes = <span class="hl-s">false</span>;</span>
+<span class="code-line">        <span class="hl-k">break</span>;</span>
 <span class="code-line">      }</span>
 <span class="code-line">    }</span>
-<span class="code-line">    if (rowHasOnlyZeroes) countOfRowsWithOnlyZeroes += 1;</span>
+<span class="code-line">    <span class="hl-k">if</span> (rowHasOnlyZeroes) countOfRowsWithOnlyZeroes += <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return countOfRowsWithOnlyZeroes &gt; 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> countOfRowsWithOnlyZeroes &gt; <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">console.log(hasMultipleRoots(adjacencyMatrix));</span>
-<span class="code-line">const employeesTopologicallySorted = topologicalSort(structuredClone(adjacencyMatrix), nodes);</span>
-<span class="code-line">console.log(employeesTopologicallySorted);</span>
+<span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(<span class="hl-f">hasMultipleRoots</span>(adjacencyMatrix));</span>
+<span class="code-line"><span class="hl-k">const</span> employeesTopologicallySorted = <span class="hl-f">topologicalSort</span>(<span class="hl-f">structuredClone</span>(adjacencyMatrix), nodes);</span>
+<span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(employeesTopologicallySorted);</span>
 <span class="code-line"></span>
-<span class="code-line">const root = employeesTopologicallySorted[employeesTopologicallySorted.length - 1];</span>
-<span class="code-line">console.log(`INSERT INTO people VALUES(&quot;${root}&quot;, NULL)`);</span>
+<span class="code-line"><span class="hl-k">const</span> root = employeesTopologicallySorted[employeesTopologicallySorted.length - <span class="hl-s">1</span>];</span>
+<span class="code-line"><span class="hl-k">console</span>.<span class="hl-f">log</span>(<span class="hl-s">`INSERT INTO people VALUES(&quot;${root}&quot;, NULL)`</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">for (let i = employeesTopologicallySorted.length - 2; i &gt;= 0; i -= 1) {</span>
-<span class="code-line">  const employee = employeesTopologicallySorted[i];</span>
-<span class="code-line">  const employeeIndex = nodes.indexOf(employee);</span>
+<span class="code-line"><span class="hl-k">for</span> (<span class="hl-k">let</span> i = employeesTopologicallySorted.length - <span class="hl-s">2</span>; i &gt;= <span class="hl-s">0</span>; i -= <span class="hl-s">1</span>) {</span>
+<span class="code-line">  <span class="hl-k">const</span> employee = employeesTopologicallySorted[i];</span>
+<span class="code-line">  <span class="hl-k">const</span> employeeIndex = nodes.<span class="hl-f">indexOf</span>(employee);</span>
 <span class="code-line"></span>
-<span class="code-line">  const managerIndex = adjacencyMatrix[employeeIndex].indexOf(1);</span>
-<span class="code-line">  const manager = nodes[managerIndex];</span>
-<span class="code-line">  console.log(</span>
-<span class="code-line">    `INSERT INTO people SELECT &quot;${employee}&quot;, rowid FROM people WHERE name = &quot;${manager}&quot; LIMIT 1;`,</span>
+<span class="code-line">  <span class="hl-k">const</span> managerIndex = adjacencyMatrix[employeeIndex].<span class="hl-f">indexOf</span>(<span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-k">const</span> manager = nodes[managerIndex];</span>
+<span class="code-line">  <span class="hl-k">console</span>.<span class="hl-f">log</span>(</span>
+<span class="code-line">    <span class="hl-s">`INSERT INTO people SELECT &quot;${employee}&quot;, rowid FROM people WHERE name = &quot;${manager}&quot; LIMIT 1;`</span>,</span>
 <span class="code-line">  );</span>
 <span class="code-line">}</span></code></pre>
 </div>

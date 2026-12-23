@@ -95,9 +95,9 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">func (mux *ServeMux) HandleFunc(pattern string, handler func(ResponseWriter, *Request))</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">func</span> (mux *ServeMux) <span class="hl-f">HandleFunc</span>(pattern <span class="hl-t">string</span>, handler <span class="hl-k">func</span>(ResponseWriter, *Request))</span>
 <span class="code-line"></span>
-<span class="code-line">func HandleFunc(pattern string, handler func(ResponseWriter, *Request)) </span></code></pre>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">HandleFunc</span>(pattern <span class="hl-t">string</span>, handler <span class="hl-k">func</span>(ResponseWriter, *Request)) </span></code></pre>
 </div>
 <p>We are interested only in the first argument (<code>pattern</code>), which gets passed as a pointer in <code>arg1</code> and length in <code>arg2</code>.
 And so the DTrace invocation is:</p>
@@ -106,7 +106,7 @@ And so the DTrace invocation is:</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -n 'pid$target::net?http*HandleFunc:entry {printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));}' -c &quot;./kratos serve -c $HOME/.kratos.yml --dev&quot; -x strsize=16K -b 4G -q</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -n <span class="hl-s">'pid$target::net?http*HandleFunc:entry {printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));}'</span> -c <span class="hl-s">&quot;./kratos serve -c $HOME/.kratos.yml --dev&quot;</span> -x strsize=<span class="hl-s">16K</span> -b <span class="hl-s">4G</span> -q</span></code></pre>
 </div>
 <p>And we see no less than 248 HTTP routes are registered, and we also see the HTTP method for each route (that's how the Go API works, the method is passed in the same string as the route):</p>
 <div class="code-block">

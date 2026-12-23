@@ -173,14 +173,14 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">fn main() {</span>
-<span class="code-line">    let mut x = 1;</span>
-<span class="code-line">    unsafe {</span>
-<span class="code-line">        let a: *mut usize = &amp;mut x;</span>
-<span class="code-line">        let b: *mut usize = &amp;mut x;</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">    <span class="hl-k">let</span> <span class="hl-k">mut</span> x = <span class="hl-s">1</span>;</span>
+<span class="code-line">    <span class="hl-k">unsafe</span> {</span>
+<span class="code-line">        <span class="hl-k">let</span> a: *<span class="hl-k">mut</span> <span class="hl-t">usize</span> = &amp;<span class="hl-k">mut</span> x;</span>
+<span class="code-line">        <span class="hl-k">let</span> b: *<span class="hl-k">mut</span> <span class="hl-t">usize</span> = &amp;<span class="hl-k">mut</span> x;</span>
 <span class="code-line"></span>
-<span class="code-line">        *a = 2;</span>
-<span class="code-line">        *b = 3;</span>
+<span class="code-line">        *a = <span class="hl-s">2</span>;</span>
+<span class="code-line">        *b = <span class="hl-s">3</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -192,7 +192,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo +nightly-2024-09-01 miri r</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo +nightly-2024-09-01 miri r</span>
 <span class="code-line">error: Undefined Behavior: attempting a write access using &lt;2883&gt; at alloc1335[0x0], but that tag does not exist in the borrow stack for this location</span>
 <span class="code-line"> --&gt; src/main.rs:7:9</span>
 <span class="code-line">  |</span>
@@ -250,11 +250,11 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">void* handle = MYLIB_init();</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-t">void</span>* handle = <span class="hl-f">MYLIB_init</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">// Do some stuff with the handle...</span>
+<span class="code-line"><span class="hl-c">// Do some stuff with the handle...</span></span>
 <span class="code-line"></span>
-<span class="code-line">MYLIB_release(handle);</span></code></pre>
+<span class="code-line"><span class="hl-f">MYLIB_release</span>(handle);</span></code></pre>
 </div>
 <p>Under the hood, <code>MYLIB_init</code> allocates some memory and <code>MYLIB_release()</code> frees it. This is a very usual pattern in C libraries, e.g. <code>curl_easy_init()/curl_easy_cleanup()</code>.</p>
 <p>So immediately, you are thinking: well, it's easy to forget to call <code>MYLIB_release</code> in some code paths, and thus leak memory. And you'd be right. So let's implement them to illustrate. We are good principled developers so we write a Rust test:</p>
@@ -263,34 +263,34 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_init() -&gt; *mut std::ffi::c_void {</span>
-<span class="code-line">    let alloc = Box::leak(Box::new(1usize));</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_init</span>() -&gt; *<span class="hl-k">mut</span> std::ffi::c_void {</span>
+<span class="code-line">    <span class="hl-k">let</span> alloc = <span class="hl-t">Box</span>::<span class="hl-f">leak</span>(<span class="hl-t">Box</span>::<span class="hl-f">new</span>(<span class="hl-s">1usize</span>));</span>
 <span class="code-line"></span>
-<span class="code-line">    alloc as *mut usize as *mut std::ffi::c_void</span>
+<span class="code-line">    alloc <span class="hl-k">as</span> *<span class="hl-k">mut</span> <span class="hl-t">usize</span> <span class="hl-k">as</span> *<span class="hl-k">mut</span> std::ffi::c_void</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_do_stuff(_handle: *mut std::ffi::c_void) {</span>
-<span class="code-line">    // Do some stuff.</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_do_stuff</span>(_handle: *<span class="hl-k">mut</span> std::ffi::c_void) {</span>
+<span class="code-line">    <span class="hl-c">// Do some stuff.</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_release(handle: *mut std::ffi::c_void) {</span>
-<span class="code-line">    let _ = unsafe { Box::from_raw(handle as *mut usize) };</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_release</span>(handle: *<span class="hl-k">mut</span> std::ffi::c_void) {</span>
+<span class="code-line">    <span class="hl-k">let</span> _ = <span class="hl-k">unsafe</span> { <span class="hl-t">Box</span>::<span class="hl-f">from_raw</span>(handle <span class="hl-k">as</span> *<span class="hl-k">mut</span> <span class="hl-t">usize</span>) };</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">fn main() {}</span>
+<span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">main</span>() {}</span>
 <span class="code-line"></span>
-<span class="code-line">#[cfg(test)]</span>
-<span class="code-line">mod test {</span>
-<span class="code-line">    #[test]</span>
-<span class="code-line">    fn test_init_release() {</span>
-<span class="code-line">        let x = super::MYLIB_init();</span>
+<span class="code-line"><span class="hl-m">#[cfg(test)]</span></span>
+<span class="code-line"><span class="hl-k">mod</span> test {</span>
+<span class="code-line">    <span class="hl-m">#[test]</span></span>
+<span class="code-line">    <span class="hl-k">fn</span> <span class="hl-f">test_init_release</span>() {</span>
+<span class="code-line">        <span class="hl-k">let</span> x = <span class="hl-k">super</span>::<span class="hl-f">MYLIB_init</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">        super::MYLIB_do_stuff(x);</span>
+<span class="code-line">        <span class="hl-k">super</span>::<span class="hl-f">MYLIB_do_stuff</span>(x);</span>
 <span class="code-line"></span>
-<span class="code-line">        super::MYLIB_release(x);</span>
+<span class="code-line">        <span class="hl-k">super</span>::<span class="hl-f">MYLIB_release</span>(x);</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
 </div>

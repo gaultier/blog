@@ -156,9 +156,9 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-kotlin"><span class="code-line"> tasks.withType&lt;Test&gt; {</span>
-<span class="code-line">     useJUnitPlatform()</span>
-<span class="code-line">     reports.html.isEnabled = false</span>
-<span class="code-line">     reports.junitXml.isEnabled = false</span>
+<span class="code-line">     <span class="hl-f">useJUnitPlatform</span>()</span>
+<span class="code-line">     reports.html.isEnabled = <span class="hl-s">false</span></span>
+<span class="code-line">     reports.junitXml.isEnabled = <span class="hl-s">false</span></span>
 <span class="code-line"> }</span></code></pre>
 </div>
 </li>
@@ -191,7 +191,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ printf '/* eslint-disable */\n\n' | cat - foo.js &gt; foo_tmp &amp;&amp; mv foo_tmp foo.js</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">printf</span> <span class="hl-s">'/* eslint-disable */\n\n'</span> | <span class="hl-t">cat</span> - foo.js &gt; foo_tmp &amp;&amp; <span class="hl-t">mv</span> foo_tmp foo.js</span></code></pre>
 </div>
 <p>which involves reading the whole file, copying it, and renaming it, we can do:</p>
 <div class="code-block">
@@ -199,7 +199,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sed -i '1s#^#/* eslint-disable */ #' foo.js</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> sed -i <span class="hl-s">'1s#^#/* eslint-disable */ #'</span> foo.js</span></code></pre>
 </div>
 <p>which is simpler.</p>
 </li>

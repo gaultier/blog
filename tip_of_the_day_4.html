@@ -94,22 +94,22 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">fn decode_foo(input: &amp;[u8]) -&gt; Result&lt;(&amp;[u8], [u8; 33]), Error&gt; {</span>
-<span class="code-line">    if input.len() &lt; 33 {</span>
-<span class="code-line">        return Err(Error::InvalidData);</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">decode_foo</span>(input: &amp;[<span class="hl-t">u8</span>]) -&gt; <span class="hl-t">Result</span>&lt;(&amp;[<span class="hl-t">u8</span>], [<span class="hl-t">u8</span>; <span class="hl-s">33</span>]), <span class="hl-t">Error</span>&gt; {</span>
+<span class="code-line">    <span class="hl-k">if</span> input.<span class="hl-f">len</span>() &lt; <span class="hl-s">33</span> {</span>
+<span class="code-line">        <span class="hl-k">return</span> <span class="hl-s">Err</span>(<span class="hl-t">Error</span>::<span class="hl-t">InvalidData</span>);</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    let (left, right) = input.split_at(33);</span>
-<span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err) =&gt; {</span>
-<span class="code-line">            let err_s = err.to_string(); // &lt;= Here is the compilation error.</span>
-<span class="code-line">            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err_s);</span>
-<span class="code-line">            return Err(Error::InvalidData);</span>
+<span class="code-line">    <span class="hl-k">let</span> (left, right) = input.<span class="hl-f">split_at</span>(<span class="hl-s">33</span>);</span>
+<span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err) =&gt; {</span>
+<span class="code-line">            <span class="hl-k">let</span> err_s = err.<span class="hl-f">to_string</span>(); <span class="hl-c">// &lt;= Here is the compilation error.</span></span>
+<span class="code-line">            <span class="hl-f">eprintln</span>!(<span class="hl-s">&quot;failed to decode data, wrong length: {}&quot;</span>, err_s);</span>
+<span class="code-line">            <span class="hl-k">return</span> <span class="hl-s">Err</span>(<span class="hl-t">Error</span>::<span class="hl-t">InvalidData</span>);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    Ok((right, value))</span>
+<span class="code-line">    <span class="hl-s">Ok</span>((right, value))</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <div class="code-block">
@@ -131,10 +131,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err: TryFromSliceError) =&gt; {</span>
-<span class="code-line">            // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err: <span class="hl-t">TryFromSliceError</span>) =&gt; {</span>
+<span class="code-line">            <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>
@@ -158,10 +158,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err::&lt;_, TryFromSliceError&gt;(err) =&gt; {</span>
-<span class="code-line">            // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>::&lt;_, <span class="hl-t">TryFromSliceError</span>&gt;(err) =&gt; {</span>
+<span class="code-line">            <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>
@@ -173,10 +173,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Result::&lt;_, TryFromSliceError&gt;::Err(err) =&gt; {</span>
-<span class="code-line">          // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-t">Result</span>::&lt;_, <span class="hl-t">TryFromSliceError</span>&gt;::<span class="hl-s">Err</span>(err) =&gt; {</span>
+<span class="code-line">          <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">     };</span></code></pre>
 </div>
@@ -187,10 +187,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value: [u8; 33] = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err) =&gt; {</span>
-<span class="code-line">          // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value: [<span class="hl-t">u8</span>; <span class="hl-s">33</span>] = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err) =&gt; {</span>
+<span class="code-line">          <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>
@@ -201,13 +201,13 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err) =&gt; {</span>
-<span class="code-line">            let err: TryFromSliceError = err; // &lt;= Here.</span>
-<span class="code-line">            let err_s = err.to_string();</span>
-<span class="code-line">            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err_s);</span>
-<span class="code-line">            return Err(Error::InvalidData);</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err) =&gt; {</span>
+<span class="code-line">            <span class="hl-k">let</span> err: <span class="hl-t">TryFromSliceError</span> = err; <span class="hl-c">// &lt;= Here.</span></span>
+<span class="code-line">            <span class="hl-k">let</span> err_s = err.<span class="hl-f">to_string</span>();</span>
+<span class="code-line">            <span class="hl-f">eprintln</span>!(<span class="hl-s">&quot;failed to decode data, wrong length: {}&quot;</span>, err_s);</span>
+<span class="code-line">            <span class="hl-k">return</span> <span class="hl-s">Err</span>(<span class="hl-t">Error</span>::<span class="hl-t">InvalidData</span>);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>
@@ -218,10 +218,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err @ TryFromSliceError { .. }) =&gt; {</span>
-<span class="code-line">          // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err @ <span class="hl-t">TryFromSliceError</span> { .. }) =&gt; {</span>
+<span class="code-line">          <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">     };</span></code></pre>
 </div>
@@ -233,10 +233,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match TryInto::&lt;[u8; 33]&gt;::try_into(left) {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err) =&gt; {</span>
-<span class="code-line">          // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> <span class="hl-t">TryInto</span>::&lt;[<span class="hl-t">u8</span>; <span class="hl-s">33</span>]&gt;::<span class="hl-f">try_into</span>(left) {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err) =&gt; {</span>
+<span class="code-line">          <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>
@@ -247,11 +247,11 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err(err) =&gt; {</span>
-<span class="code-line">            eprintln!(&quot;failed to decode data, wrong length: {}&quot;, err);</span>
-<span class="code-line">            return Err(Error::InvalidData);</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>(err) =&gt; {</span>
+<span class="code-line">            <span class="hl-f">eprintln</span>!(<span class="hl-s">&quot;failed to decode data, wrong length: {}&quot;</span>, err);</span>
+<span class="code-line">            <span class="hl-k">return</span> <span class="hl-s">Err</span>(<span class="hl-t">Error</span>::<span class="hl-t">InvalidData</span>);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>
@@ -264,10 +264,10 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    let value = match left.try_into() {</span>
-<span class="code-line">        Ok(v) =&gt; v,</span>
-<span class="code-line">        Err::&lt;_, bool&gt;(err) =&gt; {</span>
-<span class="code-line">          // [...]</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">let</span> value = <span class="hl-k">match</span> left.<span class="hl-f">try_into</span>() {</span>
+<span class="code-line">        <span class="hl-s">Ok</span>(v) =&gt; v,</span>
+<span class="code-line">        <span class="hl-s">Err</span>::&lt;_, <span class="hl-t">bool</span>&gt;(err) =&gt; {</span>
+<span class="code-line">          <span class="hl-c">// [...]</span></span>
 <span class="code-line">        }</span>
 <span class="code-line">    };</span></code></pre>
 </div>

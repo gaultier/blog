@@ -138,17 +138,17 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[repr(C)]</span>
-<span class="code-line">pub struct Foo {</span>
-<span class="code-line">    value: usize,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">struct</span> <span class="hl-t">Foo</span> {</span>
+<span class="code-line">    value: <span class="hl-t">usize</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_get_foos(out_foos: *mut *mut Foo, out_foos_count: &amp;mut usize) -&gt; i32 {</span>
-<span class="code-line">    let res = vec![Foo { value: 42 }, Foo { value: 99 }];</span>
-<span class="code-line">    *out_foos_count = res.len();</span>
-<span class="code-line">    unsafe { *out_foos = res.leak().as_mut_ptr() };</span>
-<span class="code-line">    0</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_get_foos</span>(out_foos: *<span class="hl-k">mut</span> *<span class="hl-k">mut</span> <span class="hl-t">Foo</span>, out_foos_count: &amp;<span class="hl-k">mut</span> <span class="hl-t">usize</span>) -&gt; <span class="hl-t">i32</span> {</span>
+<span class="code-line">    <span class="hl-k">let</span> res = <span class="hl-f">vec</span>![<span class="hl-t">Foo</span> { value: <span class="hl-s">42</span> }, <span class="hl-t">Foo</span> { value: <span class="hl-s">99</span> }];</span>
+<span class="code-line">    *out_foos_count = res.<span class="hl-f">len</span>();</span>
+<span class="code-line">    <span class="hl-k">unsafe</span> { *out_foos = res.<span class="hl-f">leak</span>().<span class="hl-f">as_mut_ptr</span>() };</span>
+<span class="code-line">    <span class="hl-s">0</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>It allocates and returns a dynamically allocated array as a pointer and a length. Of course in reality, <code>Foo</code> has many fields and the values are not known in advance but what happens is that we send messages to a Smartcard to ask it to send us a piece of data residing on it, and it replies with some encoded messages that our library decodes and returns to the user.</p>
@@ -158,10 +158,10 @@ Do not edit it by hand.
     <span>Toml</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-toml"><span class="code-line"># Cargo.toml</span>
+<pre><code class="language-toml"><span class="code-line"><span class="hl-c"># Cargo.toml</span></span>
 <span class="code-line"></span>
 <span class="code-line">[lib]</span>
-<span class="code-line">crate-type = [&quot;staticlib&quot;]</span></code></pre>
+<span class="code-line">crate-type = [<span class="hl-s">&quot;staticlib&quot;</span>]</span></code></pre>
 </div>
 <p>It's a straightforward API, so I generate the corresponding C header with cbindgen:</p>
 <div class="code-block">
@@ -169,7 +169,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cbindgen -v src/lib.rs --lang=c -o mylib.h</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cbindgen -v src/lib.rs --lang=c -o mylib.h</span></code></pre>
 </div>
 <p>And I get:</p>
 <div class="code-block">
@@ -177,16 +177,16 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;stdarg.h&gt;</span>
-<span class="code-line">#include &lt;stdbool.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;stdlib.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;stdarg.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdbool.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdlib.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct Foo {</span>
-<span class="code-line">  uintptr_t value;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> Foo {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> value;</span>
 <span class="code-line">} Foo;</span>
 <span class="code-line"></span>
-<span class="code-line">int32_t MYLIB_get_foos(struct Foo **out_foos, uintptr_t *out_foos_count);</span></code></pre>
+<span class="code-line"><span class="hl-t">int32_t</span> <span class="hl-f">MYLIB_get_foos</span>(<span class="hl-k">struct</span> Foo **out_foos, <span class="hl-t">uintptr_t</span> *out_foos_count);</span></code></pre>
 </div>
 <p>I can now use it from C so:</p>
 <div class="code-block">
@@ -194,22 +194,22 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &quot;mylib.h&quot;</span>
-<span class="code-line">#include &lt;assert.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
-<span class="code-line">#include &lt;stdlib.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &quot;mylib.h&quot;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;assert.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdlib.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
-<span class="code-line">  Foo *foos = NULL;</span>
-<span class="code-line">  size_t foos_count = 0;</span>
-<span class="code-line">  assert(0 == MYLIB_get_foos(&amp;foos, &amp;foos_count));</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  Foo *foos = <span class="hl-s">NULL</span>;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> foos_count = <span class="hl-s">0</span>;</span>
+<span class="code-line">  <span class="hl-f">assert</span>(<span class="hl-s">0</span> == <span class="hl-f">MYLIB_get_foos</span>(&amp;foos, &amp;foos_count));</span>
 <span class="code-line"></span>
-<span class="code-line">  for (size_t i = 0; i &lt; foos_count; i++) {</span>
-<span class="code-line">    printf(&quot;%lu\n&quot;, foos[i].value);</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">size_t</span> i = <span class="hl-s">0</span>; i &lt; foos_count; i++) {</span>
+<span class="code-line">    <span class="hl-t">printf</span>(<span class="hl-s">&quot;%lu\n&quot;</span>, foos[i].value);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  if (NULL != foos) {</span>
-<span class="code-line">    free(foos);</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-s">NULL</span> != foos) {</span>
+<span class="code-line">    <span class="hl-t">free</span>(foos);</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -224,13 +224,13 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[cfg(test)]</span>
-<span class="code-line">mod tests {</span>
-<span class="code-line">    #[test]</span>
-<span class="code-line">    fn test_get_foos() {</span>
-<span class="code-line">        let mut foos = std::ptr::null_mut();</span>
-<span class="code-line">        let mut foos_count = 0;</span>
-<span class="code-line">        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos, &amp;mut foos_count));</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[cfg(test)]</span></span>
+<span class="code-line"><span class="hl-k">mod</span> tests {</span>
+<span class="code-line">    <span class="hl-m">#[test]</span></span>
+<span class="code-line">    <span class="hl-k">fn</span> <span class="hl-f">test_get_foos</span>() {</span>
+<span class="code-line">        <span class="hl-k">let</span> <span class="hl-k">mut</span> foos = std::ptr::<span class="hl-f">null_mut</span>();</span>
+<span class="code-line">        <span class="hl-k">let</span> <span class="hl-k">mut</span> foos_count = <span class="hl-s">0</span>;</span>
+<span class="code-line">        <span class="hl-f">assert_eq</span>!(<span class="hl-s">0</span>, <span class="hl-k">super</span>::<span class="hl-f">MYLIB_get_foos</span>(&amp;<span class="hl-k">mut</span> foos, &amp;<span class="hl-k">mut</span> foos_count));</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -240,7 +240,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo test</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo <span class="hl-t">test</span></span>
 <span class="code-line">...</span>
 <span class="code-line">running 1 test</span>
 <span class="code-line">test tests::test_get_foos ... ok</span>
@@ -252,7 +252,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo +nightly miri test</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo +nightly miri <span class="hl-t">test</span></span>
 <span class="code-line">...</span>
 <span class="code-line">error: memory leaked: alloc59029 (Rust heap, size: 16, align: 8), allocated here:</span>
 <span class="code-line">...</span></code></pre>
@@ -268,11 +268,11 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    #[test]</span>
-<span class="code-line">    fn test_get_foos() {</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-m">#[test]</span></span>
+<span class="code-line">    <span class="hl-k">fn</span> <span class="hl-f">test_get_foos</span>() {</span>
 <span class="code-line">        ...</span>
 <span class="code-line"></span>
-<span class="code-line">        unsafe { libc::free(foos as *mut std::ffi::c_void) };</span>
+<span class="code-line">        <span class="hl-k">unsafe</span> { libc::<span class="hl-f">free</span>(foos <span class="hl-k">as</span> *<span class="hl-k">mut</span> std::ffi::c_void) };</span>
 <span class="code-line">    }</span></code></pre>
 </div>
 <p>The test passes, great. Let's try with Miri:</p>
@@ -281,7 +281,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo +nightly miri test</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo +nightly miri <span class="hl-t">test</span></span>
 <span class="code-line">...</span>
 <span class="code-line"> error: Undefined Behavior: deallocating alloc59029, which is Rust heap memory, using C heap deallocation operation</span>
 <span class="code-line">...</span></code></pre>
@@ -292,7 +292,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ strace -k -v -e brk ./a.out</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> strace -k -v -e brk ./a.out</span>
 <span class="code-line">...</span>
 <span class="code-line">brk(0x213c0000)                         = 0x213c0000</span>
 <span class="code-line"> &gt; /usr/lib64/libc.so.6(brk+0xb) [0x10fa9b]</span>
@@ -329,8 +329,8 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">  if (capacity &gt; 0) {</span>
-<span class="code-line">    free(foos);</span>
+<pre><code class="language-c"><span class="code-line">  <span class="hl-k">if</span> (capacity &gt; <span class="hl-s">0</span>) {</span>
+<span class="code-line">    <span class="hl-t">free</span>(foos);</span>
 <span class="code-line">  }</span></code></pre>
 </div>
 <p>Let's ignore for now that this will surprise every C developer out there that have been doing <code>if (NULL != ptr) free(ptr)</code> for 50 years now.</p>
@@ -340,7 +340,7 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    unsafe fn deallocate(&amp;self, ptr: NonNull&lt;u8&gt;, layout: Layout);</span></code></pre>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-k">unsafe</span> <span class="hl-k">fn</span> <span class="hl-f">deallocate</span>(&amp;<span class="hl-k">self</span>, ptr: <span class="hl-t">NonNull</span>&lt;<span class="hl-t">u8</span>&gt;, layout: <span class="hl-t">Layout</span>);</span></code></pre>
 </div>
 <p>Not sure where the implementation is located... Ok, let's move on.</p>
 <p>Let's stay on the safe side and assume that we ought to use <code>Vec::from_raw_parts</code> and let the <code>Vec</code> free the memory when it gets dropped at the end of the scope. The only problem is: This function requires the pointer, the length, <em>and the capacity</em>. Wait, but we lost the capacity when we returned the pointer + length to the caller in <code>MYLIB_get_foos()</code>, and the caller <em>does not care one bit about the capacity</em>! It's irrelevant to them! At work, the mobile developers using our library rightfully asked: wait, what is this <code>cap</code> field? Why do I care? What do I do with it? If you are used to manually managing your own memory, this is a very old concept, but if you are used to a Garbage Collector, it's very much new.</p>
@@ -354,12 +354,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    #[test]</span>
-<span class="code-line">    fn test_get_foos() {</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-m">#[test]</span></span>
+<span class="code-line">    <span class="hl-k">fn</span> <span class="hl-f">test_get_foos</span>() {</span>
 <span class="code-line">        ...</span>
 <span class="code-line"></span>
-<span class="code-line">        unsafe {</span>
-<span class="code-line">            let _ = Box::from_raw(foos);</span>
+<span class="code-line">        <span class="hl-k">unsafe</span> {</span>
+<span class="code-line">            <span class="hl-k">let</span> _ = <span class="hl-t">Box</span>::<span class="hl-f">from_raw</span>(foos);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    }</span></code></pre>
 </div>
@@ -370,7 +370,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo +nightly miri test</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo +nightly miri <span class="hl-t">test</span></span>
 <span class="code-line">...</span>
 <span class="code-line"> incorrect layout on deallocation: alloc59029 has size 16 and alignment 8, but gave size 8 and alignment 8</span>
 <span class="code-line">...</span></code></pre>
@@ -388,12 +388,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">/// Owning Array i.e. `Vec&lt;T&gt;` in Rust or `std::vector&lt;T&gt;` in C++.</span>
-<span class="code-line">#[repr(C)]</span>
-<span class="code-line">pub struct OwningArrayC&lt;T&gt; {</span>
-<span class="code-line">    pub data: *mut T,</span>
-<span class="code-line">    pub len: usize,</span>
-<span class="code-line">    pub cap: usize,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-c">/// Owning Array i.e. `Vec&lt;T&gt;` in Rust or `std::vector&lt;T&gt;` in C++.</span></span>
+<span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">struct</span> <span class="hl-t">OwningArrayC</span>&lt;T&gt; {</span>
+<span class="code-line">    <span class="hl-k">pub</span> data: *<span class="hl-k">mut</span> T,</span>
+<span class="code-line">    <span class="hl-k">pub</span> len: <span class="hl-t">usize</span>,</span>
+<span class="code-line">    <span class="hl-k">pub</span> cap: <span class="hl-t">usize</span>,</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>It clearly signifies to the caller that they are in charge of freeing the memory, and also it carries the capacity of the <code>Vec</code> with it, so it's not lost.</p>
@@ -404,25 +404,25 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_get_foos(out_foos: &amp;mut OwningArrayC&lt;Foo&gt;) -&gt; i32 {</span>
-<span class="code-line">    let res = vec![Foo { value: 42 }, Foo { value: 99 }];</span>
-<span class="code-line">    let len = res.len();</span>
-<span class="code-line">    let cap = res.capacity();</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_get_foos</span>(out_foos: &amp;<span class="hl-k">mut</span> <span class="hl-t">OwningArrayC</span>&lt;<span class="hl-t">Foo</span>&gt;) -&gt; <span class="hl-t">i32</span> {</span>
+<span class="code-line">    <span class="hl-k">let</span> res = <span class="hl-f">vec</span>![<span class="hl-t">Foo</span> { value: <span class="hl-s">42</span> }, <span class="hl-t">Foo</span> { value: <span class="hl-s">99</span> }];</span>
+<span class="code-line">    <span class="hl-k">let</span> len = res.<span class="hl-f">len</span>();</span>
+<span class="code-line">    <span class="hl-k">let</span> cap = res.<span class="hl-f">capacity</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">    *out_foos = OwningArrayC {</span>
-<span class="code-line">        data: res.leak().as_mut_ptr(),</span>
+<span class="code-line">    *out_foos = <span class="hl-t">OwningArrayC</span> {</span>
+<span class="code-line">        data: res.<span class="hl-f">leak</span>().<span class="hl-f">as_mut_ptr</span>(),</span>
 <span class="code-line">        len,</span>
 <span class="code-line">        cap,</span>
 <span class="code-line">    };</span>
-<span class="code-line">    0</span>
+<span class="code-line">    <span class="hl-s">0</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_free_foos(foos: &amp;mut OwningArrayC&lt;Foo&gt;) {</span>
-<span class="code-line">    if foos.cap &gt; 0 {</span>
-<span class="code-line">        unsafe {</span>
-<span class="code-line">            let _ = Vec::from_raw_parts(foos.data, foos.len, foos.cap);</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_free_foos</span>(foos: &amp;<span class="hl-k">mut</span> <span class="hl-t">OwningArrayC</span>&lt;<span class="hl-t">Foo</span>&gt;) {</span>
+<span class="code-line">    <span class="hl-k">if</span> foos.cap &gt; <span class="hl-s">0</span> {</span>
+<span class="code-line">        <span class="hl-k">unsafe</span> {</span>
+<span class="code-line">            <span class="hl-k">let</span> _ = <span class="hl-t">Vec</span>::<span class="hl-f">from_raw_parts</span>(foos.data, foos.len, foos.cap);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
@@ -434,18 +434,18 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[cfg(test)]</span>
-<span class="code-line">mod tests {</span>
-<span class="code-line">    #[test]</span>
-<span class="code-line">    fn test_get_foos() {</span>
-<span class="code-line">        let mut foos = crate::OwningArrayC {</span>
-<span class="code-line">            data: std::ptr::null_mut(),</span>
-<span class="code-line">            len: 0,</span>
-<span class="code-line">            cap: 0,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[cfg(test)]</span></span>
+<span class="code-line"><span class="hl-k">mod</span> tests {</span>
+<span class="code-line">    <span class="hl-m">#[test]</span></span>
+<span class="code-line">    <span class="hl-k">fn</span> <span class="hl-f">test_get_foos</span>() {</span>
+<span class="code-line">        <span class="hl-k">let</span> <span class="hl-k">mut</span> foos = <span class="hl-k">crate</span>::<span class="hl-t">OwningArrayC</span> {</span>
+<span class="code-line">            data: std::ptr::<span class="hl-f">null_mut</span>(),</span>
+<span class="code-line">            len: <span class="hl-s">0</span>,</span>
+<span class="code-line">            cap: <span class="hl-s">0</span>,</span>
 <span class="code-line">        };</span>
-<span class="code-line">        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos));</span>
-<span class="code-line">        println!(&quot;foos: {}&quot;, foos.len);</span>
-<span class="code-line">        super::MYLIB_free_foos(&amp;mut foos);</span>
+<span class="code-line">        <span class="hl-f">assert_eq</span>!(<span class="hl-s">0</span>, <span class="hl-k">super</span>::<span class="hl-f">MYLIB_get_foos</span>(&amp;<span class="hl-k">mut</span> foos));</span>
+<span class="code-line">        <span class="hl-f">println</span>!(<span class="hl-s">&quot;foos: {}&quot;</span>, foos.len);</span>
+<span class="code-line">        <span class="hl-k">super</span>::<span class="hl-f">MYLIB_free_foos</span>(&amp;<span class="hl-k">mut</span> foos);</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -464,19 +464,19 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">    #[test]</span>
-<span class="code-line">    fn test_get_foos() {</span>
-<span class="code-line">        let mut foos = crate::OwningArrayC {</span>
-<span class="code-line">            data: std::ptr::null_mut(),</span>
-<span class="code-line">            len: 0,</span>
-<span class="code-line">            cap: 0,</span>
+<pre><code class="language-rust"><span class="code-line">    <span class="hl-m">#[test]</span></span>
+<span class="code-line">    <span class="hl-k">fn</span> <span class="hl-f">test_get_foos</span>() {</span>
+<span class="code-line">        <span class="hl-k">let</span> <span class="hl-k">mut</span> foos = <span class="hl-k">crate</span>::<span class="hl-t">OwningArrayC</span> {</span>
+<span class="code-line">            data: std::ptr::<span class="hl-f">null_mut</span>(),</span>
+<span class="code-line">            len: <span class="hl-s">0</span>,</span>
+<span class="code-line">            cap: <span class="hl-s">0</span>,</span>
 <span class="code-line">        };</span>
-<span class="code-line">        assert_eq!(0, super::MYLIB_get_foos(&amp;mut foos));</span>
+<span class="code-line">        <span class="hl-f">assert_eq</span>!(<span class="hl-s">0</span>, <span class="hl-k">super</span>::<span class="hl-f">MYLIB_get_foos</span>(&amp;<span class="hl-k">mut</span> foos));</span>
 <span class="code-line">        defer! {</span>
-<span class="code-line">            super::MYLIB_free_foos(&amp;mut foos);</span>
+<span class="code-line">            <span class="hl-k">super</span>::<span class="hl-f">MYLIB_free_foos</span>(&amp;<span class="hl-k">mut</span> foos);</span>
 <span class="code-line">        }</span>
 <span class="code-line"></span>
-<span class="code-line">        println!(&quot;foos: {}&quot;, foos.len);</span>
+<span class="code-line">        <span class="hl-f">println</span>!(<span class="hl-s">&quot;foos: {}&quot;</span>, foos.len);</span>
 <span class="code-line">    }</span></code></pre>
 </div>
 <p>And we get a compile error:</p>
@@ -485,7 +485,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo test</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo <span class="hl-t">test</span></span>
 <span class="code-line">error[E0502]: cannot borrow `foos.len` as immutable because it is also borrowed as mutable</span>
 <span class="code-line">  --&gt; src/lib.rs:54:30</span>
 <span class="code-line">   |</span>
@@ -517,27 +517,27 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">fn foo_init() -&gt; *mut () { &amp;mut () }</span>
-<span class="code-line">fn foo_bar(_: *mut ()) -&gt; bool { false }</span>
-<span class="code-line">fn foo_baz(_: *mut ()) -&gt; bool { true }</span>
-<span class="code-line">fn foo_free(_: *mut ()) {}</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">foo_init</span>() -&gt; *<span class="hl-k">mut</span> () { &amp;<span class="hl-k">mut</span> () }</span>
+<span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">foo_bar</span>(_: *<span class="hl-k">mut</span> ()) -&gt; <span class="hl-t">bool</span> { <span class="hl-k">false</span> }</span>
+<span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">foo_baz</span>(_: *<span class="hl-k">mut</span> ()) -&gt; <span class="hl-t">bool</span> { <span class="hl-k">true</span> }</span>
+<span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">foo_free</span>(_: *<span class="hl-k">mut</span> ()) {}</span>
 <span class="code-line"></span>
-<span class="code-line">fn main() {</span>
-<span class="code-line">  let f = foo_init();</span>
+<span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  <span class="hl-k">let</span> f = <span class="hl-f">foo_init</span>();</span>
 <span class="code-line">  </span>
 <span class="code-line">  'free: {</span>
-<span class="code-line">    if foo_bar(f) {</span>
-<span class="code-line">        break 'free;</span>
+<span class="code-line">    <span class="hl-k">if</span> <span class="hl-f">foo_bar</span>(f) {</span>
+<span class="code-line">        <span class="hl-k">break</span> 'free;</span>
 <span class="code-line">    }</span>
 <span class="code-line">    </span>
-<span class="code-line">    if foo_baz(f) {</span>
-<span class="code-line">        break 'free;</span>
+<span class="code-line">    <span class="hl-k">if</span> <span class="hl-f">foo_baz</span>(f) {</span>
+<span class="code-line">        <span class="hl-k">break</span> 'free;</span>
 <span class="code-line">    }</span>
 <span class="code-line">    </span>
-<span class="code-line">    // ...</span>
+<span class="code-line">    <span class="hl-c">// ...</span></span>
 <span class="code-line">  };</span>
 <span class="code-line">  </span>
-<span class="code-line">  foo_free(f);</span>
+<span class="code-line">  <span class="hl-f">foo_free</span>(f);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>It's very nifty, but I am not sure I would enjoy reading and writing this kind of code, especially with multiple levels of nesting. Again, it does not scale very well. But it's something.</p>
@@ -565,14 +565,14 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">int main() {</span>
-<span class="code-line">    OwningArrayC_Foo foos = {0};</span>
-<span class="code-line">    if (some_condition) {</span>
-<span class="code-line">         MYLIB_get_foos(&amp;foos);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">    OwningArrayC_Foo foos = {<span class="hl-s">0</span>};</span>
+<span class="code-line">    <span class="hl-k">if</span> (some_condition) {</span>
+<span class="code-line">         <span class="hl-f">MYLIB_get_foos</span>(&amp;foos);</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    // `foos.data` is null here in some code paths.</span>
-<span class="code-line">    MYLIB_free_foos(&amp;foos);</span>
+<span class="code-line">    <span class="hl-c">// `foos.data` is null here in some code paths.</span></span>
+<span class="code-line">    <span class="hl-f">MYLIB_free_foos</span>(&amp;foos);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>In this case, <code>MYLIB_free_foos</code> actually can receive an argument with a null pointer (the <code>data</code> field), which would then trigger an assert inside <code>Vec::from_raw_parts</code>. So we should check that in <code>MY_LIB_free_foos</code>:</p>
@@ -581,11 +581,11 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn MYLIB_free_foos(foos: &amp;mut OwningArrayC&lt;Foo&gt;) {</span>
-<span class="code-line">    if !foos.data.is_null() {</span>
-<span class="code-line">        unsafe {</span>
-<span class="code-line">            let _ = Vec::from_raw_parts(foos.data, foos.len, foos.cap);</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">MYLIB_free_foos</span>(foos: &amp;<span class="hl-k">mut</span> <span class="hl-t">OwningArrayC</span>&lt;<span class="hl-t">Foo</span>&gt;) {</span>
+<span class="code-line">    <span class="hl-k">if</span> !foos.data.<span class="hl-f">is_null</span>() {</span>
+<span class="code-line">        <span class="hl-k">unsafe</span> {</span>
+<span class="code-line">            <span class="hl-k">let</span> _ = <span class="hl-t">Vec</span>::<span class="hl-f">from_raw_parts</span>(foos.data, foos.len, foos.cap);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>

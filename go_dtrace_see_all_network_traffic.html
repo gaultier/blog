@@ -145,28 +145,28 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">#pragma D option strsize=16K</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-m">#pragma D option strsize=16K</span></span>
 <span class="code-line"></span>
 <span class="code-line">syscall::write:entry</span>
-<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; 0 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;fd=%d len=%d data=%s\n&quot;</span>, arg0, arg2, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg1, arg2)));</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:entry</span>
 <span class="code-line">/ pid == $target /</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;read_ptr = arg1;</span>
-<span class="code-line">  self-&gt;read_fd = arg0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_ptr = arg1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_fd = arg0;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:return</span>
-<span class="code-line">/ pid == $target &amp;&amp; self-&gt;read_ptr != 0 &amp;&amp; arg0 &gt; 0 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; <span class="hl-k">self</span>-&gt;read_ptr != <span class="hl-s">0</span> &amp;&amp; arg0 &gt; <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;fd=%d len=%d data=%s\n&quot;, self-&gt;read_fd, arg0, stringof(copyin(self-&gt;read_ptr, arg0)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;fd=%d len=%d data=%s\n&quot;</span>, <span class="hl-k">self</span>-&gt;read_fd, arg0, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(<span class="hl-k">self</span>-&gt;read_ptr, arg0)));</span>
 <span class="code-line"></span>
-<span class="code-line">  self-&gt;read_ptr = 0;</span>
-<span class="code-line">  self-&gt;read_fd = 0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_ptr = <span class="hl-s">0</span>;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_fd = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We run it like this: <code>sudo dtrace -s myscript.d -p &lt;pid&gt;</code> or <code>sudo dtrace -s myscript.d -c ./myprogram</code>.</p>
@@ -184,9 +184,9 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-dtrace"><span class="code-line">syscall::write:entry</span>
-<span class="code-line">/ pid == 123 || pid == 456 || execname == &quot;curl&quot; /</span>
+<span class="code-line">/ pid == <span class="hl-s">123</span> || pid == <span class="hl-s">456</span> || execname == <span class="hl-s">&quot;curl&quot;</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;fd=%d len=%d data=%s\n&quot;</span>, arg0, arg2, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg1, arg2)));</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Then, no need to provide a PID in the DTrace invocation: <code>sudo dtrace -s myscript.d</code>.</p>
@@ -203,9 +203,9 @@ Do not edit it by hand.
 <pre><code class="language-dtrace"><span class="code-line">syscall::write:entry,</span>
 <span class="code-line">syscall::sendto_nocancel:entry,</span>
 <span class="code-line">syscall::sendto:entry</span>
-<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; 2 &amp;&amp; arg0 &gt; 0 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; <span class="hl-s">2</span> &amp;&amp; arg0 &gt; <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;fd=%d len=%d data=%s\n&quot;, arg0, arg2, stringof(copyin(arg1, arg2)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;fd=%d len=%d data=%s\n&quot;</span>, arg0, arg2, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg1, arg2)));</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:entry,</span>
@@ -213,19 +213,19 @@ Do not edit it by hand.
 <span class="code-line">syscall::recvfrom:entry</span>
 <span class="code-line">/ pid == $target /</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;read_ptr = arg1;</span>
-<span class="code-line">  self-&gt;read_fd = arg0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_ptr = arg1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_fd = arg0;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:return,</span>
 <span class="code-line">syscall::recvfrom_nocancel:return,</span>
 <span class="code-line">syscall::recvfrom:return</span>
-<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; 0 &amp;&amp; self-&gt;read_ptr != 0 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; <span class="hl-s">0</span> &amp;&amp; <span class="hl-k">self</span>-&gt;read_ptr != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;fd=%d len=%d data=%s\n&quot;, self-&gt;read_fd, arg0, stringof(copyin(self-&gt;read_ptr, arg0)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;fd=%d len=%d data=%s\n&quot;</span>, <span class="hl-k">self</span>-&gt;read_fd, arg0, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(<span class="hl-k">self</span>-&gt;read_ptr, arg0)));</span>
 <span class="code-line"></span>
-<span class="code-line">  self-&gt;read_ptr = 0;</span>
-<span class="code-line">  self-&gt;read_fd = 0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_ptr = <span class="hl-s">0</span>;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;read_fd = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <h2 id="level-2-only-observe-network-data">
@@ -239,28 +239,28 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">+ syscall::socket:return, syscall::listen:return</span>
-<span class="code-line">+ / pid == $target &amp;&amp; arg0 != -1 /</span>
-<span class="code-line">+ {</span>
-<span class="code-line">+   socket_fds[arg0] = 1;</span>
-<span class="code-line">+ }</span>
-<span class="code-line">+ </span>
-<span class="code-line">+ syscall::close:entry</span>
-<span class="code-line">+ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /</span>
-<span class="code-line">+ {</span>
-<span class="code-line">+   socket_fds[arg0] = 0;</span>
-<span class="code-line">+ }</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-a">+ syscall::socket:return, syscall::listen:return</span></span>
+<span class="code-line"><span class="hl-a">+ / pid == $target &amp;&amp; arg0 != -1 /</span></span>
+<span class="code-line"><span class="hl-a">+ {</span></span>
+<span class="code-line"><span class="hl-a">+   socket_fds[arg0] = 1;</span></span>
+<span class="code-line"><span class="hl-a">+ }</span></span>
+<span class="code-line"><span class="hl-a">+ </span></span>
+<span class="code-line"><span class="hl-a">+ syscall::close:entry</span></span>
+<span class="code-line"><span class="hl-a">+ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /</span></span>
+<span class="code-line"><span class="hl-a">+ {</span></span>
+<span class="code-line"><span class="hl-a">+   socket_fds[arg0] = 0;</span></span>
+<span class="code-line"><span class="hl-a">+ }</span></span>
 <span class="code-line"></span>
 <span class="code-line">syscall::write:entry, syscall::sendto_nocancel:entry, syscall::sendto:entry </span>
-<span class="code-line">- / pid == $target &amp;&amp; arg1 != 0 /</span>
-<span class="code-line">+ / pid == $target &amp;&amp; arg1 != 0 &amp;&amp; socket_fds[arg0] != 0 /</span>
+<span class="code-line"><span class="hl-d">- / pid == $target &amp;&amp; arg1 != 0 /</span></span>
+<span class="code-line"><span class="hl-a">+ / pid == $target &amp;&amp; arg1 != 0 &amp;&amp; socket_fds[arg0] != 0 /</span></span>
 <span class="code-line">{ </span>
 <span class="code-line">  // [...]</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:entry, syscall::recvfrom_nocancel:entry, syscall::recvfrom:entry </span>
-<span class="code-line">- / pid == $target /</span>
-<span class="code-line">+ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /</span>
+<span class="code-line"><span class="hl-d">- / pid == $target /</span></span>
+<span class="code-line"><span class="hl-a">+ / pid == $target &amp;&amp; socket_fds[arg0] != 0 /</span></span>
 <span class="code-line">{ </span>
 <span class="code-line">  // [...]</span>
 <span class="code-line">}</span></code></pre>
@@ -283,7 +283,7 @@ Do not edit it by hand.
 <span class="code-line">tcp:::receive</span>
 <span class="code-line">/ pid == $target /</span>
 <span class="code-line">{</span>
-<span class="code-line">  tracemem(args[0]-&gt;pkt_addr-&gt;M_dat.MH_databuf, 288);</span>
+<span class="code-line">  <span class="hl-f">tracemem</span>(args[<span class="hl-s">0</span>]-&gt;pkt_addr-&gt;M_dat.MH_databuf, <span class="hl-s">288</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We see:</p>
@@ -328,18 +328,18 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;crypto/tls&quot;</span>
-<span class="code-line">	&quot;net/http&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;crypto/tls&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net/http&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	// Force HTTP 1.</span>
-<span class="code-line">	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)}</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-c">// Force HTTP 1.</span></span>
+<span class="code-line">	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: <span class="hl-t">make</span>(<span class="hl-k">map</span>[<span class="hl-t">string</span>]<span class="hl-k">func</span>(authority <span class="hl-t">string</span>, c *tls.Conn) http.RoundTripper)}</span>
 <span class="code-line"></span>
-<span class="code-line">	http.Get(&quot;https://google.com&quot;)</span>
+<span class="code-line">	http.<span class="hl-f">Get</span>(<span class="hl-s">&quot;https://google.com&quot;</span>)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p><em>I force HTTP 1 because most people are familiar with it, and the data is text, contrary to HTTP 2 or 3 which use binary. But this is just for readability, the DTrace script works either way. For binary data, <code>tracemem</code> should be used to print a hexdump.</em></p>
@@ -368,12 +368,12 @@ Do not edit it by hand.
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::crypto?tls.(?halfConn).decrypt:return</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg0)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg1, arg0)));</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::crypto?tls.(?halfConn).encrypt:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%s\n&quot;, stringof(copyin(arg4, arg3)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg4, arg3)));</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We need to replace the <code>*</code> character by <code>?</code> since <code>*</code> is interpreted by DTrace as a wildcard (any character, any number of times) in the probe name. <code>?</code> is interpreted as: any character, once.</p>
@@ -415,27 +415,27 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;compress/gzip&quot;</span>
-<span class="code-line">	&quot;crypto/rand&quot;</span>
-<span class="code-line">	&quot;crypto/tls&quot;</span>
-<span class="code-line">	&quot;net/http&quot;</span>
-<span class="code-line">	&quot;strings&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;compress/gzip&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;crypto/rand&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;crypto/tls&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net/http&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;strings&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	// Force HTTP 1.</span>
-<span class="code-line">	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: make(map[string]func(authority string, c *tls.Conn) http.RoundTripper)}</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-c">// Force HTTP 1.</span></span>
+<span class="code-line">	http.DefaultClient.Transport = &amp;http.Transport{TLSNextProto: <span class="hl-t">make</span>(<span class="hl-k">map</span>[<span class="hl-t">string</span>]<span class="hl-k">func</span>(authority <span class="hl-t">string</span>, c *tls.Conn) http.RoundTripper)}</span>
 <span class="code-line"></span>
 <span class="code-line">	w := strings.Builder{}</span>
-<span class="code-line">	gzipWriter := gzip.NewWriter(&amp;w)</span>
-<span class="code-line">	msg := &quot;hello &quot; + rand.Text()</span>
-<span class="code-line">	gzipWriter.Write([]byte(msg))</span>
-<span class="code-line">	gzipWriter.Close()</span>
+<span class="code-line">	gzipWriter := gzip.<span class="hl-f">NewWriter</span>(&amp;w)</span>
+<span class="code-line">	msg := <span class="hl-s">&quot;hello &quot;</span> + rand.<span class="hl-f">Text</span>()</span>
+<span class="code-line">	gzipWriter.<span class="hl-f">Write</span>([]<span class="hl-t">byte</span>(msg))</span>
+<span class="code-line">	gzipWriter.<span class="hl-f">Close</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	http.Post(&quot;http://google.com&quot;, &quot;application/octet-stream&quot;, strings.NewReader(w.String()))</span>
+<span class="code-line">	http.<span class="hl-f">Post</span>(<span class="hl-s">&quot;http://google.com&quot;</span>, <span class="hl-s">&quot;application/octet-stream&quot;</span>, strings.<span class="hl-f">NewReader</span>(w.<span class="hl-f">String</span>()))</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>If we run our previous D script, we can see the HTTP headers just fine, but the body is gibberish (as expected):</p>
@@ -461,7 +461,7 @@ Do not edit it by hand.
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::compress?gzip.(?Writer).Write:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%s\n&quot;, stringof(copyin(arg1, arg2)));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg1, arg2)));</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we see:</p>

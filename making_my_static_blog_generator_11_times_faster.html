@@ -130,10 +130,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup 2 ./master.bin </span>
-<span class="code-line">Benchmark 1: ./master.bin</span>
-<span class="code-line">  Time (mean ± σ):      1.873 s ±  0.053 s    [User: 1.351 s, System: 0.486 s]</span>
-<span class="code-line">  Range (min … max):    1.806 s …  1.983 s    10 runs</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup <span class="hl-s">2</span> ./master.bin </span>
+<span class="code-line">Benchmark <span class="hl-s">1</span>: ./master.bin</span>
+<span class="code-line">  Time (mean ± σ):      <span class="hl-s">1.873</span> s ±  <span class="hl-s">0.053</span> s    [User: <span class="hl-s">1.351</span> s, System: <span class="hl-s">0.486</span> s]</span>
+<span class="code-line">  Range (min … max):    <span class="hl-s">1.806</span> s …  <span class="hl-s">1.983</span> s    <span class="hl-s">10</span> runs</span></code></pre>
 </div>
 <p>~ 2 seconds is not the end of the world, but it's just enough to be annoying when doing lots of edit-view cycles. Worse, it seemed to become slower and slower as I wrote more articles. So today I finally dedicated some time to tackle this problem.</p>
 <h2 id="the-investigation">
@@ -160,7 +160,7 @@ Do not edit it by hand.
   </div>
 <pre><code class="language-makefile"><span class="code-line">%.html: %.md header.html footer.html</span>
 <span class="code-line">        cat header.html &gt;&gt; $@</span>
-<span class="code-line">        printf '&lt;p id=&quot;publication_date&quot;&gt;Published on %s.&lt;/p&gt;\n' $$(git log --format='%as' --reverse -- $&lt; | head -n1)  &gt;&gt; $@; fi</span>
+<span class="code-line">        printf <span class="hl-s">'&lt;p id=&quot;publication_date&quot;&gt;Published on %s.&lt;/p&gt;\n'</span> $$(git log --format=<span class="hl-s">'%as'</span> --reverse -- $&lt; | head -n1)  &gt;&gt; $@; fi</span>
 <span class="code-line">        pandoc --toc $&lt; &gt;&gt; $@</span>
 <span class="code-line">        cat footer.html &gt;&gt; $@</span></code></pre>
 </div>
@@ -186,7 +186,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ strace --summary-only ./src.bin</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> strace --summary-only ./src.bin</span>
 <span class="code-line">% time     seconds  usecs/call     calls    errors syscall</span>
 <span class="code-line">------ ----------- ----------- --------- --------- ----------------</span>
 <span class="code-line"> 94.85    0.479290        3928       122           waitid</span>
@@ -215,13 +215,13 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line"> $ time git log '*.md' | wc -c</span>
-<span class="code-line">191196</span>
+<pre><code class="language-shell"><span class="code-line"> $ <span class="hl-k">time</span> git <span class="hl-t">log</span> <span class="hl-s">'*.md'</span> | <span class="hl-t">wc</span> -c</span>
+<span class="code-line"><span class="hl-s">191196</span></span>
 <span class="code-line"></span>
 <span class="code-line">________________________________________________________</span>
-<span class="code-line">Executed in   73.69 millis    fish           external</span>
-<span class="code-line">   usr time   61.04 millis  738.00 micros   60.30 millis</span>
-<span class="code-line">   sys time   15.95 millis  191.00 micros   15.76 millis</span></code></pre>
+<span class="code-line">Executed <span class="hl-k">in</span>   <span class="hl-s">73.69</span> millis    fish           external</span>
+<span class="code-line">   usr <span class="hl-k">time</span>   <span class="hl-s">61.04</span> millis  <span class="hl-s">738.00</span> micros   <span class="hl-s">60.30</span> millis</span>
+<span class="code-line">   sys <span class="hl-k">time</span>   <span class="hl-s">15.95</span> millis  <span class="hl-s">191.00</span> micros   <span class="hl-s">15.76</span> millis</span></code></pre>
 </div>
 <p>So it's much faster than doing it per file, and also it's entire output is ~ 186 KiB. And these numbers should grow very slowly because each new commit only adds 20-100 bytes to the output.</p>
 <p>Looks like we got our solution. There is one added benefit: we do not need to list all <code>.md</code> files in the directory at startup. Git gives us this information (in my case there are no markdown files <em>not</em> tracked by Git).</p>
@@ -253,7 +253,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ time git log --format='%aI' --name-status --no-merges --diff-filter=AMDR  -- '*.md' | wc -c</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-k">time</span> git <span class="hl-t">log</span> --format=<span class="hl-s">'%aI'</span> --name-status --no-merges --diff-filter=AMDR  -- <span class="hl-s">'*.md'</span> | <span class="hl-t">wc</span> -c</span>
 <span class="code-line">77832</span>
 <span class="code-line"></span>
 <span class="code-line">________________________________________________________</span>
@@ -292,164 +292,164 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Odin</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-odin"><span class="code-line">GitStat :: struct {</span>
-<span class="code-line">	creation_date:     string,</span>
-<span class="code-line">	modification_date: string,</span>
-<span class="code-line">	path_rel:          string,</span>
+<pre><code class="language-odin"><span class="code-line">GitStat :: <span class="hl-k">struct</span> {</span>
+<span class="code-line">	creation_date:     <span class="hl-t">string</span>,</span>
+<span class="code-line">	modification_date: <span class="hl-t">string</span>,</span>
+<span class="code-line">	path_rel:          <span class="hl-t">string</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">get_articles_creation_and_modification_date :: proc() -&gt; ([]GitStat, os2.Error) {</span>
-<span class="code-line">	free_all(context.temp_allocator)</span>
-<span class="code-line">	defer free_all(context.temp_allocator)</span>
+<span class="code-line">get_articles_creation_and_modification_date :: <span class="hl-k">proc</span>() -&gt; ([]GitStat, os2.Error) {</span>
+<span class="code-line">	<span class="hl-f">free_all</span>(<span class="hl-k">context</span>.temp_allocator)</span>
+<span class="code-line">	<span class="hl-k">defer</span> <span class="hl-f">free_all</span>(<span class="hl-k">context</span>.temp_allocator)</span>
 <span class="code-line"></span>
-<span class="code-line">	state, stdout_bin, stderr_bin, err := os2.process_exec(</span>
+<span class="code-line">	state, stdout_bin, stderr_bin, err := os2.<span class="hl-f">process_exec</span>(</span>
 <span class="code-line">		{</span>
-<span class="code-line">			command = []string {</span>
-<span class="code-line">				&quot;git&quot;,</span>
-<span class="code-line">				&quot;log&quot;,</span>
-<span class="code-line">				// Print the date in ISO format.</span>
-<span class="code-line">				&quot;--format='%aI'&quot;,</span>
-<span class="code-line">				// Ignore merge commits since they do not carry useful information.</span>
-<span class="code-line">				&quot;--no-merges&quot;,</span>
-<span class="code-line">				// Only interested in creation, modification, renaming, deletion.</span>
-<span class="code-line">				&quot;--diff-filter=AMRD&quot;,</span>
-<span class="code-line">				// Show which modification took place:</span>
-<span class="code-line">				// A: added, M: modified, RXXX: renamed (with percentage score), etc.</span>
-<span class="code-line">				&quot;--name-status&quot;,</span>
-<span class="code-line">				&quot;*.md&quot;,</span>
+<span class="code-line">			command = []<span class="hl-t">string</span> {</span>
+<span class="code-line">				<span class="hl-s">&quot;git&quot;</span>,</span>
+<span class="code-line">				<span class="hl-s">&quot;log&quot;</span>,</span>
+<span class="code-line">				<span class="hl-c">// Print the date in ISO format.</span></span>
+<span class="code-line">				<span class="hl-s">&quot;--format='%aI'&quot;</span>,</span>
+<span class="code-line">				<span class="hl-c">// Ignore merge commits since they do not carry useful information.</span></span>
+<span class="code-line">				<span class="hl-s">&quot;--no-merges&quot;</span>,</span>
+<span class="code-line">				<span class="hl-c">// Only interested in creation, modification, renaming, deletion.</span></span>
+<span class="code-line">				<span class="hl-s">&quot;--diff-filter=AMRD&quot;</span>,</span>
+<span class="code-line">				<span class="hl-c">// Show which modification took place:</span></span>
+<span class="code-line">				<span class="hl-c">// A: added, M: modified, RXXX: renamed (with percentage score), etc.</span></span>
+<span class="code-line">				<span class="hl-s">&quot;--name-status&quot;</span>,</span>
+<span class="code-line">				<span class="hl-s">&quot;*.md&quot;</span>,</span>
 <span class="code-line">			},</span>
 <span class="code-line">		},</span>
-<span class="code-line">		context.temp_allocator,</span>
+<span class="code-line">		<span class="hl-k">context</span>.temp_allocator,</span>
 <span class="code-line">	)</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		fmt.eprintf(&quot;git failed: %d %v %s&quot;, state, err, string(stderr_bin))</span>
-<span class="code-line">		panic(&quot;git failed&quot;)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		fmt.<span class="hl-f">eprintf</span>(<span class="hl-s">&quot;git failed: %d %v %s&quot;</span>, state, err, <span class="hl-t">string</span>(stderr_bin))</span>
+<span class="code-line">		<span class="hl-f">panic</span>(<span class="hl-s">&quot;git failed&quot;</span>)</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	stdout := strings.trim_space(string(stdout_bin))</span>
-<span class="code-line">	assert(stdout != &quot;&quot;)</span>
+<span class="code-line">	stdout := strings.<span class="hl-f">trim_space</span>(<span class="hl-t">string</span>(stdout_bin))</span>
+<span class="code-line">	<span class="hl-f">assert</span>(stdout != <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">	GitStatInternal :: struct {</span>
-<span class="code-line">		creation_date:     string,</span>
-<span class="code-line">		modification_date: string,</span>
-<span class="code-line">		tombstone:         bool,</span>
+<span class="code-line">	GitStatInternal :: <span class="hl-k">struct</span> {</span>
+<span class="code-line">		creation_date:     <span class="hl-t">string</span>,</span>
+<span class="code-line">		modification_date: <span class="hl-t">string</span>,</span>
+<span class="code-line">		tombstone:         <span class="hl-t">bool</span>,</span>
 <span class="code-line">	}</span>
-<span class="code-line">	stats_by_path := make(map[string]GitStatInternal, allocator = context.temp_allocator)</span>
+<span class="code-line">	stats_by_path := <span class="hl-f">make</span>(<span class="hl-k">map</span>[<span class="hl-t">string</span>]GitStatInternal, allocator = <span class="hl-k">context</span>.temp_allocator)</span>
 <span class="code-line"></span>
-<span class="code-line">	// Sample git output:</span>
-<span class="code-line">	// 2024-10-31T16:09:02+01:00</span>
-<span class="code-line">	// </span>
-<span class="code-line">	// M       lessons_learned_from_a_successful_rust_rewrite.md</span>
-<span class="code-line">	// A       tip_of_day_3.md</span>
-<span class="code-line">	// 2025-02-18T08:07:55+01:00</span>
-<span class="code-line">	//</span>
-<span class="code-line">	// R100    sha.md  making_my_debug_build_run_100_times_faster.md</span>
+<span class="code-line">	<span class="hl-c">// Sample git output:</span></span>
+<span class="code-line">	<span class="hl-c">// 2024-10-31T16:09:02+01:00</span></span>
+<span class="code-line">	<span class="hl-c">// </span></span>
+<span class="code-line">	<span class="hl-c">// M       lessons_learned_from_a_successful_rust_rewrite.md</span></span>
+<span class="code-line">	<span class="hl-c">// A       tip_of_day_3.md</span></span>
+<span class="code-line">	<span class="hl-c">// 2025-02-18T08:07:55+01:00</span></span>
+<span class="code-line">	<span class="hl-c">//</span></span>
+<span class="code-line">	<span class="hl-c">// R100    sha.md  making_my_debug_build_run_100_times_faster.md</span></span>
 <span class="code-line"></span>
-<span class="code-line">	// For each commit.</span>
-<span class="code-line">	for {</span>
-<span class="code-line">		// Date</span>
-<span class="code-line">		date: string</span>
+<span class="code-line">	<span class="hl-c">// For each commit.</span></span>
+<span class="code-line">	<span class="hl-k">for</span> {</span>
+<span class="code-line">		<span class="hl-c">// Date</span></span>
+<span class="code-line">		date: <span class="hl-t">string</span></span>
 <span class="code-line">		{</span>
-<span class="code-line">			line := strings.split_lines_iterator(&amp;stdout) or_break</span>
+<span class="code-line">			line := strings.<span class="hl-f">split_lines_iterator</span>(&amp;stdout) or_break</span>
 <span class="code-line"></span>
-<span class="code-line">			assert(strings.starts_with(line, &quot;'20&quot;))</span>
-<span class="code-line">			line_without_quotes := line[1:len(line) - 1]</span>
-<span class="code-line">			date = strings.clone(strings.trim(line_without_quotes, &quot;' \n&quot;))</span>
+<span class="code-line">			<span class="hl-f">assert</span>(strings.<span class="hl-f">starts_with</span>(line, <span class="hl-s">&quot;'20&quot;</span>))</span>
+<span class="code-line">			line_without_quotes := line[<span class="hl-s">1</span>:<span class="hl-t">len</span>(line) - <span class="hl-s">1</span>]</span>
+<span class="code-line">			date = strings.<span class="hl-f">clone</span>(strings.<span class="hl-f">trim</span>(line_without_quotes, <span class="hl-s">&quot;' \n&quot;</span>))</span>
 <span class="code-line">		}</span>
 <span class="code-line"></span>
-<span class="code-line">		// Empty line</span>
+<span class="code-line">		<span class="hl-c">// Empty line</span></span>
 <span class="code-line">		{</span>
-<span class="code-line">			// Peek.</span>
-<span class="code-line">			line, ok := strings.split_lines_iterator(&amp;stdout)</span>
-<span class="code-line">			assert(ok)</span>
-<span class="code-line">			assert(line == &quot;&quot;)</span>
+<span class="code-line">			<span class="hl-c">// Peek.</span></span>
+<span class="code-line">			line, ok := strings.<span class="hl-f">split_lines_iterator</span>(&amp;stdout)</span>
+<span class="code-line">			<span class="hl-f">assert</span>(ok)</span>
+<span class="code-line">			<span class="hl-f">assert</span>(line == <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line">		}</span>
 <span class="code-line"></span>
-<span class="code-line">		// Files.</span>
-<span class="code-line">		for {</span>
-<span class="code-line">			// Start of a new commit?</span>
-<span class="code-line">			if strings.starts_with(stdout, &quot;'20&quot;) do break</span>
+<span class="code-line">		<span class="hl-c">// Files.</span></span>
+<span class="code-line">		<span class="hl-k">for</span> {</span>
+<span class="code-line">			<span class="hl-c">// Start of a new commit?</span></span>
+<span class="code-line">			<span class="hl-k">if</span> strings.<span class="hl-f">starts_with</span>(stdout, <span class="hl-s">&quot;'20&quot;</span>) <span class="hl-k">do</span> <span class="hl-k">break</span></span>
 <span class="code-line"></span>
-<span class="code-line">			line := strings.split_lines_iterator(&amp;stdout) or_break</span>
-<span class="code-line">			assert(line != &quot;&quot;)</span>
+<span class="code-line">			line := strings.<span class="hl-f">split_lines_iterator</span>(&amp;stdout) or_break</span>
+<span class="code-line">			<span class="hl-f">assert</span>(line != <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">			action := line[0]</span>
-<span class="code-line">			assert(action == 'A' || action == 'M' || action == 'R' || action == 'D')</span>
+<span class="code-line">			action := line[<span class="hl-s">0</span>]</span>
+<span class="code-line">			<span class="hl-f">assert</span>(action == <span class="hl-s">'A'</span> || action == <span class="hl-s">'M'</span> || action == <span class="hl-s">'R'</span> || action == <span class="hl-s">'D'</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">			old_path: string</span>
-<span class="code-line">			new_path: string</span>
+<span class="code-line">			old_path: <span class="hl-t">string</span></span>
+<span class="code-line">			new_path: <span class="hl-t">string</span></span>
 <span class="code-line">			{</span>
-<span class="code-line">				// Skip the 'action' part.</span>
-<span class="code-line">				_, ok := strings.split_iterator(&amp;line, &quot;\t&quot;)</span>
-<span class="code-line">				assert(ok)</span>
+<span class="code-line">				<span class="hl-c">// Skip the 'action' part.</span></span>
+<span class="code-line">				_, ok := strings.<span class="hl-f">split_iterator</span>(&amp;line, <span class="hl-s">&quot;\t&quot;</span>)</span>
+<span class="code-line">				<span class="hl-f">assert</span>(ok)</span>
 <span class="code-line"></span>
-<span class="code-line">				old_path, ok = strings.split_iterator(&amp;line, &quot;\t&quot;)</span>
-<span class="code-line">				assert(ok)</span>
-<span class="code-line">				assert(old_path != &quot;&quot;)</span>
+<span class="code-line">				old_path, ok = strings.<span class="hl-f">split_iterator</span>(&amp;line, <span class="hl-s">&quot;\t&quot;</span>)</span>
+<span class="code-line">				<span class="hl-f">assert</span>(ok)</span>
+<span class="code-line">				<span class="hl-f">assert</span>(old_path != <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">				if action == 'R' { 	// Rename has two operands.</span>
-<span class="code-line">					new_path, ok = strings.split_iterator(&amp;line, &quot;\t&quot;)</span>
-<span class="code-line">					assert(ok)</span>
-<span class="code-line">					assert(new_path != &quot;&quot;)</span>
-<span class="code-line">				} else { 	// The others have only one.</span>
+<span class="code-line">				<span class="hl-k">if</span> action == <span class="hl-s">'R'</span> { 	<span class="hl-c">// Rename has two operands.</span></span>
+<span class="code-line">					new_path, ok = strings.<span class="hl-f">split_iterator</span>(&amp;line, <span class="hl-s">&quot;\t&quot;</span>)</span>
+<span class="code-line">					<span class="hl-f">assert</span>(ok)</span>
+<span class="code-line">					<span class="hl-f">assert</span>(new_path != <span class="hl-s">&quot;&quot;</span>)</span>
+<span class="code-line">				} <span class="hl-k">else</span> { 	<span class="hl-c">// The others have only one.</span></span>
 <span class="code-line">					new_path = old_path</span>
 <span class="code-line">				}</span>
 <span class="code-line">			}</span>
 <span class="code-line"></span>
-<span class="code-line">			_, v, inserted, err := map_entry(&amp;stats_by_path, new_path)</span>
-<span class="code-line">			assert(err == nil)</span>
+<span class="code-line">			_, v, inserted, err := <span class="hl-f">map_entry</span>(&amp;stats_by_path, new_path)</span>
+<span class="code-line">			<span class="hl-f">assert</span>(err == <span class="hl-s">nil</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">			if inserted {</span>
+<span class="code-line">			<span class="hl-k">if</span> inserted {</span>
 <span class="code-line">				v.modification_date = date</span>
 <span class="code-line">				v.creation_date = date</span>
-<span class="code-line">			} else {</span>
-<span class="code-line">				assert(v.modification_date != &quot;&quot;)</span>
-<span class="code-line">				// Keep updating the creation date, when we reach the end of the commit log, it has the right value.</span>
+<span class="code-line">			} <span class="hl-k">else</span> {</span>
+<span class="code-line">				<span class="hl-f">assert</span>(v.modification_date != <span class="hl-s">&quot;&quot;</span>)</span>
+<span class="code-line">				<span class="hl-c">// Keep updating the creation date, when we reach the end of the commit log, it has the right value.</span></span>
 <span class="code-line">				v.creation_date = date</span>
 <span class="code-line">			}</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">			// We handle the action separately from the fact that this is the first commit we see for the path.</span>
-<span class="code-line">			// Because a file could have only one commit which is a rename.</span>
-<span class="code-line">			// Or its first commit is a rename but then there additional commits to modify it. </span>
-<span class="code-line">			// Case being: these two things are orthogonal.</span>
+<span class="code-line">			<span class="hl-c">// We handle the action separately from the fact that this is the first commit we see for the path.</span></span>
+<span class="code-line">			<span class="hl-c">// Because a file could have only one commit which is a rename.</span></span>
+<span class="code-line">			<span class="hl-c">// Or its first commit is a rename but then there additional commits to modify it. </span></span>
+<span class="code-line">			<span class="hl-c">// Case being: these two things are orthogonal.</span></span>
 <span class="code-line"></span>
-<span class="code-line">			if action == 'R' {</span>
-<span class="code-line">				// Mark the old path as 'deleted'.</span>
+<span class="code-line">			<span class="hl-k">if</span> action == <span class="hl-s">'R'</span> {</span>
+<span class="code-line">				<span class="hl-c">// Mark the old path as 'deleted'.</span></span>
 <span class="code-line">				stats_by_path[old_path] = GitStatInternal {</span>
 <span class="code-line">					modification_date = date,</span>
-<span class="code-line">					tombstone         = true,</span>
+<span class="code-line">					tombstone         = <span class="hl-s">true</span>,</span>
 <span class="code-line">				}</span>
 <span class="code-line"></span>
-<span class="code-line">				// The creation date of the new path is the date of the rename operation.</span>
+<span class="code-line">				<span class="hl-c">// The creation date of the new path is the date of the rename operation.</span></span>
 <span class="code-line">				v.creation_date = date</span>
 <span class="code-line">			}</span>
-<span class="code-line">			if action == 'D' {</span>
-<span class="code-line">				// Mark as 'deleted'.</span>
-<span class="code-line">				v.tombstone = true</span>
+<span class="code-line">			<span class="hl-k">if</span> action == <span class="hl-s">'D'</span> {</span>
+<span class="code-line">				<span class="hl-c">// Mark as 'deleted'.</span></span>
+<span class="code-line">				v.tombstone = <span class="hl-s">true</span></span>
 <span class="code-line">			}</span>
 <span class="code-line">		}</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	git_stats := make([dynamic]GitStat)</span>
-<span class="code-line">	for k, v in stats_by_path {</span>
-<span class="code-line">		assert(k != &quot;&quot;)</span>
-<span class="code-line">		assert(v.creation_date != &quot;&quot;)</span>
-<span class="code-line">		assert(v.modification_date != &quot;&quot;)</span>
-<span class="code-line">		assert(v.creation_date &lt;= v.modification_date)</span>
+<span class="code-line">	git_stats := <span class="hl-f">make</span>([<span class="hl-k">dynamic</span>]GitStat)</span>
+<span class="code-line">	<span class="hl-k">for</span> k, v <span class="hl-k">in</span> stats_by_path {</span>
+<span class="code-line">		<span class="hl-f">assert</span>(k != <span class="hl-s">&quot;&quot;</span>)</span>
+<span class="code-line">		<span class="hl-f">assert</span>(v.creation_date != <span class="hl-s">&quot;&quot;</span>)</span>
+<span class="code-line">		<span class="hl-f">assert</span>(v.modification_date != <span class="hl-s">&quot;&quot;</span>)</span>
+<span class="code-line">		<span class="hl-f">assert</span>(v.creation_date &lt;= v.modification_date)</span>
 <span class="code-line"></span>
-<span class="code-line">		if !v.tombstone {</span>
+<span class="code-line">		<span class="hl-k">if</span> !v.tombstone {</span>
 <span class="code-line">			git_stat := GitStat {</span>
-<span class="code-line">				path_rel          = strings.clone(k),</span>
-<span class="code-line">				creation_date     = strings.clone(v.creation_date),</span>
-<span class="code-line">				modification_date = strings.clone(v.modification_date),</span>
+<span class="code-line">				path_rel          = strings.<span class="hl-f">clone</span>(k),</span>
+<span class="code-line">				creation_date     = strings.<span class="hl-f">clone</span>(v.creation_date),</span>
+<span class="code-line">				modification_date = strings.<span class="hl-f">clone</span>(v.modification_date),</span>
 <span class="code-line">			}</span>
-<span class="code-line">			fmt.printf(&quot;%v\n&quot;, git_stat)</span>
-<span class="code-line">			append(&amp;git_stats, git_stat)</span>
+<span class="code-line">			fmt.<span class="hl-f">printf</span>(<span class="hl-s">&quot;%v\n&quot;</span>, git_stat)</span>
+<span class="code-line">			<span class="hl-f">append</span>(&amp;git_stats, git_stat)</span>
 <span class="code-line">		}</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	return git_stats[:], nil</span>
+<span class="code-line">	<span class="hl-k">return</span> git_stats[:], <span class="hl-s">nil</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>A few things of interest:</p>
@@ -478,7 +478,7 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ strace --summary-only ./src.bin</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> strace --summary-only ./src.bin</span>
 <span class="code-line">% time     seconds  usecs/call     calls    errors syscall</span>
 <span class="code-line">------ ----------- ----------- --------- --------- ----------------</span>
 <span class="code-line"> 56.59    0.043176         674        64           waitid</span>
@@ -490,18 +490,18 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup 2 './src-main.bin' './src.bin'</span>
-<span class="code-line">Benchmark 1: ./src-main.bin</span>
-<span class="code-line">  Time (mean ± σ):      1.773 s ±  0.022 s    [User: 1.267 s, System: 0.472 s]</span>
-<span class="code-line">  Range (min … max):    1.748 s …  1.816 s    10 runs</span>
+<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup <span class="hl-s">2</span> <span class="hl-s">'./src-main.bin'</span> <span class="hl-s">'./src.bin'</span></span>
+<span class="code-line">Benchmark <span class="hl-s">1</span>: ./src-main.bin</span>
+<span class="code-line">  Time (mean ± σ):      <span class="hl-s">1.773</span> s ±  <span class="hl-s">0.022</span> s    [User: <span class="hl-s">1.267</span> s, System: <span class="hl-s">0.472</span> s]</span>
+<span class="code-line">  Range (min … max):    <span class="hl-s">1.748</span> s …  <span class="hl-s">1.816</span> s    <span class="hl-s">10</span> runs</span>
 <span class="code-line"> </span>
-<span class="code-line">Benchmark 2: ./src.bin</span>
-<span class="code-line">  Time (mean ± σ):     158.7 ms ±   6.6 ms    [User: 128.4 ms, System: 133.7 ms]</span>
-<span class="code-line">  Range (min … max):   151.7 ms … 175.6 ms    18 runs</span>
+<span class="code-line">Benchmark <span class="hl-s">2</span>: ./src.bin</span>
+<span class="code-line">  Time (mean ± σ):     <span class="hl-s">158.7</span> ms ±   <span class="hl-s">6.6</span> ms    [User: <span class="hl-s">128.4</span> ms, System: <span class="hl-s">133.7</span> ms]</span>
+<span class="code-line">  Range (min … max):   <span class="hl-s">151.7</span> ms … <span class="hl-s">175.6</span> ms    <span class="hl-s">18</span> runs</span>
 <span class="code-line"> </span>
 <span class="code-line">Summary</span>
 <span class="code-line">  ./src.bin ran</span>
-<span class="code-line">   11.17 ± 0.48 times faster than ./src-main.bin</span></code></pre>
+<span class="code-line">   <span class="hl-s">11.17</span> ± <span class="hl-s">0.48</span> <span class="hl-t">times</span> faster than ./src-main.bin</span></code></pre>
 </div>
 <p>Around 11 times faster, and well within our ideal target of 500 ms ! And all we had to do was convert many <code>git log</code> invocations (one per markdown file) to just one.</p>
 <p>Here's the CPU profile now:</p>
@@ -524,10 +524,10 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ git fast-export --all | fossil import --git new-repo.fossil</span>
-<span class="code-line">$ file new-repo.fossil </span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> git fast-export --all | fossil import --git new-repo.fossil</span>
+<span class="code-line"><span class="hl-m">$</span> file new-repo.fossil </span>
 <span class="code-line">new-repo.fossil: SQLite 3.x database (Fossil repository), [...]</span>
-<span class="code-line">$ fossil sql -R new-repo.fossil</span></code></pre>
+<span class="code-line"><span class="hl-m">$</span> fossil sql -R new-repo.fossil</span></code></pre>
 </div>
 <p>There are lots of tables in this database. We craft this query after a few trials and errors (don't know if it is optimal or not):</p>
 <div class="code-block">
@@ -536,16 +536,16 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-sql"><span class="code-line">sqlite&gt; .mode json</span>
-<span class="code-line">sqlite&gt; SELECT </span>
-<span class="code-line">            f.name as filename,</span>
-<span class="code-line">            datetime(min(e.mtime)) as creation_date,</span>
-<span class="code-line">            datetime(max(e.mtime)) as last_modified</span>
-<span class="code-line">        FROM repository.filename f</span>
-<span class="code-line">        JOIN repository.mlink m ON f.fnid = m.fnid</span>
-<span class="code-line">        JOIN repository.event e ON m.mid = e.objid</span>
-<span class="code-line">        WHERE filename LIKE '%.md'</span>
-<span class="code-line">        GROUP BY f.name</span>
-<span class="code-line">        ORDER BY f.name;</span></code></pre>
+<span class="code-line">sqlite&gt; <span class="hl-k">SELECT</span> </span>
+<span class="code-line">            f.name <span class="hl-k">as</span> filename,</span>
+<span class="code-line">            <span class="hl-f">datetime</span>(<span class="hl-t">min</span>(e.mtime)) <span class="hl-k">as</span> creation_date,</span>
+<span class="code-line">            <span class="hl-f">datetime</span>(<span class="hl-t">max</span>(e.mtime)) <span class="hl-k">as</span> last_modified</span>
+<span class="code-line">        <span class="hl-k">FROM</span> repository.filename f</span>
+<span class="code-line">        <span class="hl-k">JOIN</span> repository.mlink m <span class="hl-k">ON</span> f.fnid = m.fnid</span>
+<span class="code-line">        <span class="hl-k">JOIN</span> repository.event e <span class="hl-k">ON</span> m.mid = e.objid</span>
+<span class="code-line">        <span class="hl-k">WHERE</span> filename <span class="hl-k">LIKE</span> <span class="hl-s">'%.md'</span></span>
+<span class="code-line">        <span class="hl-k">GROUP</span> <span class="hl-k">BY</span> f.name</span>
+<span class="code-line">        <span class="hl-k">ORDER</span> <span class="hl-k">BY</span> f.name;</span></code></pre>
 </div>
 <p>Which outputs what we want:</p>
 <div class="code-block">
@@ -565,7 +565,7 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --shell=none 'fossil sql -R new-repo.fossil &quot;SELECT [...]&quot;'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --shell=none <span class="hl-s">'fossil sql -R new-repo.fossil &quot;SELECT [...]&quot;'</span></span>
 <span class="code-line">Benchmark 1: fossil sql -R new-repo.fossil &quot;[...]&quot;</span>
 <span class="code-line">  Time (mean ± σ):       3.0 ms ±   0.5 ms    [User: 1.5 ms, System: 1.4 ms]</span>
 <span class="code-line">  Range (min … max):     2.2 ms …   5.6 ms    776 runs</span></code></pre>
@@ -607,7 +607,7 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --shell=none --warmup 2 './src.bin'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --shell=none --warmup <span class="hl-s">2</span> <span class="hl-s">'./src.bin'</span></span>
 <span class="code-line">Benchmark 1: ./src.bin</span>
 <span class="code-line">  Time (mean ± σ):      89.7 ms ±   2.6 ms    [User: 63.6 ms, System: 59.5 ms]</span>
 <span class="code-line">  Range (min … max):    85.0 ms …  94.3 ms    31 runs</span></code></pre>
@@ -624,7 +624,7 @@ So first we'll encounter the delete/rename commit for this file, and then later 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --shell=none --warmup 10 ./src.bin</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --shell=none --warmup <span class="hl-s">10</span> ./src.bin</span>
 <span class="code-line">Benchmark 1: ./src.bin</span>
 <span class="code-line">  Time (mean ± σ):      55.4 ms ±   1.5 ms    [User: 49.0 ms, System: 35.0 ms]</span>
 <span class="code-line">  Range (min … max):    53.1 ms …  61.0 ms    55 runs</span></code></pre>

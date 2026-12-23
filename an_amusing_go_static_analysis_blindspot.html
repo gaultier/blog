@@ -94,32 +94,32 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">func TestCacheHandling(t *testing.T) {</span>
-<span class="code-line">	router := NewRouterPublic()</span>
-<span class="code-line">	ts := httptest.NewServer(router)</span>
-<span class="code-line">	t.Cleanup(ts.Close)</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">func</span> <span class="hl-f">TestCacheHandling</span>(t *testing.T) {</span>
+<span class="code-line">	router := <span class="hl-f">NewRouterPublic</span>()</span>
+<span class="code-line">	ts := httptest.<span class="hl-f">NewServer</span>(router)</span>
+<span class="code-line">	t.<span class="hl-f">Cleanup</span>(ts.Close)</span>
 <span class="code-line"></span>
-<span class="code-line">	router.GET(&quot;/foo&quot;, func(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
-<span class="code-line">		w.WriteHeader(http.StatusNoContent)</span>
+<span class="code-line">	router.<span class="hl-f">GET</span>(<span class="hl-s">&quot;/foo&quot;</span>, <span class="hl-k">func</span>(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
+<span class="code-line">		w.<span class="hl-f">WriteHeader</span>(http.StatusNoContent)</span>
 <span class="code-line">	})</span>
-<span class="code-line">	router.DELETE(&quot;/foo&quot;, func(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
-<span class="code-line">		w.WriteHeader(http.StatusNoContent)</span>
+<span class="code-line">	router.<span class="hl-f">DELETE</span>(<span class="hl-s">&quot;/foo&quot;</span>, <span class="hl-k">func</span>(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
+<span class="code-line">		w.<span class="hl-f">WriteHeader</span>(http.StatusNoContent)</span>
 <span class="code-line">	})</span>
-<span class="code-line">	router.POST(&quot;/foo&quot;, func(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
-<span class="code-line">		w.WriteHeader(http.StatusNoContent)</span>
+<span class="code-line">	router.<span class="hl-f">POST</span>(<span class="hl-s">&quot;/foo&quot;</span>, <span class="hl-k">func</span>(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
+<span class="code-line">		w.<span class="hl-f">WriteHeader</span>(http.StatusNoContent)</span>
 <span class="code-line">	})</span>
-<span class="code-line">	router.PUT(&quot;/foo&quot;, func(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
-<span class="code-line">		w.WriteHeader(http.StatusNoContent)</span>
+<span class="code-line">	router.<span class="hl-f">PUT</span>(<span class="hl-s">&quot;/foo&quot;</span>, <span class="hl-k">func</span>(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
+<span class="code-line">		w.<span class="hl-f">WriteHeader</span>(http.StatusNoContent)</span>
 <span class="code-line">	})</span>
-<span class="code-line">	router.PATCH(&quot;/foo&quot;, func(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
-<span class="code-line">		w.WriteHeader(http.StatusNoContent)</span>
+<span class="code-line">	router.<span class="hl-f">PATCH</span>(<span class="hl-s">&quot;/foo&quot;</span>, <span class="hl-k">func</span>(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {</span>
+<span class="code-line">		w.<span class="hl-f">WriteHeader</span>(http.StatusNoContent)</span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	for _, method := range []string{} {</span>
-<span class="code-line">		req, _ := http.NewRequest(method, ts.URL+&quot;/foo&quot;, nil)</span>
-<span class="code-line">		res, err := ts.Client().Do(req)</span>
-<span class="code-line">		require.NoError(t, err)</span>
-<span class="code-line">		assert.EqualValues(t, &quot;0&quot;, res.Header.Get(&quot;Cache-Control&quot;))</span>
+<span class="code-line">	<span class="hl-k">for</span> _, method := <span class="hl-k">range</span> []<span class="hl-t">string</span>{} {</span>
+<span class="code-line">		req, _ := http.<span class="hl-f">NewRequest</span>(method, ts.URL+<span class="hl-s">&quot;/foo&quot;</span>, <span class="hl-s">nil</span>)</span>
+<span class="code-line">		res, err := ts.<span class="hl-f">Client</span>().<span class="hl-f">Do</span>(req)</span>
+<span class="code-line">		require.<span class="hl-f">NoError</span>(t, err)</span>
+<span class="code-line">		assert.<span class="hl-f">EqualValues</span>(t, <span class="hl-s">&quot;0&quot;</span>, res.Header.<span class="hl-f">Get</span>(<span class="hl-s">&quot;Cache-Control&quot;</span>))</span>
 <span class="code-line">	}</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -133,16 +133,16 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/x/httprouterx/router_test.go b/x/httprouterx/router_test.go</span>
-<span class="code-line">index 0f9dba5515..48d2873157 100644</span>
-<span class="code-line">--- a/x/httprouterx/router_test.go</span>
-<span class="code-line">+++ b/x/httprouterx/router_test.go</span>
-<span class="code-line">@@ -72,7 +72,7 @@ func TestAdminPrefix(t *testing.T) {</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/x/httprouterx/router_test.go b/x/httprouterx/router_test.go</span></span>
+<span class="code-line"><span class="hl-m">index 0f9dba5515..48d2873157 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/x/httprouterx/router_test.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/x/httprouterx/router_test.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -72,7 +72,7 @@ func TestAdminPrefix(t *testing.T) {</span></span>
 <span class="code-line"> 		w.WriteHeader(http.StatusNoContent)</span>
 <span class="code-line"> 	})</span>
 <span class="code-line"> </span>
-<span class="code-line">-	for _, method := range []string{} {</span>
-<span class="code-line">+	for _, method := range []string{&quot;GET&quot;, &quot;DELETE&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;} {</span>
+<span class="code-line"><span class="hl-d">-	for _, method := range []string{} {</span></span>
+<span class="code-line"><span class="hl-a">+	for _, method := range []string{&quot;GET&quot;, &quot;DELETE&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;} {</span></span>
 <span class="code-line"> 		req, _ := http.NewRequest(method, ts.URL+&quot;/admin/foo&quot;, nil)</span>
 <span class="code-line"> 		res, err := ts.Client().Do(req)</span>
 <span class="code-line"> 		require.NoError(t, err)</span></code></pre>
@@ -155,7 +155,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ rg -t go 'for .* range \[\].+\{\} \{'</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> rg -t go <span class="hl-s">'for .* range \[\].+\{\} \{'</span></span></code></pre>
 </div>
 <p>It's vexing because the Go compiler detects that this <code>for</code> loop is a no-op and optimizes it away, if you look at the generated assembly. But it generates no warning.</p>
 <p>Does your programming language prevent this issue?</p>

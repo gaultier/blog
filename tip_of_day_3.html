@@ -96,7 +96,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv</span>
 <span class="code-line">name	version	authors	repository	license	license_file	description</span>
 <span class="code-line">clap	2.33.0	Kevin K. &lt;kbknapp@gmail.com&gt;	https://github.com/clap-rs/clap	MIT		A simple to use, efficient, and full-featured Command Line Argument Parser</span>
 <span class="code-line">heck	0.3.1	Without Boats &lt;woboats@gmail.com&gt;	https://github.com/withoutboats/heck	Apache-2.0 OR MIT		heck is a case conversion library.</span>
@@ -130,27 +130,27 @@ Do not edit it by hand.
     <span>Awk</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-awk"><span class="code-line">#!/usr/bin/env -S awk -F '\t' -f</span>
+<pre><code class="language-awk"><span class="code-line"><span class="hl-c">#!/usr/bin/env -S awk -F '\t' -f</span></span>
 <span class="code-line"></span>
 <span class="code-line">{</span>
-<span class="code-line">    printf(&quot;|&quot;);</span>
-<span class="code-line">    for (i = 1; i &lt;= NF; i++) {</span>
-<span class="code-line">        # Note: if a field contains the character `|`,</span>
-<span class="code-line">        # it will mess up the table.</span>
-<span class="code-line">        # In this case, we should replace this character</span>
-<span class="code-line">        # by something else e.g. `,`:</span>
-<span class="code-line">        gsub(/\|/, &quot;,&quot;, $i);</span>
-<span class="code-line">        printf(&quot; %s |&quot;, $i);</span>
+<span class="code-line">    <span class="hl-k">printf</span>(<span class="hl-s">&quot;|&quot;</span>);</span>
+<span class="code-line">    <span class="hl-k">for</span> (i = <span class="hl-s">1</span>; i &lt;= NF; i++) {</span>
+<span class="code-line">        <span class="hl-c"># Note: if a field contains the character `|`,</span></span>
+<span class="code-line">        <span class="hl-c"># it will mess up the table.</span></span>
+<span class="code-line">        <span class="hl-c"># In this case, we should replace this character</span></span>
+<span class="code-line">        <span class="hl-c"># by something else e.g. `,`:</span></span>
+<span class="code-line">        <span class="hl-t">gsub</span>(/\|/, <span class="hl-s">&quot;,&quot;</span>, $i);</span>
+<span class="code-line">        <span class="hl-k">printf</span>(<span class="hl-s">&quot; %s |&quot;</span>, $i);</span>
 <span class="code-line">    } </span>
-<span class="code-line">    printf(&quot;\n&quot;);</span>
+<span class="code-line">    <span class="hl-k">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line">} </span>
 <span class="code-line"></span>
-<span class="code-line">NR==1 { # Output the delimiting line</span>
-<span class="code-line">    printf(&quot;|&quot;);</span>
-<span class="code-line">    for(i = 1; i &lt;= NF; i++) {</span>
-<span class="code-line">        printf(&quot; --- | &quot;);</span>
+<span class="code-line">NR==<span class="hl-s">1</span> { <span class="hl-c"># Output the delimiting line</span></span>
+<span class="code-line">    <span class="hl-k">printf</span>(<span class="hl-s">&quot;|&quot;</span>);</span>
+<span class="code-line">    <span class="hl-k">for</span>(i = <span class="hl-s">1</span>; i &lt;= NF; i++) {</span>
+<span class="code-line">        <span class="hl-k">printf</span>(<span class="hl-s">&quot; --- | &quot;</span>);</span>
 <span class="code-line">    }</span>
-<span class="code-line">    printf(&quot;\n&quot;);</span>
+<span class="code-line">    <span class="hl-k">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The first clause will execute for each line of the input.
@@ -163,7 +163,7 @@ The for loop then iterates over each field and outputs the right thing.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk </span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk </span>
 <span class="code-line">| name | version | authors | repository | license | license_file | description |</span>
 <span class="code-line">| --- |  --- |  --- |  --- |  --- |  --- |  --- | </span>
 <span class="code-line">| clap | 2.33.0 | Kevin K. &lt;kbknapp@gmail.com&gt; | https://github.com/clap-rs/clap | MIT |  | A simple to use, efficient, and full-featured Command Line Argument Parser |</span>
@@ -179,7 +179,7 @@ The for loop then iterates over each field and outputs the right thing.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk | cmark-gfm -e table</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cargo license --all-features --avoid-build-deps --avoid-dev-deps --direct-deps-only --tsv | ./md-table.awk | cmark-gfm -e table</span></code></pre>
 </div>
 <p>And voila:</p>
 <table>

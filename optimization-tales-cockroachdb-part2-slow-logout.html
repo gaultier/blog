@@ -142,7 +142,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">UPDATE sessions SET active = false WHERE token = ?</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">UPDATE</span> sessions <span class="hl-k">SET</span> active = <span class="hl-k">false</span> <span class="hl-k">WHERE</span> token = ?</span></code></pre>
 </div>
 <p>This is such a simple query. It uses the right index. And yet it misbehaves. Time to investigate!</p>
 <h2 id="investigation">
@@ -189,7 +189,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">UPDATE sessions SET active = false WHERE active = true AND token = ?</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">UPDATE</span> sessions <span class="hl-k">SET</span> active = <span class="hl-k">false</span> <span class="hl-k">WHERE</span> active = <span class="hl-k">true</span> <span class="hl-k">AND</span> token = ?</span></code></pre>
 </div>
 <p>There is no semantic change, and yet, this means way fewer writes (up to 1, now) and fewer retries. Why? Because <a href="https://www.cockroachlabs.com/docs/v26.2/architecture/transaction-layer#transaction-conflicts">transaction conflicts</a> in CockroachDB happen in two main cases, write-write and write-read:</p>
 <blockquote>
@@ -228,11 +228,11 @@ Your application needs to maintain a high workload concurrency with minimal tran
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;</span>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">BEGIN</span> <span class="hl-k">TRANSACTION</span> ISOLATION LEVEL READ COMMITTED;</span>
 <span class="code-line"></span>
-<span class="code-line">UPDATE sessions SET active = false WHERE active = true AND token = ?;</span>
+<span class="code-line"><span class="hl-k">UPDATE</span> sessions <span class="hl-k">SET</span> active = <span class="hl-k">false</span> <span class="hl-k">WHERE</span> active = <span class="hl-k">true</span> <span class="hl-k">AND</span> token = ?;</span>
 <span class="code-line"></span>
-<span class="code-line">COMMIT;</span></code></pre>
+<span class="code-line"><span class="hl-k">COMMIT</span>;</span></code></pre>
 </div>
 <h2 id="one-last-hurdle-does-the-row-even-exist">
   <a class="title" href="#one-last-hurdle-does-the-row-even-exist">One last hurdle: does the row even exist?</a>
@@ -246,18 +246,18 @@ Your application needs to maintain a high workload concurrency with minimal tran
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">WITH found AS (</span>
-<span class="code-line">  SELECT id</span>
-<span class="code-line">  FROM sessions</span>
-<span class="code-line">    WHERE token = ?</span>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">WITH</span> found <span class="hl-k">AS</span> (</span>
+<span class="code-line">  <span class="hl-k">SELECT</span> id</span>
+<span class="code-line">  <span class="hl-k">FROM</span> sessions</span>
+<span class="code-line">    <span class="hl-k">WHERE</span> token = ?</span>
 <span class="code-line">),</span>
-<span class="code-line">upd AS (</span>
-<span class="code-line">  UPDATE sessions SET active = false</span>
-<span class="code-line">  FROM found</span>
-<span class="code-line">    WHERE sessions.id = found.id</span>
-<span class="code-line">    AND sessions.active = true RETURNING 1)</span>
-<span class="code-line">SELECT count(*)</span>
-<span class="code-line">FROM found</span></code></pre>
+<span class="code-line">upd <span class="hl-k">AS</span> (</span>
+<span class="code-line">  <span class="hl-k">UPDATE</span> sessions <span class="hl-k">SET</span> active = <span class="hl-k">false</span></span>
+<span class="code-line">  <span class="hl-k">FROM</span> found</span>
+<span class="code-line">    <span class="hl-k">WHERE</span> sessions.id = found.id</span>
+<span class="code-line">    <span class="hl-k">AND</span> sessions.active = <span class="hl-k">true</span> <span class="hl-k">RETURNING</span> <span class="hl-s">1</span>)</span>
+<span class="code-line"><span class="hl-k">SELECT</span> <span class="hl-t">count</span>(*)</span>
+<span class="code-line"><span class="hl-k">FROM</span> found</span></code></pre>
 </div>
 <p>With the caveat that an <code>UPDATE</code> inside a CTE (and <code>RETURNING</code>) only works in CockroachDB and PostgreSQL.</p>
 <p>Our optimizations still apply: we use <code>WHERE active = true</code> and wrap this <del>monstrosity</del> quirky query in a <code>READ COMMITTED</code> transaction. The API did not change, and we still improved performance.</p>

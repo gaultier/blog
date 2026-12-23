@@ -115,8 +115,8 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">let _ = foo();</span>
-<span class="code-line">let _bar = foo();</span></code></pre>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">let</span> _ = <span class="hl-f">foo</span>();</span>
+<span class="code-line"><span class="hl-k">let</span> _bar = <span class="hl-f">foo</span>();</span></code></pre>
 </div>
 <p>And for the longest time I thought these were the same. But they're not.</p>
 <h2 id="context">
@@ -129,24 +129,24 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">fn live_reload(</span>
-<span class="code-line">    mut resp: BufWriter&lt;TcpStream&gt;,</span>
-<span class="code-line">    mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;,</span>
-<span class="code-line">) -&gt; Result&lt;(), ()&gt; {</span>
-<span class="code-line">    write!(</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">live_reload</span>(</span>
+<span class="code-line">    <span class="hl-k">mut</span> resp: <span class="hl-t">BufWriter</span>&lt;<span class="hl-t">TcpStream</span>&gt;,</span>
+<span class="code-line">    mtx_cond: <span class="hl-t">Arc</span>&lt;(<span class="hl-t">Mutex</span>&lt;()&gt;, <span class="hl-t">Condvar</span>)&gt;,</span>
+<span class="code-line">) -&gt; <span class="hl-t">Result</span>&lt;(), ()&gt; {</span>
+<span class="code-line">    <span class="hl-f">write</span>!(</span>
 <span class="code-line">        resp,</span>
-<span class="code-line">        &quot;HTTP/1.1 200\r\nCache-Control: no-cache\r\nContent-Type: text/event-stream\r\n\r\n&quot;</span>
+<span class="code-line">        <span class="hl-s">&quot;HTTP/1.1 200\r\nCache-Control: no-cache\r\nContent-Type: text/event-stream\r\n\r\n&quot;</span></span>
 <span class="code-line">    )</span>
-<span class="code-line">    .map_err(|_| ())?;</span>
+<span class="code-line">    .<span class="hl-f">map_err</span>(|_| ())?;</span>
 <span class="code-line"></span>
-<span class="code-line">    loop {</span>
-<span class="code-line">        let (lock, cvar) = &amp;*mtx_cond;</span>
-<span class="code-line">        let guard = lock.lock().map_err(|_| ())?;</span>
+<span class="code-line">    <span class="hl-k">loop</span> {</span>
+<span class="code-line">        <span class="hl-k">let</span> (lock, cvar) = &amp;*mtx_cond;</span>
+<span class="code-line">        <span class="hl-k">let</span> guard = lock.<span class="hl-f">lock</span>().<span class="hl-f">map_err</span>(|_| ())?;</span>
 <span class="code-line"></span>
-<span class="code-line">        let _ = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="code-line">        write!(resp, &quot;data: changed\n\n&quot;).map_err(|_| ())?;</span>
-<span class="code-line">        resp.flush().map_err(|_| ())?;</span>
-<span class="code-line">        println!(&quot;🔃 sse event sent&quot;);</span>
+<span class="code-line">        <span class="hl-k">let</span> _ = cvar.<span class="hl-f">wait</span>(guard).<span class="hl-f">map_err</span>(|_| ())?;</span>
+<span class="code-line">        <span class="hl-f">write</span>!(resp, <span class="hl-s">&quot;data: changed\n\n&quot;</span>).<span class="hl-f">map_err</span>(|_| ())?;</span>
+<span class="code-line">        resp.<span class="hl-f">flush</span>().<span class="hl-f">map_err</span>(|_| ())?;</span>
+<span class="code-line">        <span class="hl-f">println</span>!(<span class="hl-s">&quot;🔃 sse event sent&quot;</span>);</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -157,13 +157,13 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">fn watch_file_system(mtx_cond: Arc&lt;(Mutex&lt;()&gt;, Condvar)&gt;) {</span>
-<span class="code-line">    loop {</span>
-<span class="code-line">        // [...]</span>
-<span class="code-line">        // On file changed:</span>
-<span class="code-line">        let (lock, cvar) = &amp;*mtx_cond;</span>
-<span class="code-line">        let _unused = lock.lock().unwrap();</span>
-<span class="code-line">        cvar.notify_all();</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">watch_file_system</span>(mtx_cond: <span class="hl-t">Arc</span>&lt;(<span class="hl-t">Mutex</span>&lt;()&gt;, <span class="hl-t">Condvar</span>)&gt;) {</span>
+<span class="code-line">    <span class="hl-k">loop</span> {</span>
+<span class="code-line">        <span class="hl-c">// [...]</span></span>
+<span class="code-line">        <span class="hl-c">// On file changed:</span></span>
+<span class="code-line">        <span class="hl-k">let</span> (lock, cvar) = &amp;*mtx_cond;</span>
+<span class="code-line">        <span class="hl-k">let</span> _unused = lock.<span class="hl-f">lock</span>().<span class="hl-f">unwrap</span>();</span>
+<span class="code-line">        cvar.<span class="hl-f">notify_all</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -215,10 +215,10 @@ protect against spurious wakeups.</p>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">        let mutex_guard = cvar.wait(guard).map_err(|_| ())?;</span>
-<span class="code-line">        mutex_guard.release();</span>
+<pre><code class="language-rust"><span class="code-line">        <span class="hl-k">let</span> mutex_guard = cvar.<span class="hl-f">wait</span>(guard).<span class="hl-f">map_err</span>(|_| ())?;</span>
+<span class="code-line">        mutex_guard.<span class="hl-f">release</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">        // [...] Rest of the code in the scope.</span></code></pre>
+<span class="code-line">        <span class="hl-c">// [...] Rest of the code in the scope.</span></span></code></pre>
 </div>
 <p>And this is the code for <code>_unused</code>:</p>
 <div class="code-block">
@@ -226,12 +226,12 @@ protect against spurious wakeups.</p>
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">        let mutex_guard = cvar.wait(guard).map_err(|_| ())?;</span>
+<pre><code class="language-rust"><span class="code-line">        <span class="hl-k">let</span> mutex_guard = cvar.<span class="hl-f">wait</span>(guard).<span class="hl-f">map_err</span>(|_| ())?;</span>
 <span class="code-line"></span>
-<span class="code-line">        // [...] Rest of the code in the scope.</span>
+<span class="code-line">        <span class="hl-c">// [...] Rest of the code in the scope.</span></span>
 <span class="code-line"></span>
-<span class="code-line">        // At the end of the scope:</span>
-<span class="code-line">        mutex_guard.release();</span></code></pre>
+<span class="code-line">        <span class="hl-c">// At the end of the scope:</span></span>
+<span class="code-line">        mutex_guard.<span class="hl-f">release</span>();</span></code></pre>
 </div>
 <p>Since in this code, dropping the mutex guard releases the mutex that guards the condition variable, this is a big difference in semantics.</p>
 <p>Another commenter also helpfully gave an ELI5:</p>

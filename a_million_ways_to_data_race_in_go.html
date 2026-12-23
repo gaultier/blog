@@ -184,47 +184,47 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;context&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;context&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">	&quot;golang.org/x/sync/errgroup&quot;</span>
+<span class="code-line">	<span class="hl-s">&quot;golang.org/x/sync/errgroup&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func Foo() error { return nil }</span>
-<span class="code-line">func Bar() error { return nil }</span>
-<span class="code-line">func Baz() error { return nil }</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Foo</span>() <span class="hl-t">error</span> { <span class="hl-k">return</span> <span class="hl-s">nil</span> }</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Bar</span>() <span class="hl-t">error</span> { <span class="hl-k">return</span> <span class="hl-s">nil</span> }</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Baz</span>() <span class="hl-t">error</span> { <span class="hl-k">return</span> <span class="hl-s">nil</span> }</span>
 <span class="code-line"></span>
-<span class="code-line">func Run(ctx context.Context) error {</span>
-<span class="code-line">	err := Foo()</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		return err</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Run</span>(ctx context.Context) <span class="hl-t">error</span> {</span>
+<span class="code-line">	err := <span class="hl-f">Foo</span>()</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> err</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	wg, ctx := errgroup.WithContext(ctx)</span>
-<span class="code-line">	wg.Go(func() error {</span>
-<span class="code-line">		err = Baz()</span>
-<span class="code-line">		if err != nil {</span>
-<span class="code-line">			return err</span>
+<span class="code-line">	wg, ctx := errgroup.<span class="hl-f">WithContext</span>(ctx)</span>
+<span class="code-line">	wg.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		err = <span class="hl-f">Baz</span>()</span>
+<span class="code-line">		<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">			<span class="hl-k">return</span> err</span>
 <span class="code-line">		}</span>
 <span class="code-line"></span>
-<span class="code-line">		return nil</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">	})</span>
-<span class="code-line">	wg.Go(func() error {</span>
-<span class="code-line">		err = Bar()</span>
-<span class="code-line">		if err != nil {</span>
-<span class="code-line">			return err</span>
+<span class="code-line">	wg.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		err = <span class="hl-f">Bar</span>()</span>
+<span class="code-line">		<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">			<span class="hl-k">return</span> err</span>
 <span class="code-line">		}</span>
 <span class="code-line"></span>
-<span class="code-line">		return nil</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	return wg.Wait()</span>
+<span class="code-line">	<span class="hl-k">return</span> wg.<span class="hl-f">Wait</span>()</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	println(Run(context.Background()))</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-t">println</span>(<span class="hl-f">Run</span>(context.<span class="hl-f">Background</span>()))</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The issue might not be immediately visible.</p>
@@ -239,24 +239,24 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span>
-<span class="code-line">index 7eabdbc..4349157 100644</span>
-<span class="code-line">--- a/cmd-sg/main.go</span>
-<span class="code-line">+++ b/cmd-sg/main.go</span>
-<span class="code-line">@@ -18,14 +18,14 @@ func Run(ctx context.Context) error {</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">index 7eabdbc..4349157 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -18,14 +18,14 @@ func Run(ctx context.Context) error {</span></span>
 <span class="code-line"> </span>
 <span class="code-line"> 	wg, ctx := errgroup.WithContext(ctx)</span>
 <span class="code-line"> 	wg.Go(func() error {</span>
-<span class="code-line">-		err = Baz()</span>
-<span class="code-line">+		err := Baz()</span>
+<span class="code-line"><span class="hl-d">-		err = Baz()</span></span>
+<span class="code-line"><span class="hl-a">+		err := Baz()</span></span>
 <span class="code-line"> 		if err != nil {</span>
 <span class="code-line"> 			return err</span>
 <span class="code-line"> 		}</span>
 <span class="code-line"> </span>
 <span class="code-line"> 		return nil</span>
 <span class="code-line"> 	})</span>
-<span class="code-line">-	wg.Go(func() error {</span>
-<span class="code-line">+	wg.Go(func() (err error) {</span>
+<span class="code-line"><span class="hl-d">-	wg.Go(func() error {</span></span>
+<span class="code-line"><span class="hl-a">+	wg.Go(func() (err error) {</span></span>
 <span class="code-line"> 		err = Bar()</span>
 <span class="code-line"> 		if err != nil {</span>
 <span class="code-line"> 			return err</span></code></pre>
@@ -271,7 +271,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build -gcflags='-d closure=1' </span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build -gcflags=<span class="hl-s">'-d closure=1'</span> </span>
 <span class="code-line">./main.go:20:8: heap closure, captured vars = [err]</span>
 <span class="code-line">./main.go:28:8: heap closure, captured vars = [err]</span></code></pre>
 </div>
@@ -290,41 +290,41 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;context&quot;</span>
-<span class="code-line">	&quot;net/http&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;context&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net/http&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">	&quot;golang.org/x/sync/errgroup&quot;</span>
+<span class="code-line">	<span class="hl-s">&quot;golang.org/x/sync/errgroup&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func Run(ctx context.Context) error {</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Run</span>(ctx context.Context) <span class="hl-t">error</span> {</span>
 <span class="code-line">	client := http.Client{}</span>
 <span class="code-line"></span>
-<span class="code-line">	wg, ctx := errgroup.WithContext(ctx)</span>
-<span class="code-line">	wg.Go(func() error {</span>
-<span class="code-line">		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {</span>
-<span class="code-line">			if req.Host == &quot;google.com&quot; {</span>
-<span class="code-line">				return nil</span>
-<span class="code-line">			} else {</span>
-<span class="code-line">				return http.ErrUseLastResponse</span>
+<span class="code-line">	wg, ctx := errgroup.<span class="hl-f">WithContext</span>(ctx)</span>
+<span class="code-line">	wg.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		client.CheckRedirect = <span class="hl-k">func</span>(req *http.Request, via []*http.Request) <span class="hl-t">error</span> {</span>
+<span class="code-line">			<span class="hl-k">if</span> req.Host == <span class="hl-s">&quot;google.com&quot;</span> {</span>
+<span class="code-line">				<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
+<span class="code-line">			} <span class="hl-k">else</span> {</span>
+<span class="code-line">				<span class="hl-k">return</span> http.ErrUseLastResponse</span>
 <span class="code-line">			}</span>
 <span class="code-line">		}</span>
-<span class="code-line">		_, err := client.Get(&quot;http://google.com&quot;)</span>
-<span class="code-line">		return err</span>
+<span class="code-line">		_, err := client.<span class="hl-f">Get</span>(<span class="hl-s">&quot;http://google.com&quot;</span>)</span>
+<span class="code-line">		<span class="hl-k">return</span> err</span>
 <span class="code-line">	})</span>
-<span class="code-line">	wg.Go(func() error {</span>
-<span class="code-line">		client.CheckRedirect = nil</span>
-<span class="code-line">		_, err := client.Get(&quot;http://amazon.com&quot;)</span>
-<span class="code-line">		return err</span>
+<span class="code-line">	wg.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		client.CheckRedirect = <span class="hl-s">nil</span></span>
+<span class="code-line">		_, err := client.<span class="hl-f">Get</span>(<span class="hl-s">&quot;http://amazon.com&quot;</span>)</span>
+<span class="code-line">		<span class="hl-k">return</span> err</span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	return wg.Wait()</span>
+<span class="code-line">	<span class="hl-k">return</span> wg.<span class="hl-f">Wait</span>()</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	println(Run(context.Background()))</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-t">println</span>(<span class="hl-f">Run</span>(context.<span class="hl-f">Background</span>()))</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The program makes two concurrent HTTP requests to two different URLs. For the first one, the code restricts redirects (I invented the exact logic for that, no need to look too much into it, the real code has complex logic here). For the second one, no redirect checks are performed, by setting <code>CheckRedirect</code> to nil. This code is idiomatic and follows the recommendations from the documentation:</p>
@@ -345,27 +345,27 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span>
-<span class="code-line">index 351ecc0..8abee1c 100644</span>
-<span class="code-line">--- a/cmd-sg/main.go</span>
-<span class="code-line">+++ b/cmd-sg/main.go</span>
-<span class="code-line">@@ -8,10 +8,10 @@ import (</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">index 351ecc0..8abee1c 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -8,10 +8,10 @@ import (</span></span>
 <span class="code-line"> )</span>
 <span class="code-line"> </span>
 <span class="code-line"> func Run(ctx context.Context) error {</span>
-<span class="code-line">-	client := http.Client{}</span>
+<span class="code-line"><span class="hl-d">-	client := http.Client{}</span></span>
 <span class="code-line"> </span>
 <span class="code-line"> 	wg, ctx := errgroup.WithContext(ctx)</span>
 <span class="code-line"> 	wg.Go(func() error {</span>
-<span class="code-line">+		client := http.Client{}</span>
+<span class="code-line"><span class="hl-a">+		client := http.Client{}</span></span>
 <span class="code-line"> 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {</span>
 <span class="code-line"> 			if req.Host == &quot;google.com&quot; {</span>
 <span class="code-line"> 				return nil</span>
-<span class="code-line">@@ -23,6 +23,7 @@ func Run(ctx context.Context) error {</span>
+<span class="code-line"><span class="hl-m">@@ -23,6 +23,7 @@ func Run(ctx context.Context) error {</span></span>
 <span class="code-line"> 		return err</span>
 <span class="code-line"> 	})</span>
 <span class="code-line"> 	wg.Go(func() error {</span>
-<span class="code-line">+		client := http.Client{}</span>
+<span class="code-line"><span class="hl-a">+		client := http.Client{}</span></span>
 <span class="code-line"> 		client.CheckRedirect = nil</span>
 <span class="code-line"> 		_, err := client.Get(&quot;http://amazon.com&quot;)</span>
 <span class="code-line"> 		return err</span></code></pre>
@@ -388,57 +388,57 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;encoding/json&quot;</span>
-<span class="code-line">	&quot;net/http&quot;</span>
-<span class="code-line">	&quot;sync&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;encoding/json&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net/http&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;sync&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">type Plans map[string]int</span>
+<span class="code-line"><span class="hl-k">type</span> Plans <span class="hl-k">map</span>[<span class="hl-t">string</span>]<span class="hl-t">int</span></span>
 <span class="code-line"></span>
-<span class="code-line">type PricingInfo struct {</span>
+<span class="code-line"><span class="hl-k">type</span> PricingInfo <span class="hl-k">struct</span> {</span>
 <span class="code-line">	plans Plans</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">var pricingInfo = PricingInfo{plans: Plans{&quot;cheap plan&quot;: 1, &quot;expensive plan&quot;: 5}}</span>
+<span class="code-line"><span class="hl-k">var</span> pricingInfo = PricingInfo{plans: Plans{<span class="hl-s">&quot;cheap plan&quot;</span>: <span class="hl-s">1</span>, <span class="hl-s">&quot;expensive plan&quot;</span>: <span class="hl-s">5</span>}}</span>
 <span class="code-line"></span>
-<span class="code-line">type PricingService struct {</span>
+<span class="code-line"><span class="hl-k">type</span> PricingService <span class="hl-k">struct</span> {</span>
 <span class="code-line">	info    PricingInfo</span>
 <span class="code-line">	infoMtx sync.Mutex</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func NewPricingService() *PricingService {</span>
-<span class="code-line">	return &amp;PricingService{info: pricingInfo, infoMtx: sync.Mutex{}}</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">NewPricingService</span>() *PricingService {</span>
+<span class="code-line">	<span class="hl-k">return</span> &amp;PricingService{info: pricingInfo, infoMtx: sync.Mutex{}}</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func AddPricing(w http.ResponseWriter, r *http.Request) {</span>
-<span class="code-line">	pricingService := NewPricingService()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">AddPricing</span>(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">	pricingService := <span class="hl-f">NewPricingService</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	pricingService.infoMtx.Lock()</span>
-<span class="code-line">	defer pricingService.infoMtx.Unlock()</span>
+<span class="code-line">	pricingService.infoMtx.<span class="hl-f">Lock</span>()</span>
+<span class="code-line">	<span class="hl-k">defer</span> pricingService.infoMtx.<span class="hl-f">Unlock</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	pricingService.info.plans[&quot;middle plan&quot;] = 3</span>
+<span class="code-line">	pricingService.info.plans[<span class="hl-s">&quot;middle plan&quot;</span>] = <span class="hl-s">3</span></span>
 <span class="code-line"></span>
-<span class="code-line">	encoder := json.NewEncoder(w)</span>
-<span class="code-line">	encoder.Encode(pricingService.info)</span>
+<span class="code-line">	encoder := json.<span class="hl-f">NewEncoder</span>(w)</span>
+<span class="code-line">	encoder.<span class="hl-f">Encode</span>(pricingService.info)</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func GetPricing(w http.ResponseWriter, r *http.Request) {</span>
-<span class="code-line">	pricingService := NewPricingService()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">GetPricing</span>(w http.ResponseWriter, r *http.Request) {</span>
+<span class="code-line">	pricingService := <span class="hl-f">NewPricingService</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	pricingService.infoMtx.Lock()</span>
-<span class="code-line">	defer pricingService.infoMtx.Unlock()</span>
+<span class="code-line">	pricingService.infoMtx.<span class="hl-f">Lock</span>()</span>
+<span class="code-line">	<span class="hl-k">defer</span> pricingService.infoMtx.<span class="hl-f">Unlock</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	encoder := json.NewEncoder(w)</span>
-<span class="code-line">	encoder.Encode(pricingService.info)</span>
+<span class="code-line">	encoder := json.<span class="hl-f">NewEncoder</span>(w)</span>
+<span class="code-line">	encoder.<span class="hl-f">Encode</span>(pricingService.info)</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	http.HandleFunc(&quot;POST /add-pricing&quot;, AddPricing)</span>
-<span class="code-line">	http.HandleFunc(&quot;GET /pricing&quot;, GetPricing)</span>
-<span class="code-line">	http.ListenAndServe(&quot;:12345&quot;, nil)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	http.<span class="hl-f">HandleFunc</span>(<span class="hl-s">&quot;POST /add-pricing&quot;</span>, AddPricing)</span>
+<span class="code-line">	http.<span class="hl-f">HandleFunc</span>(<span class="hl-s">&quot;GET /pricing&quot;</span>, GetPricing)</span>
+<span class="code-line">	http.<span class="hl-f">ListenAndServe</span>(<span class="hl-s">&quot;:12345&quot;</span>, <span class="hl-s">nil</span>)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>A global mutable map of pricing information is guarded by a mutex. One HTTP endpoint reads the map, another adds an item to it. Pretty simple I would say. The locking is done correctly.</p>
@@ -448,38 +448,38 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;net/http&quot;</span>
-<span class="code-line">	&quot;net/http/httptest&quot;</span>
-<span class="code-line">	&quot;testing&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;net/http&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net/http/httptest&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;testing&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func TestMain(t *testing.T) {</span>
-<span class="code-line">	mux := http.NewServeMux()</span>
-<span class="code-line">	mux.HandleFunc(&quot;POST /add-pricing&quot;, AddPricing)</span>
-<span class="code-line">	mux.HandleFunc(&quot;GET /pricing&quot;, GetPricing)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">TestMain</span>(t *testing.T) {</span>
+<span class="code-line">	mux := http.<span class="hl-f">NewServeMux</span>()</span>
+<span class="code-line">	mux.<span class="hl-f">HandleFunc</span>(<span class="hl-s">&quot;POST /add-pricing&quot;</span>, AddPricing)</span>
+<span class="code-line">	mux.<span class="hl-f">HandleFunc</span>(<span class="hl-s">&quot;GET /pricing&quot;</span>, GetPricing)</span>
 <span class="code-line"></span>
-<span class="code-line">	server := httptest.NewServer(mux)</span>
-<span class="code-line">	t.Cleanup(server.Close)</span>
+<span class="code-line">	server := httptest.<span class="hl-f">NewServer</span>(mux)</span>
+<span class="code-line">	t.<span class="hl-f">Cleanup</span>(server.Close)</span>
 <span class="code-line"></span>
-<span class="code-line">	t.Run(&quot;get pricing&quot;, func(t *testing.T) {</span>
-<span class="code-line">		t.Parallel()</span>
+<span class="code-line">	t.<span class="hl-f">Run</span>(<span class="hl-s">&quot;get pricing&quot;</span>, <span class="hl-k">func</span>(t *testing.T) {</span>
+<span class="code-line">		t.<span class="hl-f">Parallel</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">		_, err := server.Client().Get(server.URL + &quot;/pricing&quot;)</span>
-<span class="code-line">		if err != nil {</span>
-<span class="code-line">			panic(err)</span>
+<span class="code-line">		_, err := server.<span class="hl-f">Client</span>().<span class="hl-f">Get</span>(server.URL + <span class="hl-s">&quot;/pricing&quot;</span>)</span>
+<span class="code-line">		<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">			<span class="hl-t">panic</span>(err)</span>
 <span class="code-line">		}</span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	for range 5 {</span>
-<span class="code-line">		t.Run(&quot;add pricing&quot;, func(t *testing.T) {</span>
-<span class="code-line">			t.Parallel()</span>
+<span class="code-line">	<span class="hl-k">for</span> <span class="hl-k">range</span> <span class="hl-s">5</span> {</span>
+<span class="code-line">		t.<span class="hl-f">Run</span>(<span class="hl-s">&quot;add pricing&quot;</span>, <span class="hl-k">func</span>(t *testing.T) {</span>
+<span class="code-line">			t.<span class="hl-f">Parallel</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">			_, err := server.Client().Post(server.URL+&quot;/add-pricing&quot;, &quot;application/json&quot;, nil)</span>
-<span class="code-line">			if err != nil {</span>
-<span class="code-line">				panic(err)</span>
+<span class="code-line">			_, err := server.<span class="hl-f">Client</span>().<span class="hl-f">Post</span>(server.URL+<span class="hl-s">&quot;/add-pricing&quot;</span>, <span class="hl-s">&quot;application/json&quot;</span>, <span class="hl-s">nil</span>)</span>
+<span class="code-line">			<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">				<span class="hl-t">panic</span>(err)</span>
 <span class="code-line">			}</span>
 <span class="code-line">		})</span>
 <span class="code-line">	}</span>
@@ -503,32 +503,32 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span>
-<span class="code-line">index fb59f5c..c7a7a94 100644</span>
-<span class="code-line">--- a/cmd-sg/main.go</span>
-<span class="code-line">+++ b/cmd-sg/main.go</span>
-<span class="code-line">@@ -2,6 +2,7 @@ package main</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">index fb59f5c..c7a7a94 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -2,6 +2,7 @@ package main</span></span>
 <span class="code-line"> </span>
 <span class="code-line"> import (</span>
 <span class="code-line"> 	&quot;encoding/json&quot;</span>
-<span class="code-line">+	&quot;maps&quot;</span>
+<span class="code-line"><span class="hl-a">+	&quot;maps&quot;</span></span>
 <span class="code-line"> 	&quot;net/http&quot;</span>
 <span class="code-line"> 	&quot;sync&quot;</span>
 <span class="code-line"> )</span>
-<span class="code-line">@@ -19,8 +20,15 @@ type PricingService struct {</span>
+<span class="code-line"><span class="hl-m">@@ -19,8 +20,15 @@ type PricingService struct {</span></span>
 <span class="code-line"> 	infoMtx sync.Mutex</span>
 <span class="code-line"> }</span>
 <span class="code-line"> </span>
-<span class="code-line">+func ClonePricing(pricingInfo PricingInfo) PricingInfo {</span>
-<span class="code-line">+	cloned := PricingInfo{plans: make(Plans, len(pricingInfo.plans))}</span>
-<span class="code-line">+	maps.Copy(cloned.plans, pricingInfo.plans)</span>
-<span class="code-line">+</span>
-<span class="code-line">+	return cloned</span>
-<span class="code-line">+}</span>
-<span class="code-line">+</span>
+<span class="code-line"><span class="hl-a">+func ClonePricing(pricingInfo PricingInfo) PricingInfo {</span></span>
+<span class="code-line"><span class="hl-a">+	cloned := PricingInfo{plans: make(Plans, len(pricingInfo.plans))}</span></span>
+<span class="code-line"><span class="hl-a">+	maps.Copy(cloned.plans, pricingInfo.plans)</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
+<span class="code-line"><span class="hl-a">+	return cloned</span></span>
+<span class="code-line"><span class="hl-a">+}</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
 <span class="code-line"> func NewPricingService() *PricingService {</span>
-<span class="code-line">-	return &amp;PricingService{info: pricingInfo, infoMtx: sync.Mutex{}}</span>
-<span class="code-line">+	return &amp;PricingService{info: ClonePricing(pricingInfo), infoMtx: sync.Mutex{}}</span>
+<span class="code-line"><span class="hl-d">-	return &amp;PricingService{info: pricingInfo, infoMtx: sync.Mutex{}}</span></span>
+<span class="code-line"><span class="hl-a">+	return &amp;PricingService{info: ClonePricing(pricingInfo), infoMtx: sync.Mutex{}}</span></span>
 <span class="code-line"> }</span>
 <span class="code-line"> </span>
 <span class="code-line"> func AddPricing(w http.ResponseWriter, r *http.Request) {</span></code></pre>
@@ -560,76 +560,76 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;bytes&quot;</span>
-<span class="code-line">	&quot;context&quot;</span>
-<span class="code-line">	&quot;io&quot;</span>
-<span class="code-line">	&quot;strings&quot;</span>
-<span class="code-line">	&quot;time&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;bytes&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;context&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;io&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;strings&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;time&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">	&quot;github.com/ory/dockertest/v3&quot;</span>
-<span class="code-line">	&quot;github.com/ory/dockertest/v3/docker&quot;</span>
-<span class="code-line">	&quot;golang.org/x/sync/errgroup&quot;</span>
+<span class="code-line">	<span class="hl-s">&quot;github.com/ory/dockertest/v3&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;github.com/ory/dockertest/v3/docker&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;golang.org/x/sync/errgroup&quot;</span></span>
 <span class="code-line">)</span>
-<span class="code-line">func GetSigningSecretFromStripeContainer() string {</span>
-<span class="code-line">	dp, err := dockertest.NewPool(&quot;&quot;)</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		panic(err)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">GetSigningSecretFromStripeContainer</span>() <span class="hl-t">string</span> {</span>
+<span class="code-line">	dp, err := dockertest.<span class="hl-f">NewPool</span>(<span class="hl-s">&quot;&quot;</span>)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-t">panic</span>(err)</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	forwarder, err := dp.RunWithOptions(&amp;dockertest.RunOptions{</span>
-<span class="code-line">		Repository: &quot;stripe/stripe-cli&quot;,</span>
-<span class="code-line">		Tag:        &quot;v1.19.1&quot;,</span>
+<span class="code-line">	forwarder, err := dp.<span class="hl-f">RunWithOptions</span>(&amp;dockertest.RunOptions{</span>
+<span class="code-line">		Repository: <span class="hl-s">&quot;stripe/stripe-cli&quot;</span>,</span>
+<span class="code-line">		Tag:        <span class="hl-s">&quot;v1.19.1&quot;</span>,</span>
 <span class="code-line">	})</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		panic(err)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-t">panic</span>(err)</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
 <span class="code-line">	output := &amp;bytes.Buffer{}</span>
 <span class="code-line"></span>
-<span class="code-line">	ctx, cancel := context.WithCancel(context.Background())</span>
-<span class="code-line">	defer cancel()</span>
+<span class="code-line">	ctx, cancel := context.<span class="hl-f">WithCancel</span>(context.<span class="hl-f">Background</span>())</span>
+<span class="code-line">	<span class="hl-k">defer</span> <span class="hl-f">cancel</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	var signingSecret string</span>
+<span class="code-line">	<span class="hl-k">var</span> signingSecret <span class="hl-t">string</span></span>
 <span class="code-line">	eg := errgroup.Group{}</span>
-<span class="code-line">	eg.Go(func() error {</span>
-<span class="code-line">		defer cancel()</span>
+<span class="code-line">	eg.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		<span class="hl-k">defer</span> <span class="hl-f">cancel</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">		for {</span>
-<span class="code-line">			ln, err := output.ReadString('\n')</span>
-<span class="code-line">			if err == io.EOF {</span>
-<span class="code-line">				&lt;-time.After(100 * time.Millisecond)</span>
-<span class="code-line">				continue</span>
+<span class="code-line">		<span class="hl-k">for</span> {</span>
+<span class="code-line">			ln, err := output.<span class="hl-f">ReadString</span>(<span class="hl-s">'\n'</span>)</span>
+<span class="code-line">			<span class="hl-k">if</span> err == io.EOF {</span>
+<span class="code-line">				&lt;-time.<span class="hl-f">After</span>(<span class="hl-s">100</span> * time.Millisecond)</span>
+<span class="code-line">				<span class="hl-k">continue</span></span>
 <span class="code-line">			}</span>
-<span class="code-line">			if err != nil {</span>
-<span class="code-line">				return err</span>
+<span class="code-line">			<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">				<span class="hl-k">return</span> err</span>
 <span class="code-line">			}</span>
-<span class="code-line">			if strings.Contains(ln, &quot;Ready!&quot;) {</span>
-<span class="code-line">				ln = ln[strings.Index(ln, &quot;whsec_&quot;):]</span>
-<span class="code-line">				signingSecret = ln[:strings.Index(ln, &quot; &quot;)]</span>
-<span class="code-line">				return nil</span>
+<span class="code-line">			<span class="hl-k">if</span> strings.<span class="hl-f">Contains</span>(ln, <span class="hl-s">&quot;Ready!&quot;</span>) {</span>
+<span class="code-line">				ln = ln[strings.<span class="hl-f">Index</span>(ln, <span class="hl-s">&quot;whsec_&quot;</span>):]</span>
+<span class="code-line">				signingSecret = ln[:strings.<span class="hl-f">Index</span>(ln, <span class="hl-s">&quot; &quot;</span>)]</span>
+<span class="code-line">				<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">			}</span>
 <span class="code-line">		}</span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	dp.Client.Logs(docker.LogsOptions{</span>
+<span class="code-line">	dp.Client.<span class="hl-f">Logs</span>(docker.LogsOptions{</span>
 <span class="code-line">		Context:      ctx,</span>
-<span class="code-line">		Stderr:       true,</span>
-<span class="code-line">		Follow:       true,</span>
-<span class="code-line">		RawTerminal:  true,</span>
+<span class="code-line">		Stderr:       <span class="hl-s">true</span>,</span>
+<span class="code-line">		Follow:       <span class="hl-s">true</span>,</span>
+<span class="code-line">		RawTerminal:  <span class="hl-s">true</span>,</span>
 <span class="code-line">		Container:    forwarder.Container.ID,</span>
 <span class="code-line">		OutputStream: output,</span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	eg.Wait()</span>
+<span class="code-line">	eg.<span class="hl-f">Wait</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	return signingSecret</span>
+<span class="code-line">	<span class="hl-k">return</span> signingSecret</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	println(GetSigningSecretFromStripeContainer())</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-t">println</span>(<span class="hl-f">GetSigningSecretFromStripeContainer</span>())</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>So, the issue may be clear from the description but here it is spelled out: one goroutine writes to a (growing) byte buffer, another one reads from it, and there is no synchronization: that's a clear data race.</p>
@@ -644,22 +644,22 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">type SyncWriter struct {</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">type</span> SyncWriter <span class="hl-k">struct</span> {</span>
 <span class="code-line">	Writer io.Writer</span>
 <span class="code-line">	Mtx    *sync.Mutex</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func NewSyncWriter(w io.Writer, mtx *sync.Mutex) io.Writer {</span>
-<span class="code-line">	return &amp;SyncWriter{Writer: w, Mtx: mtx}</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">NewSyncWriter</span>(w io.Writer, mtx *sync.Mutex) io.Writer {</span>
+<span class="code-line">	<span class="hl-k">return</span> &amp;SyncWriter{Writer: w, Mtx: mtx}</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func (w *SyncWriter) Write(p []byte) (n int, err error) {</span>
-<span class="code-line">	w.Mtx.Lock()</span>
-<span class="code-line">	defer w.Mtx.Unlock()</span>
+<span class="code-line"><span class="hl-k">func</span> (w *SyncWriter) <span class="hl-f">Write</span>(p []<span class="hl-t">byte</span>) (n <span class="hl-t">int</span>, err <span class="hl-t">error</span>) {</span>
+<span class="code-line">	w.Mtx.<span class="hl-f">Lock</span>()</span>
+<span class="code-line">	<span class="hl-k">defer</span> w.Mtx.<span class="hl-f">Unlock</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	written, err := w.Writer.Write(p)</span>
+<span class="code-line">	written, err := w.Writer.<span class="hl-f">Write</span>(p)</span>
 <span class="code-line"></span>
-<span class="code-line">	return written, err</span>
+<span class="code-line">	<span class="hl-k">return</span> written, err</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We pass it as is to the third-party library, and when we want to read the byte buffer, we lock the mutex first:</p>
@@ -668,68 +668,68 @@ If CheckRedirect is nil, the Client uses its default policy [...].</p>
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span>
-<span class="code-line">index 5529d90..42571b9 100644</span>
-<span class="code-line">--- a/cmd-sg/main.go</span>
-<span class="code-line">+++ b/cmd-sg/main.go</span>
-<span class="code-line">@@ -5,6 +5,7 @@ import (</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/cmd-sg/main.go b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">index 5529d90..42571b9 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/cmd-sg/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -5,6 +5,7 @@ import (</span></span>
 <span class="code-line"> 	&quot;context&quot;</span>
 <span class="code-line"> 	&quot;io&quot;</span>
 <span class="code-line"> 	&quot;strings&quot;</span>
-<span class="code-line">+	&quot;sync&quot;</span>
+<span class="code-line"><span class="hl-a">+	&quot;sync&quot;</span></span>
 <span class="code-line"> 	&quot;time&quot;</span>
 <span class="code-line"> </span>
 <span class="code-line"> 	&quot;github.com/ory/dockertest/v3&quot;</span>
-<span class="code-line">@@ -12,6 +13,24 @@ import (</span>
+<span class="code-line"><span class="hl-m">@@ -12,6 +13,24 @@ import (</span></span>
 <span class="code-line"> 	&quot;golang.org/x/sync/errgroup&quot;</span>
 <span class="code-line"> )</span>
 <span class="code-line"> </span>
-<span class="code-line">+type SyncWriter struct {</span>
-<span class="code-line">+	Writer io.Writer</span>
-<span class="code-line">+	Mtx    *sync.Mutex</span>
-<span class="code-line">+}</span>
-<span class="code-line">+</span>
-<span class="code-line">+func NewSyncWriter(w io.Writer, mtx *sync.Mutex) io.Writer {</span>
-<span class="code-line">+	return &amp;SyncWriter{Writer: w, Mtx: mtx}</span>
-<span class="code-line">+}</span>
-<span class="code-line">+</span>
-<span class="code-line">+func (w *SyncWriter) Write(p []byte) (n int, err error) {</span>
-<span class="code-line">+	w.Mtx.Lock()</span>
-<span class="code-line">+	defer w.Mtx.Unlock()</span>
-<span class="code-line">+</span>
-<span class="code-line">+	written, err := w.Writer.Write(p)</span>
-<span class="code-line">+</span>
-<span class="code-line">+	return written, err</span>
-<span class="code-line">+}</span>
-<span class="code-line">+</span>
+<span class="code-line"><span class="hl-a">+type SyncWriter struct {</span></span>
+<span class="code-line"><span class="hl-a">+	Writer io.Writer</span></span>
+<span class="code-line"><span class="hl-a">+	Mtx    *sync.Mutex</span></span>
+<span class="code-line"><span class="hl-a">+}</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
+<span class="code-line"><span class="hl-a">+func NewSyncWriter(w io.Writer, mtx *sync.Mutex) io.Writer {</span></span>
+<span class="code-line"><span class="hl-a">+	return &amp;SyncWriter{Writer: w, Mtx: mtx}</span></span>
+<span class="code-line"><span class="hl-a">+}</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
+<span class="code-line"><span class="hl-a">+func (w *SyncWriter) Write(p []byte) (n int, err error) {</span></span>
+<span class="code-line"><span class="hl-a">+	w.Mtx.Lock()</span></span>
+<span class="code-line"><span class="hl-a">+	defer w.Mtx.Unlock()</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
+<span class="code-line"><span class="hl-a">+	written, err := w.Writer.Write(p)</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
+<span class="code-line"><span class="hl-a">+	return written, err</span></span>
+<span class="code-line"><span class="hl-a">+}</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
 <span class="code-line"> func GetSigningSecretFromStripeContainer() string {</span>
 <span class="code-line"> 	dp, err := dockertest.NewPool(&quot;&quot;)</span>
 <span class="code-line"> 	if err != nil {</span>
-<span class="code-line">@@ -27,6 +46,8 @@ func GetSigningSecretFromStripeContainer() string {</span>
+<span class="code-line"><span class="hl-m">@@ -27,6 +46,8 @@ func GetSigningSecretFromStripeContainer() string {</span></span>
 <span class="code-line"> 	}</span>
 <span class="code-line"> </span>
 <span class="code-line"> 	output := &amp;bytes.Buffer{}</span>
-<span class="code-line">+	outputMtx := sync.Mutex{}</span>
-<span class="code-line">+	writer := NewSyncWriter(output, &amp;outputMtx)</span>
+<span class="code-line"><span class="hl-a">+	outputMtx := sync.Mutex{}</span></span>
+<span class="code-line"><span class="hl-a">+	writer := NewSyncWriter(output, &amp;outputMtx)</span></span>
 <span class="code-line"> </span>
 <span class="code-line"> 	ctx, cancel := context.WithCancel(context.Background())</span>
 <span class="code-line"> 	defer cancel()</span>
-<span class="code-line">@@ -37,7 +58,9 @@ func GetSigningSecretFromStripeContainer() string {</span>
+<span class="code-line"><span class="hl-m">@@ -37,7 +58,9 @@ func GetSigningSecretFromStripeContainer() string {</span></span>
 <span class="code-line"> 		defer cancel()</span>
 <span class="code-line"> </span>
 <span class="code-line"> 		for {</span>
-<span class="code-line">+			outputMtx.Lock()</span>
+<span class="code-line"><span class="hl-a">+			outputMtx.Lock()</span></span>
 <span class="code-line"> 			ln, err := output.ReadString('\n')</span>
-<span class="code-line">+			outputMtx.Unlock()</span>
+<span class="code-line"><span class="hl-a">+			outputMtx.Unlock()</span></span>
 <span class="code-line"> 			if err == io.EOF {</span>
 <span class="code-line"> 				&lt;-time.After(100 * time.Millisecond)</span>
 <span class="code-line"> 				continue</span>
-<span class="code-line">@@ -59,7 +82,7 @@ func GetSigningSecretFromStripeContainer() string {</span>
+<span class="code-line"><span class="hl-m">@@ -59,7 +82,7 @@ func GetSigningSecretFromStripeContainer() string {</span></span>
 <span class="code-line"> 		Follow:       true,</span>
 <span class="code-line"> 		RawTerminal:  true,</span>
 <span class="code-line"> 		Container:    forwarder.Container.ID,</span>
-<span class="code-line">-		OutputStream: output,</span>
-<span class="code-line">+		OutputStream: writer,</span>
+<span class="code-line"><span class="hl-d">-		OutputStream: output,</span></span>
+<span class="code-line"><span class="hl-a">+		OutputStream: writer,</span></span>
 <span class="code-line"> 	})</span>
 <span class="code-line"> </span>
 <span class="code-line"> 	eg.Wait()</span></code></pre>

@@ -136,36 +136,36 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
-<span class="code-line">#include &lt;sys/mman.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/mman.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uint8_t *start;</span>
-<span class="code-line">  uint8_t *end;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *start;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *end;</span>
 <span class="code-line">} Arena;</span>
 <span class="code-line"></span>
-<span class="code-line">static Arena arena_make_from_virtual_mem(uint64_t size) {</span>
-<span class="code-line">  uint8_t *alloc = mmap(nullptr, size, PROT_READ | PROT_WRITE,</span>
-<span class="code-line">                   MAP_ANON | MAP_PRIVATE, -1, 0);</span>
-<span class="code-line">  return (Arena){.start = alloc, .end = alloc + size};</span>
+<span class="code-line"><span class="hl-k">static</span> Arena <span class="hl-f">arena_make_from_virtual_mem</span>(<span class="hl-t">uint64_t</span> size) {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *alloc = <span class="hl-f">mmap</span>(nullptr, size, PROT_READ | PROT_WRITE,</span>
+<span class="code-line">                   MAP_ANON | MAP_PRIVATE, -<span class="hl-s">1</span>, <span class="hl-s">0</span>);</span>
+<span class="code-line">  <span class="hl-k">return</span> (Arena){.start = alloc, .end = alloc + size};</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static void *</span>
-<span class="code-line">arena_alloc(Arena *a, uint64_t size, uint64_t align, uint64_t count) {</span>
-<span class="code-line">  const uint64_t padding = (-(uint64_t)a-&gt;start &amp; (align - 1));</span>
-<span class="code-line">  const int64_t available = (int64_t)a-&gt;end - (int64_t)a-&gt;start - (int64_t)padding;</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> *</span>
+<span class="code-line"><span class="hl-f">arena_alloc</span>(Arena *a, <span class="hl-t">uint64_t</span> size, <span class="hl-t">uint64_t</span> align, <span class="hl-t">uint64_t</span> count) {</span>
+<span class="code-line">  <span class="hl-k">const</span> <span class="hl-t">uint64_t</span> padding = (-(<span class="hl-t">uint64_t</span>)a-&gt;start &amp; (align - <span class="hl-s">1</span>));</span>
+<span class="code-line">  <span class="hl-k">const</span> <span class="hl-t">int64_t</span> available = (<span class="hl-t">int64_t</span>)a-&gt;end - (<span class="hl-t">int64_t</span>)a-&gt;start - (<span class="hl-t">int64_t</span>)padding;</span>
 <span class="code-line"></span>
-<span class="code-line">  void *res = a-&gt;start + padding;</span>
+<span class="code-line">  <span class="hl-t">void</span> *res = a-&gt;start + padding;</span>
 <span class="code-line"></span>
 <span class="code-line">  a-&gt;start += padding + count * size;</span>
 <span class="code-line"></span>
-<span class="code-line">  return memset(res, 0, count * size);</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-t">memset</span>(res, <span class="hl-s">0</span>, count * size);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
-<span class="code-line">  Arena a = arena_make_from_virtual_mem(4096);</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  Arena a = <span class="hl-f">arena_make_from_virtual_mem</span>(<span class="hl-s">4096</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Very simple, just ask the OS to give us a region of virtual memory and off we go (on Windows, the system call is named differently but is equivalent).</p>
@@ -182,12 +182,12 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">int main() {</span>
-<span class="code-line">  Arena a = arena_make_from_virtual_mem(4096);</span>
-<span class="code-line">  Arena b = arena_make_from_virtual_mem(4096);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  Arena a = <span class="hl-f">arena_make_from_virtual_mem</span>(<span class="hl-s">4096</span>);</span>
+<span class="code-line">  Arena b = <span class="hl-f">arena_make_from_virtual_mem</span>(<span class="hl-s">4096</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  // Simulate writing past the arena:</span>
-<span class="code-line">  a.start + 5000 = 42;</span>
+<span class="code-line">  <span class="hl-c">// Simulate writing past the arena:</span></span>
+<span class="code-line">  a.start + <span class="hl-s">5000</span> = <span class="hl-s">42</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And...the program did not crash. The symptoms were very weird: data was subtly wrong in another place of the program, thus making it very difficult to troubleshoot. That's basically the nightmare scenario for any engineer. A crash would be so much easier.</p>
@@ -221,25 +221,25 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static Arena arena_make_from_virtual_mem(uint64_t size) {</span>
-<span class="code-line">  uint64_t page_size = (uint64_t)sysconf(_SC_PAGE_SIZE);</span>
-<span class="code-line">  uint64_t alloc_real_size = round_up_multiple_of(size, page_size);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> Arena <span class="hl-f">arena_make_from_virtual_mem</span>(<span class="hl-t">uint64_t</span> size) {</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> page_size = (<span class="hl-t">uint64_t</span>)<span class="hl-f">sysconf</span>(_SC_PAGE_SIZE);</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> alloc_real_size = <span class="hl-f">round_up_multiple_of</span>(size, page_size);</span>
 <span class="code-line"></span>
-<span class="code-line">  // Page guard before + after.</span>
-<span class="code-line">  uint64_t mmap_size = alloc_real_size + 2 * page_size;</span>
+<span class="code-line">  <span class="hl-c">// Page guard before + after.</span></span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> mmap_size = alloc_real_size + <span class="hl-s">2</span> * page_size;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t *alloc = mmap(nullptr, mmap_size, PROT_READ | PROT_WRITE,</span>
-<span class="code-line">                   MAP_ANON | MAP_PRIVATE, -1, 0);</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *alloc = <span class="hl-f">mmap</span>(nullptr, mmap_size, PROT_READ | PROT_WRITE,</span>
+<span class="code-line">                   MAP_ANON | MAP_PRIVATE, -<span class="hl-s">1</span>, <span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  uint64_t page_guard_before = (uint64_t)alloc;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> page_guard_before = (<span class="hl-t">uint64_t</span>)alloc;</span>
 <span class="code-line"></span>
 <span class="code-line">  alloc += page_size;</span>
-<span class="code-line">  uint64_t page_guard_after = (uint64_t)alloc + alloc_real_size;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> page_guard_after = (<span class="hl-t">uint64_t</span>)alloc + alloc_real_size;</span>
 <span class="code-line"></span>
-<span class="code-line">  mprotect((void *)page_guard_before, page_size, PROT_NONE);</span>
-<span class="code-line">  mprotect((void *)page_guard_after, page_size, PROT_NONE);</span>
+<span class="code-line">  <span class="hl-f">mprotect</span>((<span class="hl-t">void</span> *)page_guard_before, page_size, PROT_NONE);</span>
+<span class="code-line">  <span class="hl-f">mprotect</span>((<span class="hl-t">void</span> *)page_guard_after, page_size, PROT_NONE);</span>
 <span class="code-line"></span>
-<span class="code-line">  return (Arena){.start = alloc, .end = alloc + size};</span>
+<span class="code-line">  <span class="hl-k">return</span> (Arena){.start = alloc, .end = alloc + size};</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We get the page size with POSIX's <code>sysconf (3)</code>. Again, that's required because we will use the system call <code>mprotect</code> to change the permissions on parts of the memory, and <code>mprotect</code> expects a page-aligned memory range.</p>

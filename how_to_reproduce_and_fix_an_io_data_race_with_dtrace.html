@@ -126,60 +126,60 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;fmt&quot;</span>
-<span class="code-line">	&quot;math/rand/v2&quot;</span>
-<span class="code-line">	&quot;net&quot;</span>
-<span class="code-line">	&quot;os&quot;</span>
-<span class="code-line">	&quot;time&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;fmt&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;math/rand/v2&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;os&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;time&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">const fileName = &quot;test.addr&quot;</span>
+<span class="code-line"><span class="hl-k">const</span> fileName = <span class="hl-s">&quot;test.addr&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func retryForever(fn func() error) {</span>
-<span class="code-line">	for {</span>
-<span class="code-line">		if err := fn(); err != nil {</span>
-<span class="code-line">			time.Sleep(10 * time.Millisecond)</span>
-<span class="code-line">		} else {</span>
-<span class="code-line">			return</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">retryForever</span>(fn <span class="hl-k">func</span>() <span class="hl-t">error</span>) {</span>
+<span class="code-line">	<span class="hl-k">for</span> {</span>
+<span class="code-line">		<span class="hl-k">if</span> err := <span class="hl-f">fn</span>(); err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">			time.<span class="hl-f">Sleep</span>(<span class="hl-s">10</span> * time.Millisecond)</span>
+<span class="code-line">		} <span class="hl-k">else</span> {</span>
+<span class="code-line">			<span class="hl-k">return</span></span>
 <span class="code-line">		}</span>
 <span class="code-line">	}</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func writeHostAndPortToFile() {</span>
-<span class="code-line">	addr := fmt.Sprintf(&quot;localhost:%d&quot;, rand.Uint32N(1&lt;&lt;16))</span>
-<span class="code-line">	_ = os.WriteFile(fileName, []byte(addr), 0600)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">writeHostAndPortToFile</span>() {</span>
+<span class="code-line">	addr := fmt.<span class="hl-f">Sprintf</span>(<span class="hl-s">&quot;localhost:%d&quot;</span>, rand.<span class="hl-f">Uint32N</span>(<span class="hl-s">1</span>&lt;&lt;<span class="hl-s">16</span>))</span>
+<span class="code-line">	_ = os.<span class="hl-f">WriteFile</span>(fileName, []<span class="hl-t">byte</span>(addr), <span class="hl-s">0600</span>)</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func readHostAndPortFromFile() (string, string, error) {</span>
-<span class="code-line">	retryForever(func() error {</span>
-<span class="code-line">		_, err := os.Stat(fileName)</span>
-<span class="code-line">		return err</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">readHostAndPortFromFile</span>() (<span class="hl-t">string</span>, <span class="hl-t">string</span>, <span class="hl-t">error</span>) {</span>
+<span class="code-line">	<span class="hl-f">retryForever</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		_, err := os.<span class="hl-f">Stat</span>(fileName)</span>
+<span class="code-line">		<span class="hl-k">return</span> err</span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	content, err := os.ReadFile(fileName)</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		return &quot;&quot;, &quot;&quot;, err</span>
+<span class="code-line">	content, err := os.<span class="hl-f">ReadFile</span>(fileName)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">&quot;&quot;</span>, <span class="hl-s">&quot;&quot;</span>, err</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	host, addr, err := net.SplitHostPort(string(content))</span>
-<span class="code-line">	return host, addr, err</span>
+<span class="code-line">	host, addr, err := net.<span class="hl-f">SplitHostPort</span>(<span class="hl-t">string</span>(content))</span>
+<span class="code-line">	<span class="hl-k">return</span> host, addr, err</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	os.Remove(fileName)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	os.<span class="hl-f">Remove</span>(fileName)</span>
 <span class="code-line"></span>
-<span class="code-line">	go writeHostAndPortToFile()</span>
+<span class="code-line">	<span class="hl-k">go</span> <span class="hl-f">writeHostAndPortToFile</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	host, addr, err := readHostAndPortFromFile()</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		fmt.Fprintf(os.Stderr, &quot;error reading: %v\n&quot;, err)</span>
-<span class="code-line">		os.Exit(1)</span>
+<span class="code-line">	host, addr, err := <span class="hl-f">readHostAndPortFromFile</span>()</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		fmt.<span class="hl-f">Fprintf</span>(os.Stderr, <span class="hl-s">&quot;error reading: %v\n&quot;</span>, err)</span>
+<span class="code-line">		os.<span class="hl-f">Exit</span>(<span class="hl-s">1</span>)</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	fmt.Printf(&quot;host=%s addr=%s\n&quot;, host, addr)</span>
+<span class="code-line">	fmt.<span class="hl-f">Printf</span>(<span class="hl-s">&quot;host=%s addr=%s\n&quot;</span>, host, addr)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The code tries to (spoiler alert: not quite correctly) spin in a loop to wait for the file to appear, and then reads from it.</p>
@@ -189,10 +189,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go run io_race.go</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go run io_race.go</span>
 <span class="code-line">host=localhost addr=28773</span>
 <span class="code-line"></span>
-<span class="code-line">$ go run io_race.go</span>
+<span class="code-line"><span class="hl-m">$</span> go run io_race.go</span>
 <span class="code-line">error reading: missing port in address</span>
 <span class="code-line">exit status 1</span></code></pre>
 </div>
@@ -209,9 +209,9 @@ Do not edit it by hand.
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::os.ReadFile:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;name = stringof(copyin(arg0, arg1));</span>
-<span class="code-line">  ustack();</span>
-<span class="code-line">  printf(&quot;name=%s\n&quot;, this-&gt;name);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;name = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg0, arg1));</span>
+<span class="code-line">  <span class="hl-f">ustack</span>();</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;name=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;name);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::os.ReadFile:return</span>
@@ -220,9 +220,9 @@ Do not edit it by hand.
 <span class="code-line"></span>
 <span class="code-line">pid$target::os.WriteFile:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;name = stringof(copyin(arg0, arg1));</span>
-<span class="code-line">  ustack();</span>
-<span class="code-line">  printf(&quot;name=%s\n&quot;, this-&gt;name);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;name = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg0, arg1));</span>
+<span class="code-line">  <span class="hl-f">ustack</span>();</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;name=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;name);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::os.WriteFile:return</span>
@@ -235,34 +235,34 @@ Do not edit it by hand.
 <span class="code-line"></span>
 <span class="code-line">pid$target::os.Stat:return</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;err=%d\n&quot;, arg2);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;err=%d\n&quot;</span>, arg2);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::write:entry</span>
-<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; 2 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; <span class="hl-s">2</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;trace = 1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;trace = <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::write:return</span>
-<span class="code-line">/ pid == $target &amp;&amp; self-&gt;trace != 0 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; <span class="hl-k">self</span>-&gt;trace != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;write return: res=%d\n&quot;, arg0);</span>
-<span class="code-line">  self-&gt;trace = 0;</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;write return: res=%d\n&quot;</span>, arg0);</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;trace = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:entry</span>
-<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; 2 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; arg0 &gt; <span class="hl-s">2</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;fd=%d\n&quot;, arg0);</span>
-<span class="code-line">  self-&gt;trace = 1;</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;fd=%d\n&quot;</span>, arg0);</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;trace = <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">syscall::read:return</span>
-<span class="code-line">/ pid == $target &amp;&amp; self-&gt;trace != 0 /</span>
+<span class="code-line">/ pid == $target &amp;&amp; <span class="hl-k">self</span>-&gt;trace != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;read return: res=%d\n&quot;, arg0);</span>
-<span class="code-line">  self-&gt;trace = 0;</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;read return: res=%d\n&quot;</span>, arg0);</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;trace = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Let's observe the happy case:</p>
@@ -316,38 +316,38 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">dtrace: script '/Users/philippe.gaultier/scratch/data_race_rw.d' matched 10 probes</span>
-<span class="code-line">error reading: missing port in address</span>
+<pre><code class="language-shell"><span class="code-line">dtrace: script <span class="hl-s">'/Users/philippe.gaultier/scratch/data_race_rw.d'</span> matched <span class="hl-s">10</span> probes</span>
+<span class="code-line">error reading: missing port <span class="hl-k">in</span> address</span>
 <span class="code-line">CPU     ID                    FUNCTION:NAME</span>
-<span class="code-line">  7 532133                    os.Stat:entry </span>
-<span class="code-line">  7 532134                   os.Stat:return err=0</span>
+<span class="code-line">  <span class="hl-s">7</span> <span class="hl-s">532133</span>                    os.Stat:entry </span>
+<span class="code-line">  <span class="hl-s">7</span> <span class="hl-s">532134</span>                   os.Stat:<span class="hl-k">return</span> err=<span class="hl-s">0</span></span>
 <span class="code-line"></span>
-<span class="code-line">  6 532131               os.WriteFile:entry </span>
+<span class="code-line">  <span class="hl-s">6</span> <span class="hl-s">532131</span>               os.WriteFile:entry </span>
 <span class="code-line">              io_race`os.WriteFile</span>
-<span class="code-line">              io_race`main.writeHostAndPortToFile+0x88</span>
-<span class="code-line">              io_race`runtime.goexit.abi0+0x4</span>
-<span class="code-line">name=test.addr</span>
+<span class="code-line">              io_race`main.writeHostAndPortToFile+<span class="hl-s">0x88</span></span>
+<span class="code-line">              io_race`runtime.goexit.abi0+<span class="hl-s">0x4</span></span>
+<span class="code-line">name=<span class="hl-t">test</span>.addr</span>
 <span class="code-line"></span>
-<span class="code-line">  8 532133                    os.Stat:entry </span>
-<span class="code-line">  8 532134                   os.Stat:return err=0</span>
+<span class="code-line">  <span class="hl-s">8</span> <span class="hl-s">532133</span>                    os.Stat:entry </span>
+<span class="code-line">  <span class="hl-s">8</span> <span class="hl-s">532134</span>                   os.Stat:<span class="hl-k">return</span> err=<span class="hl-s">0</span></span>
 <span class="code-line"></span>
-<span class="code-line">  8 532129                os.ReadFile:entry </span>
+<span class="code-line">  <span class="hl-s">8</span> <span class="hl-s">532129</span>                os.ReadFile:entry </span>
 <span class="code-line">              io_race`os.ReadFile</span>
-<span class="code-line">              io_race`main.readHostAndPortFromFile+0x34</span>
-<span class="code-line">              io_race`main.main+0x3c</span>
-<span class="code-line">              io_race`runtime.main+0x278</span>
-<span class="code-line">              io_race`runtime.goexit.abi0+0x4</span>
-<span class="code-line">name=test.addr</span>
+<span class="code-line">              io_race`main.readHostAndPortFromFile+<span class="hl-s">0x34</span></span>
+<span class="code-line">              io_race`main.main+<span class="hl-s">0x3c</span></span>
+<span class="code-line">              io_race`runtime.main+<span class="hl-s">0x278</span></span>
+<span class="code-line">              io_race`runtime.goexit.abi0+<span class="hl-s">0x4</span></span>
+<span class="code-line">name=<span class="hl-t">test</span>.addr</span>
 <span class="code-line"></span>
-<span class="code-line">  8    174                       read:entry fd=5</span>
+<span class="code-line">  <span class="hl-s">8</span>    <span class="hl-s">174</span>                       <span class="hl-t">read</span>:entry fd=<span class="hl-s">5</span></span>
 <span class="code-line"></span>
-<span class="code-line">  8    175                      read:return read return: res=0</span>
+<span class="code-line">  <span class="hl-s">8</span>    <span class="hl-s">175</span>                      <span class="hl-t">read</span>:<span class="hl-k">return</span> <span class="hl-t">read</span> <span class="hl-k">return</span>: res=<span class="hl-s">0</span></span>
 <span class="code-line"></span>
-<span class="code-line"> 10 532130               os.ReadFile:return </span>
-<span class="code-line">  6    177                     write:return write return: res=15</span>
+<span class="code-line"> <span class="hl-s">10</span> <span class="hl-s">532130</span>               os.ReadFile:<span class="hl-k">return</span> </span>
+<span class="code-line">  <span class="hl-s">6</span>    <span class="hl-s">177</span>                     write:<span class="hl-k">return</span> write <span class="hl-k">return</span>: res=<span class="hl-s">15</span></span>
 <span class="code-line"></span>
-<span class="code-line">  6 532132              os.WriteFile:return </span>
-<span class="code-line">dtrace: pid 432 has exited</span></code></pre>
+<span class="code-line">  <span class="hl-s">6</span> <span class="hl-s">532132</span>              os.WriteFile:<span class="hl-k">return</span> </span>
+<span class="code-line">dtrace: pid <span class="hl-s">432</span> has exited</span></code></pre>
 </div>
 <p>Now, the bug triggered because the read operation finished before the write operation could. Thus, the read sees no data (<code>res=0</code>).</p>
 <p>Note the order of operations for this bug to occur:</p>
@@ -386,7 +386,7 @@ Do not edit it by hand.
 <pre><code class="language-diff"><span class="code-line">syscall::write:entry </span>
 <span class="code-line">/pid==$target/</span>
 <span class="code-line">{</span>
-<span class="code-line">+ chill(500000000);</span>
+<span class="code-line"><span class="hl-a">+ chill(500000000);</span></span>
 <span class="code-line">  self-&gt;trace = 1;</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -408,32 +408,32 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">--- io_race.go	2025-10-01 18:01:47</span>
-<span class="code-line">+++ io_race_fixed.go	2025-10-01 18:14:51</span>
-<span class="code-line">@@ -25,18 +25,18 @@</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">--- io_race.go	2025-10-01 18:01:47</span></span>
+<span class="code-line"><span class="hl-m">+++ io_race_fixed.go	2025-10-01 18:14:51</span></span>
+<span class="code-line"><span class="hl-m">@@ -25,18 +25,18 @@</span></span>
 <span class="code-line"> 	_ = os.WriteFile(fileName, []byte(addr), 0600)</span>
 <span class="code-line"> }</span>
 <span class="code-line"> </span>
-<span class="code-line">-func readHostAndPortFromFile() (string, string, error) {</span>
-<span class="code-line">+func readHostAndPortFromFile() (host string, addr string, err error) {</span>
+<span class="code-line"><span class="hl-d">-func readHostAndPortFromFile() (string, string, error) {</span></span>
+<span class="code-line"><span class="hl-a">+func readHostAndPortFromFile() (host string, addr string, err error) {</span></span>
 <span class="code-line"> 	retryForever(func() error {</span>
-<span class="code-line">-		_, err := os.Stat(fileName)</span>
-<span class="code-line">+		var content []byte</span>
-<span class="code-line">+		content, err = os.ReadFile(fileName)</span>
-<span class="code-line">+		if err != nil {</span>
-<span class="code-line">+			return err</span>
-<span class="code-line">+		}</span>
-<span class="code-line">+</span>
-<span class="code-line">+		host, addr, err = net.SplitHostPort(string(content))</span>
+<span class="code-line"><span class="hl-d">-		_, err := os.Stat(fileName)</span></span>
+<span class="code-line"><span class="hl-a">+		var content []byte</span></span>
+<span class="code-line"><span class="hl-a">+		content, err = os.ReadFile(fileName)</span></span>
+<span class="code-line"><span class="hl-a">+		if err != nil {</span></span>
+<span class="code-line"><span class="hl-a">+			return err</span></span>
+<span class="code-line"><span class="hl-a">+		}</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
+<span class="code-line"><span class="hl-a">+		host, addr, err = net.SplitHostPort(string(content))</span></span>
 <span class="code-line"> 		return err</span>
 <span class="code-line"> 	})</span>
 <span class="code-line"> </span>
-<span class="code-line">-	content, err := os.ReadFile(fileName)</span>
-<span class="code-line">-	if err != nil {</span>
-<span class="code-line">-		return &quot;&quot;, &quot;&quot;, err</span>
-<span class="code-line">-	}</span>
-<span class="code-line">-</span>
-<span class="code-line">-	host, addr, err := net.SplitHostPort(string(content))</span>
+<span class="code-line"><span class="hl-d">-	content, err := os.ReadFile(fileName)</span></span>
+<span class="code-line"><span class="hl-d">-	if err != nil {</span></span>
+<span class="code-line"><span class="hl-d">-		return &quot;&quot;, &quot;&quot;, err</span></span>
+<span class="code-line"><span class="hl-d">-	}</span></span>
+<span class="code-line"><span class="hl-d">-</span></span>
+<span class="code-line"><span class="hl-d">-	host, addr, err := net.SplitHostPort(string(content))</span></span>
 <span class="code-line"> 	return host, addr, err</span>
 <span class="code-line"> }</span></code></pre>
 </div>

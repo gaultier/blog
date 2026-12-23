@@ -177,16 +177,16 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">CREATE TABLE public.identity_recovery_addresses (</span>
-<span class="code-line">    id UUID NOT NULL,</span>
-<span class="code-line">    via VARCHAR(16) NOT NULL,        -- 'email' or 'sms'</span>
-<span class="code-line">    value VARCHAR(400) NOT NULL,     -- 'foo@bar.com' or '+49123456789'</span>
-<span class="code-line">    identity_id UUID NOT NULL,       -- the identity (i.e. account) id</span>
-<span class="code-line">    nid UUID NULL,                   -- the tenant id</span>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">CREATE</span> <span class="hl-k">TABLE</span> public.identity_recovery_addresses (</span>
+<span class="code-line">    id UUID <span class="hl-k">NOT</span> <span class="hl-k">NULL</span>,</span>
+<span class="code-line">    via <span class="hl-k">VARCHAR</span>(<span class="hl-s">16</span>) <span class="hl-k">NOT</span> <span class="hl-k">NULL</span>,        <span class="hl-c">-- 'email' or 'sms'</span></span>
+<span class="code-line">    <span class="hl-k">value</span> <span class="hl-k">VARCHAR</span>(<span class="hl-s">400</span>) <span class="hl-k">NOT</span> <span class="hl-k">NULL</span>,     <span class="hl-c">-- 'foo@bar.com' or '+49123456789'</span></span>
+<span class="code-line">    identity_id UUID <span class="hl-k">NOT</span> <span class="hl-k">NULL</span>,       <span class="hl-c">-- the identity (i.e. account) id</span></span>
+<span class="code-line">    nid UUID <span class="hl-k">NULL</span>,                   <span class="hl-c">-- the tenant id</span></span>
 <span class="code-line"></span>
-<span class="code-line">    CONSTRAINT identity_recovery_addresses_pkey PRIMARY KEY (identity_id ASC, id ASC),</span>
-<span class="code-line">    UNIQUE INDEX identity_recovery_addresses_status_via_uq_idx (nid ASC, via ASC, value ASC),</span>
-<span class="code-line">    UNIQUE INDEX identity_recovery_addresses_id_key (id ASC)</span>
+<span class="code-line">    <span class="hl-k">CONSTRAINT</span> identity_recovery_addresses_pkey <span class="hl-k">PRIMARY</span> <span class="hl-k">KEY</span> (identity_id <span class="hl-k">ASC</span>, id <span class="hl-k">ASC</span>),</span>
+<span class="code-line">    <span class="hl-k">UNIQUE</span> <span class="hl-k">INDEX</span> identity_recovery_addresses_status_via_uq_idx (nid <span class="hl-k">ASC</span>, via <span class="hl-k">ASC</span>, <span class="hl-k">value</span> <span class="hl-k">ASC</span>),</span>
+<span class="code-line">    <span class="hl-k">UNIQUE</span> <span class="hl-k">INDEX</span> identity_recovery_addresses_id_key (id <span class="hl-k">ASC</span>)</span>
 <span class="code-line">);</span></code></pre>
 </div>
 <p>This is done with one SQL query (slightly simplified from the <a href="https://github.com/ory/kratos/commit/c445e40e077ef5aeeedd6642830aba4fc6e36845">real one</a>):</p>
@@ -195,14 +195,14 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT *</span>
-<span class="code-line">FROM identity_recovery_addresses AS a</span>
-<span class="code-line">JOIN identity_recovery_addresses AS b</span>
-<span class="code-line">ON a.identity_id = b.identity_id</span>
-<span class="code-line">  AND a.nid = b.nid</span>
-<span class="code-line">WHERE b.value = ?</span>
-<span class="code-line">  AND a.nid = ?</span>
-<span class="code-line">LIMIT 10</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> *</span>
+<span class="code-line"><span class="hl-k">FROM</span> identity_recovery_addresses <span class="hl-k">AS</span> a</span>
+<span class="code-line"><span class="hl-k">JOIN</span> identity_recovery_addresses <span class="hl-k">AS</span> b</span>
+<span class="code-line"><span class="hl-k">ON</span> a.identity_id = b.identity_id</span>
+<span class="code-line">  <span class="hl-k">AND</span> a.nid = b.nid</span>
+<span class="code-line"><span class="hl-k">WHERE</span> b.<span class="hl-k">value</span> = ?</span>
+<span class="code-line">  <span class="hl-k">AND</span> a.nid = ?</span>
+<span class="code-line"><span class="hl-k">LIMIT</span> <span class="hl-s">10</span></span></code></pre>
 </div>
 <p><em>Kratos supports multi-tenancy, so each tenant has an id called <code>nid</code>, each row stores <code>nid</code>, and each query clause contains <code>WHERE nid = ?</code> to isolate each tenant. But this is a non factor: we know the tenant id from the start since each tenant has its own subdomain(s), so for this query, the <code>nid</code> is effectively a constant.</em></p>
 <p>The approach is relatively straightforward with a self-join, that can be understood as two queries:</p>
@@ -215,14 +215,14 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT *</span>
-<span class="code-line">FROM identity_recovery_addresses AS a</span>
-<span class="code-line">JOIN identity_recovery_addresses AS b</span>
-<span class="code-line">  ON a.identity_id = b.identity_id</span>
-<span class="code-line">  AND a.nid = b.nid</span>
-<span class="code-line">WHERE b.value = 'foo@bar.com'</span>
-<span class="code-line">  AND a.nid = '000e377a-062c-45b1-961c-1b28d682df6a'</span>
-<span class="code-line">LIMIT 10</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> *</span>
+<span class="code-line"><span class="hl-k">FROM</span> identity_recovery_addresses <span class="hl-k">AS</span> a</span>
+<span class="code-line"><span class="hl-k">JOIN</span> identity_recovery_addresses <span class="hl-k">AS</span> b</span>
+<span class="code-line">  <span class="hl-k">ON</span> a.identity_id = b.identity_id</span>
+<span class="code-line">  <span class="hl-k">AND</span> a.nid = b.nid</span>
+<span class="code-line"><span class="hl-k">WHERE</span> b.<span class="hl-k">value</span> = <span class="hl-s">'foo@bar.com'</span></span>
+<span class="code-line">  <span class="hl-k">AND</span> a.nid = <span class="hl-s">'000e377a-062c-45b1-961c-1b28d682df6a'</span></span>
+<span class="code-line"><span class="hl-k">LIMIT</span> <span class="hl-s">10</span></span></code></pre>
 </div>
 <ol start="3">
 <li>Return the list of addresses for that identity, up to 10, because we do not expect a user to have more than a handful.</li>
@@ -411,14 +411,14 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT *</span>
-<span class="code-line"> FROM identity_recovery_addresses AS a</span>
-<span class="code-line">   JOIN identity_recovery_addresses AS b</span>
-<span class="code-line">    ON a.identity_id = b.identity_id</span>
-<span class="code-line">    AND a.nid = b.nid</span>
-<span class="code-line">   WHERE b.value = 'foo@bar.com'</span>
-<span class="code-line">    AND b.via = 'email'  -- &lt;= First optimization: Add `via`.</span>
-<span class="code-line">    AND a.nid = '000e377a-062c-45b1-961c-1b28d682df6a'</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> *</span>
+<span class="code-line"> <span class="hl-k">FROM</span> identity_recovery_addresses <span class="hl-k">AS</span> a</span>
+<span class="code-line">   <span class="hl-k">JOIN</span> identity_recovery_addresses <span class="hl-k">AS</span> b</span>
+<span class="code-line">    <span class="hl-k">ON</span> a.identity_id = b.identity_id</span>
+<span class="code-line">    <span class="hl-k">AND</span> a.nid = b.nid</span>
+<span class="code-line">   <span class="hl-k">WHERE</span> b.<span class="hl-k">value</span> = <span class="hl-s">'foo@bar.com'</span></span>
+<span class="code-line">    <span class="hl-k">AND</span> b.via = <span class="hl-s">'email'</span>  <span class="hl-c">-- &lt;= First optimization: Add `via`.</span></span>
+<span class="code-line">    <span class="hl-k">AND</span> a.nid = <span class="hl-s">'000e377a-062c-45b1-961c-1b28d682df6a'</span></span></code></pre>
 </div>
 <p>And now the plan looks <em>much</em> better, using the same index as before:</p>
 <div class="code-block">
@@ -443,15 +443,15 @@ This is a big gain in terms of latency: at around 250ms network latency between 
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT *</span>
-<span class="code-line"> FROM identity_recovery_addresses AS a</span>
-<span class="code-line">   JOIN identity_recovery_addresses AS b</span>
-<span class="code-line">    ON a.identity_id = b.identity_id</span>
-<span class="code-line">    AND a.nid = b.nid</span>
-<span class="code-line">    AND a.crdb_region = b.crdb_region -- &lt;= Second optimization: Add `crdb_region`.</span>
-<span class="code-line">   WHERE b.value = 'foo@bar.com'</span>
-<span class="code-line">    AND b.via = 'email'  -- &lt;= First optimization: Add `via`.</span>
-<span class="code-line">    AND a.nid = '000e377a-062c-45b1-961c-1b28d682df6a'</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> *</span>
+<span class="code-line"> <span class="hl-k">FROM</span> identity_recovery_addresses <span class="hl-k">AS</span> a</span>
+<span class="code-line">   <span class="hl-k">JOIN</span> identity_recovery_addresses <span class="hl-k">AS</span> b</span>
+<span class="code-line">    <span class="hl-k">ON</span> a.identity_id = b.identity_id</span>
+<span class="code-line">    <span class="hl-k">AND</span> a.nid = b.nid</span>
+<span class="code-line">    <span class="hl-k">AND</span> a.crdb_region = b.crdb_region <span class="hl-c">-- &lt;= Second optimization: Add `crdb_region`.</span></span>
+<span class="code-line">   <span class="hl-k">WHERE</span> b.<span class="hl-k">value</span> = <span class="hl-s">'foo@bar.com'</span></span>
+<span class="code-line">    <span class="hl-k">AND</span> b.via = <span class="hl-s">'email'</span>  <span class="hl-c">-- &lt;= First optimization: Add `via`.</span></span>
+<span class="code-line">    <span class="hl-k">AND</span> a.nid = <span class="hl-s">'000e377a-062c-45b1-961c-1b28d682df6a'</span></span></code></pre>
 </div>
 <p>From the plan, we now see that the only time we fan-out to all regions is in the first step, afterwards, we stay within the same region. We also see that latency was cut by ~200 ms, as expected.</p>
 <h3 id="third-optimization-only-query-needed-columns">
@@ -465,8 +465,8 @@ This is a big gain in terms of latency: at around 250ms network latency between 
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">- SELECT *</span>
-<span class="code-line">+ SELECT a.value</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-d">- SELECT *</span></span>
+<span class="code-line"><span class="hl-a">+ SELECT a.value</span></span>
 <span class="code-line">  FROM ...</span></code></pre>
 </div>
 <p>I was mildly surprised to see no change in latency from that. After inspecting the plan and the table schema, this is for a simple reason: the index used in the last step of the query is the primary index. In CockroachDB (and some other databases: e.g. MySQL/InnoDB), the leaf in the primary index stores the whole row. So columns mentioned in the <code>SELECT</code> do not force an extra fetch.</p>
@@ -534,18 +534,18 @@ This is a big gain in terms of latency: at around 250ms network latency between 
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">WITH target AS (</span>
-<span class="code-line">  SELECT identity_id</span>
-<span class="code-line">  FROM identity_recovery_addresses</span>
-<span class="code-line">  WHERE nid = ?</span>
-<span class="code-line">    AND value = ?</span>
-<span class="code-line">  LIMIT 1</span>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">WITH</span> target <span class="hl-k">AS</span> (</span>
+<span class="code-line">  <span class="hl-k">SELECT</span> identity_id</span>
+<span class="code-line">  <span class="hl-k">FROM</span> identity_recovery_addresses</span>
+<span class="code-line">  <span class="hl-k">WHERE</span> nid = ?</span>
+<span class="code-line">    <span class="hl-k">AND</span> <span class="hl-k">value</span> = ?</span>
+<span class="code-line">  <span class="hl-k">LIMIT</span> <span class="hl-s">1</span></span>
 <span class="code-line">  )</span>
-<span class="code-line">SELECT A.value</span>
-<span class="code-line">FROM identity_recovery_addresses A, target</span>
-<span class="code-line">WHERE A.nid = ?</span>
-<span class="code-line">AND A.identity_id = target.identity_id</span>
-<span class="code-line">LIMIT 10;</span></code></pre>
+<span class="code-line"><span class="hl-k">SELECT</span> A.<span class="hl-k">value</span></span>
+<span class="code-line"><span class="hl-k">FROM</span> identity_recovery_addresses A, target</span>
+<span class="code-line"><span class="hl-k">WHERE</span> A.nid = ?</span>
+<span class="code-line"><span class="hl-k">AND</span> A.identity_id = target.identity_id</span>
+<span class="code-line"><span class="hl-k">LIMIT</span> <span class="hl-s">10</span>;</span></code></pre>
 </div>
 <p>It worked and performed a bit better than the original self-join (without <code>via</code>), due to query planner quirks, but as soon as I understood that the query really needed to specify <code>via</code>, the CTE with <code>via</code> resulted in the exact same plan as the self-join with <code>via</code>.</p>
 <hr />

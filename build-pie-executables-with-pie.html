@@ -146,8 +146,8 @@ main are ignored.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build main.go</span>
-<span class="code-line">$ file ./main</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build main.go</span>
+<span class="code-line"><span class="hl-m">$</span> file ./main</span>
 <span class="code-line">./main: ELF 64-bit LSB executable [..] statically linked [..]</span></code></pre>
 </div>
 <p>Now, let's add the <code>-buildmode=pie</code> option:</p>
@@ -156,8 +156,8 @@ main are ignored.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build -buildmode=pie ./main.go</span>
-<span class="code-line">$ file ./main</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build -buildmode=pie ./main.go</span>
+<span class="code-line"><span class="hl-m">$</span> file ./main</span>
 <span class="code-line">./main: ELF 64-bit LSB pie executable [..] dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2 [..]</span></code></pre>
 </div>
 <p>Ok, it worked, but also: why did we go from a statically linked to a dynamically linked executable? PIE should be orthogonal to static/dynamic linking! Or is it? We'll come back to that in a second.</p>
@@ -190,7 +190,7 @@ main are ignored.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ readelf --program-headers ./main</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> readelf --program-headers ./main</span>
 <span class="code-line">[..]</span>
 <span class="code-line">Elf file type is DYN (Position-Independent Executable file)</span>
 <span class="code-line">[..]</span>
@@ -222,9 +222,9 @@ The loader loads at startup the sections of the executable at different places i
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;stdio.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main() { printf(&quot;%p %p hello!\n&quot;, &amp;main, &amp;printf); }</span></code></pre>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() { <span class="hl-t">printf</span>(<span class="hl-s">&quot;%p %p hello!\n&quot;</span>, &amp;main, &amp;<span class="hl-t">printf</span>); }</span></code></pre>
 </div>
 <p>We compile it, create an empty <code>chroot</code> with only our executable in it, and run it multiple times, to observe that the functions <code>main</code> and <code>printf</code> are indeed loaded in different places of memory each time:</p>
 <div class="code-block">
@@ -232,15 +232,15 @@ The loader loads at startup the sections of the executable at different places i
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ musl-gcc pie.c -fPIE -static-pie</span>
-<span class="code-line">$ file ./a.out</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> musl-gcc pie.c -fPIE -static-pie</span>
+<span class="code-line"><span class="hl-m">$</span> file ./a.out</span>
 <span class="code-line">./a.out: ELF 64-bit LSB pie executable [..] static-pie linked [..]</span>
-<span class="code-line">$ mkdir /tmp/scratch</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./a.out</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">mkdir</span> /tmp/scratch</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./a.out</span>
 <span class="code-line">0x7fcf33688419 0x7fcf336887e0 hello!</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./a.out</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./a.out</span>
 <span class="code-line">0x7f2b44f20419 0x7f2b44f207e0 hello!</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./a.out</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./a.out</span>
 <span class="code-line">0x7f891d95e419 0x7f891d95e7e0 hello!</span></code></pre>
 </div>
 <p>So... how does it work when no loader is present in the environment? Well, what is the only thing that we link in our bare-bone program? Libc! And what does libc contain? You guessed it, a loader!</p>
@@ -257,7 +257,7 @@ The loader loads at startup the sections of the executable at different places i
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ CGO_ENABLED=0 go build -buildmode=pie -ldflags '-linkmode external -extldflags &quot;-static-pie&quot;' main.go</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> CGO_ENABLED=<span class="hl-s">0</span> go build -buildmode=pie -ldflags <span class="hl-s">'-linkmode external -extldflags &quot;-static-pie&quot;'</span> main.go</span>
 <span class="code-line">-linkmode requires external (cgo) linking, but cgo is not enabled</span></code></pre>
 </div>
 <p>We use <code>musl-gcc</code> again for simplicity but you can also use the Zig build system to automatically build musl from source, or provide your own build of musl, etc:</p>
@@ -266,8 +266,8 @@ The loader loads at startup the sections of the executable at different places i
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
-<span class="code-line">$ file ./main</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> CC=musl-gcc go build -ldflags <span class="hl-s">'-linkmode external -extldflags &quot;--static-pie&quot;'</span> -buildmode=pie main.go</span>
+<span class="code-line"><span class="hl-m">$</span> file ./main</span>
 <span class="code-line">./main: ELF 64-bit LSB pie executable [..] static-pie linked</span></code></pre>
 </div>
 <p>Yeah!</p>
@@ -277,14 +277,14 @@ The loader loads at startup the sections of the executable at different places i
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;fmt&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;fmt&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	fmt.Println(main, fmt.Println, &quot;hello&quot;)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(main, fmt.Println, <span class="hl-s">&quot;hello&quot;</span>)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And here's how we build and run it:</p>
@@ -293,13 +293,13 @@ The loader loads at startup the sections of the executable at different places i
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ CC=musl-gcc go build -ldflags '-linkmode external -extldflags &quot;--static-pie&quot;' -buildmode=pie main.go</span>
-<span class="code-line">$ cp ./main /tmp/scratch/</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> CC=musl-gcc go build -ldflags <span class="hl-s">'-linkmode external -extldflags &quot;--static-pie&quot;'</span> -buildmode=pie main.go</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cp</span> ./main /tmp/scratch/</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./main</span>
 <span class="code-line">0x7f0701b17220 0x7f0701b122a0 hello</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./main</span>
 <span class="code-line">0x7f0f27f3b220 0x7f0f27f362a0 hello</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./main</span>
 <span class="code-line">0x7f61f8fd7220 0x7f61f8fd22a0 hello</span></code></pre>
 </div>
 <p>Compare that with the non-PIE default build where the function addresses are fixed:</p>
@@ -308,13 +308,13 @@ The loader loads at startup the sections of the executable at different places i
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build main.go</span>
-<span class="code-line">$ cp ./main /tmp/scratch/</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build main.go</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cp</span> ./main /tmp/scratch/</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./main</span>
 <span class="code-line">0x48f0e0 0x48a160 hello</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./main</span>
 <span class="code-line">0x48f0e0 0x48a160 hello</span>
-<span class="code-line">$ sudo chroot /tmp/scratch ./main</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> <span class="hl-t">chroot</span> /tmp/scratch ./main</span>
 <span class="code-line">0x48f0e0 0x48a160 hello</span></code></pre>
 </div>
 <h2 id="conclusion">

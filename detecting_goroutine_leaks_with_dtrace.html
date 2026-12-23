@@ -153,18 +153,18 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;time&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;time&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">func Foo() {</span>
-<span class="code-line">	go func() int { return 1 }()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Foo</span>() {</span>
+<span class="code-line">	<span class="hl-k">go</span> <span class="hl-k">func</span>() <span class="hl-t">int</span> { <span class="hl-k">return</span> <span class="hl-s">1</span> }()</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	Foo()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-f">Foo</span>()</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Let's trace all goroutine creations and deletions, as well as the functions entry and return in this program.</p>
@@ -178,12 +178,12 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">// Creates a new goroutine.</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-c">// Creates a new goroutine.</span></span>
 <span class="code-line">pid$target::runtime.newproc1:</span>
 <span class="code-line">{</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">// Destroys a goroutine.</span>
+<span class="code-line"><span class="hl-c">// Destroys a goroutine.</span></span>
 <span class="code-line">pid$target::runtime.gdestroy:</span>
 <span class="code-line">{</span>
 <span class="code-line">}</span>
@@ -238,29 +238,29 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">int goroutines_count;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-t">int</span> goroutines_count;</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::main.main:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  t = 1; // Only track goroutines spawned from inside `main` (and its callees).</span>
+<span class="code-line">  t = <span class="hl-s">1</span>; <span class="hl-c">// Only track goroutines spawned from inside `main` (and its callees).</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.newproc1:return</span>
-<span class="code-line">/ t != 0 /</span>
+<span class="code-line">/ t != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = arg1;</span>
-<span class="code-line">  goroutines[this-&gt;g] = 1; // Add the new goroutine to the tracking set of active goroutines we have spawned.</span>
-<span class="code-line">  goroutines_count += 1; // Increment the counter of active goroutines.</span>
-<span class="code-line">  printf(&quot;goroutine %p created: count=%d\n&quot;, this-&gt;g, goroutines_count);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = arg1;</span>
+<span class="code-line">  goroutines[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">1</span>; <span class="hl-c">// Add the new goroutine to the tracking set of active goroutines we have spawned.</span></span>
+<span class="code-line">  goroutines_count += <span class="hl-s">1</span>; <span class="hl-c">// Increment the counter of active goroutines.</span></span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;goroutine %p created: count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, goroutines_count);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.gdestroy:entry</span>
-<span class="code-line">/ goroutines[arg0] != 0 /</span>
+<span class="code-line">/ goroutines[arg0] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = arg0;</span>
-<span class="code-line">  goroutines_count -= 1; // Decrement the counter of active goroutines.</span>
-<span class="code-line">  printf(&quot;goroutine %p destroyed: count=%d\n&quot;, this-&gt;g, goroutines_count);</span>
-<span class="code-line">  goroutines[this-&gt;g] = 0; // Remove the goroutine from the tracking set of active goroutines we have spawned.</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = arg0;</span>
+<span class="code-line">  goroutines_count -= <span class="hl-s">1</span>; <span class="hl-c">// Decrement the counter of active goroutines.</span></span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;goroutine %p destroyed: count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, goroutines_count);</span>
+<span class="code-line">  goroutines[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>; <span class="hl-c">// Remove the goroutine from the tracking set of active goroutines we have spawned.</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>A few notes:</p>
@@ -278,36 +278,36 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;fmt&quot;</span>
-<span class="code-line">	&quot;runtime&quot;</span>
-<span class="code-line">	&quot;time&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;fmt&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;runtime&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;time&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">// Gather runs the given functions concurrently</span>
-<span class="code-line">// and collects the results.</span>
-<span class="code-line">func Gather(funcs ...func() int) &lt;-chan int {</span>
-<span class="code-line">	out := make(chan int)</span>
-<span class="code-line">	for _, f := range funcs {</span>
-<span class="code-line">		go func() {</span>
-<span class="code-line">			out &lt;- f()</span>
+<span class="code-line"><span class="hl-c">// Gather runs the given functions concurrently</span></span>
+<span class="code-line"><span class="hl-c">// and collects the results.</span></span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Gather</span>(funcs ...<span class="hl-k">func</span>() <span class="hl-t">int</span>) &lt;-<span class="hl-k">chan</span> <span class="hl-t">int</span> {</span>
+<span class="code-line">	out := <span class="hl-t">make</span>(<span class="hl-k">chan</span> <span class="hl-t">int</span>)</span>
+<span class="code-line">	<span class="hl-k">for</span> _, f := <span class="hl-k">range</span> funcs {</span>
+<span class="code-line">		<span class="hl-k">go</span> <span class="hl-k">func</span>() {</span>
+<span class="code-line">			out &lt;- <span class="hl-f">f</span>()</span>
 <span class="code-line">		}()</span>
 <span class="code-line">	}</span>
-<span class="code-line">	return out</span>
+<span class="code-line">	<span class="hl-k">return</span> out</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	Gather(</span>
-<span class="code-line">		func() int { return 11 },</span>
-<span class="code-line">		func() int { return 22 },</span>
-<span class="code-line">		func() int { return 33 },</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	<span class="hl-f">Gather</span>(</span>
+<span class="code-line">		<span class="hl-k">func</span>() <span class="hl-t">int</span> { <span class="hl-k">return</span> <span class="hl-s">11</span> },</span>
+<span class="code-line">		<span class="hl-k">func</span>() <span class="hl-t">int</span> { <span class="hl-k">return</span> <span class="hl-s">22</span> },</span>
+<span class="code-line">		<span class="hl-k">func</span>() <span class="hl-t">int</span> { <span class="hl-k">return</span> <span class="hl-s">33</span> },</span>
 <span class="code-line">	)</span>
 <span class="code-line"></span>
-<span class="code-line">	time.Sleep(50 * time.Millisecond)</span>
-<span class="code-line">	nGoro := runtime.NumGoroutine() - 1 // minus the main goroutine</span>
-<span class="code-line">	fmt.Println(&quot;nGoro =&quot;, nGoro)</span>
+<span class="code-line">	time.<span class="hl-f">Sleep</span>(<span class="hl-s">50</span> * time.Millisecond)</span>
+<span class="code-line">	nGoro := runtime.<span class="hl-f">NumGoroutine</span>() - <span class="hl-s">1</span> <span class="hl-c">// minus the main goroutine</span></span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(<span class="hl-s">&quot;nGoro =&quot;</span>, nGoro)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>This prints <code>3</code> since our code spawns a goroutine for each argument, and there are 3 arguments. Because the channel is unbuffered and never read from, the 3 goroutines run forever and leak. Oops.</p>
@@ -329,26 +329,26 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
-<span class="code-line">index 01659c2..bfd7ee4 100644</span>
-<span class="code-line">--- a/main.go</span>
-<span class="code-line">+++ b/main.go</span>
-<span class="code-line">@@ -19,12 +19,17 @@ func Gather(funcs ...func() int) &lt;-chan int {</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/main.go b/main.go</span></span>
+<span class="code-line"><span class="hl-m">index 01659c2..bfd7ee4 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -19,12 +19,17 @@ func Gather(funcs ...func() int) &lt;-chan int {</span></span>
 <span class="code-line"> }</span>
 <span class="code-line"> </span>
 <span class="code-line"> func main() {</span>
-<span class="code-line">-	Gather(</span>
-<span class="code-line">+	out := Gather(</span>
+<span class="code-line"><span class="hl-d">-	Gather(</span></span>
+<span class="code-line"><span class="hl-a">+	out := Gather(</span></span>
 <span class="code-line"> 		func() int { return 11 },</span>
 <span class="code-line"> 		func() int { return 22 },</span>
 <span class="code-line"> 		func() int { return 33 },</span>
 <span class="code-line"> 	)</span>
 <span class="code-line"> </span>
-<span class="code-line">+	total := 0</span>
-<span class="code-line">+	for range 3 {</span>
-<span class="code-line">+		total += &lt;-out</span>
-<span class="code-line">+	}</span>
-<span class="code-line">+</span>
+<span class="code-line"><span class="hl-a">+	total := 0</span></span>
+<span class="code-line"><span class="hl-a">+	for range 3 {</span></span>
+<span class="code-line"><span class="hl-a">+		total += &lt;-out</span></span>
+<span class="code-line"><span class="hl-a">+	}</span></span>
+<span class="code-line"><span class="hl-a">+</span></span>
 <span class="code-line"> 	time.Sleep(50 * time.Millisecond)</span>
 <span class="code-line"> 	nGoro := runtime.NumGoroutine() - 1 // minus the main goroutine</span>
 <span class="code-line"> 	fmt.Println(&quot;nGoro =&quot;, nGoro)</span></code></pre>
@@ -384,12 +384,12 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// traceBlockReason is an enumeration of reasons a goroutine might block.</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// traceBlockReason is an enumeration of reasons a goroutine might block.</span></span>
 <span class="code-line">[...]</span>
-<span class="code-line">type traceBlockReason uint8</span>
+<span class="code-line"><span class="hl-k">type</span> traceBlockReason <span class="hl-t">uint8</span></span>
 <span class="code-line"></span>
-<span class="code-line">const (</span>
-<span class="code-line">	traceBlockGeneric traceBlockReason = iota</span>
+<span class="code-line"><span class="hl-k">const</span> (</span>
+<span class="code-line">	traceBlockGeneric traceBlockReason = <span class="hl-s">iota</span></span>
 <span class="code-line">	traceBlockForever</span>
 <span class="code-line">	traceBlockNet</span>
 <span class="code-line">	traceBlockSelect</span>
@@ -416,26 +416,26 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::runtime.gopark:entry</span>
-<span class="code-line">// arg3 = traceBlockReason.</span>
-<span class="code-line">/ t != 0 &amp;&amp; goroutines[uregs[R_X28]] != 0 /</span>
+<span class="code-line"><span class="hl-c">// arg3 = traceBlockReason.</span></span>
+<span class="code-line">/ t != <span class="hl-s">0</span> &amp;&amp; goroutines[uregs[R_X28]] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = uregs[R_X28];</span>
-<span class="code-line">  this-&gt;waitreason = arg3;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = uregs[R_X28];</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;waitreason = arg3;</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;blocked = this-&gt;waitreason == 1 || // traceBlockForever</span>
-<span class="code-line">      this-&gt;waitreason == 3 || // traceBlockSelect</span>
-<span class="code-line">      this-&gt;waitreason == 4 || // traceBlockCondWait</span>
-<span class="code-line">      this-&gt;waitreason == 5 || // traceBlockSync</span>
-<span class="code-line">      this-&gt;waitreason == 6 || // traceBlockChanSend</span>
-<span class="code-line">      this-&gt;waitreason == 7; // traceBlockChanRecv</span>
-<span class="code-line">  if (goroutines_blocked[this-&gt;g] == 0 &amp;&amp; this-&gt;blocked) {</span>
-<span class="code-line">    goroutines_blocked_count += 1;</span>
-<span class="code-line">  } else if (goroutines_blocked[this-&gt;g] == 1 &amp;&amp; this-&gt;blocked == 0) {</span>
-<span class="code-line">    goroutines_blocked_count -= 1;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;blocked = <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">1</span> || <span class="hl-c">// traceBlockForever</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">3</span> || <span class="hl-c">// traceBlockSelect</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">4</span> || <span class="hl-c">// traceBlockCondWait</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">5</span> || <span class="hl-c">// traceBlockSync</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">6</span> || <span class="hl-c">// traceBlockChanSend</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">7</span>; <span class="hl-c">// traceBlockChanRecv</span></span>
+<span class="code-line">  <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] == <span class="hl-s">0</span> &amp;&amp; <span class="hl-k">this</span>-&gt;blocked) {</span>
+<span class="code-line">    goroutines_blocked_count += <span class="hl-s">1</span>;</span>
+<span class="code-line">  } <span class="hl-k">else</span> <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] == <span class="hl-s">1</span> &amp;&amp; <span class="hl-k">this</span>-&gt;blocked == <span class="hl-s">0</span>) {</span>
+<span class="code-line">    goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  goroutines_blocked[this-&gt;g] = this-&gt;blocked;</span>
+<span class="code-line">  goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-k">this</span>-&gt;blocked;</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;gopark: goroutine=%p blocked=%d reason=%d blocked_count=%d\n&quot;, this-&gt;g, this-&gt;blocked, this-&gt;waitreason, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;gopark: goroutine=%p blocked=%d reason=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, <span class="hl-k">this</span>-&gt;blocked, <span class="hl-k">this</span>-&gt;waitreason, goroutines_blocked_count);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The counterpart of <code>runtime.gopark</code> is <code>runtime.goready</code> (typically inlined and calls <code>runtime.ready</code> which we can watch), that marks a goroutine as runnable again (unblocked). So, we remove the goroutine from the 'blocked' set:</p>
@@ -445,10 +445,10 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::runtime.ready:entry</span>
-<span class="code-line">/ goroutines[arg0] != 0 /</span>
+<span class="code-line">/ goroutines[arg0] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  goroutines_blocked[this-&gt;g] = 0;</span>
-<span class="code-line">  goroutines_blocked_count -= 1;</span>
+<span class="code-line">  goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">  goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And of course, if the goroutine gets destroyed, we also remove it from the 'blocked' set (if it was inside it):</p>
@@ -465,10 +465,10 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
 <span class="code-line">  goroutines[this-&gt;g] = 0; </span>
 <span class="code-line">  goroutines_count -= 1;</span>
 <span class="code-line"></span>
-<span class="code-line">+ if (goroutines_blocked[this-&gt;g] != 0) {</span>
-<span class="code-line">+   goroutines_blocked[this-&gt;g] = 0;</span>
-<span class="code-line">+   goroutines_blocked_count -= 1;</span>
-<span class="code-line">+ }</span>
+<span class="code-line"><span class="hl-a">+ if (goroutines_blocked[this-&gt;g] != 0) {</span></span>
+<span class="code-line"><span class="hl-a">+   goroutines_blocked[this-&gt;g] = 0;</span></span>
+<span class="code-line"><span class="hl-a">+   goroutines_blocked_count -= 1;</span></span>
+<span class="code-line"><span class="hl-a">+ }</span></span>
 <span class="code-line"></span>
 <span class="code-line">  printf(&quot;godestroy: goroutine=%p count=%d blocked_count=%d\n&quot;, this-&gt;g, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line">}</span></code></pre>
@@ -481,87 +481,87 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">int goroutines_count;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-t">int</span> goroutines_count;</span>
 <span class="code-line"></span>
-<span class="code-line">int goroutines_blocked_count;</span>
+<span class="code-line"><span class="hl-t">int</span> goroutines_blocked_count;</span>
 <span class="code-line"></span>
-<span class="code-line">int goroutines[int];</span>
+<span class="code-line"><span class="hl-t">int</span> goroutines[<span class="hl-t">int</span>];</span>
 <span class="code-line"></span>
-<span class="code-line">int goroutines_blocked[int];</span>
+<span class="code-line"><span class="hl-t">int</span> goroutines_blocked[<span class="hl-t">int</span>];</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::main.main:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  t = 1;</span>
+<span class="code-line">  t = <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.newproc1:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;gparent = arg1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;gparent = arg1;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.newproc1:return</span>
-<span class="code-line">/ t != 0 /</span>
+<span class="code-line">/ t != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = arg1; // goroutine id.</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = arg1; <span class="hl-c">// goroutine id.</span></span>
 <span class="code-line"></span>
-<span class="code-line">  goroutines[this-&gt;g] = 1;</span>
-<span class="code-line">  goroutines_count += 1;</span>
+<span class="code-line">  goroutines[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">1</span>;</span>
+<span class="code-line">  goroutines_count += <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;newproc1: goroutine=%p parent=%d count=%d blocked_count=%d\n&quot;, this-&gt;g, self-&gt;gparent, goroutines_count, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;newproc1: goroutine=%p parent=%d count=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, <span class="hl-k">self</span>-&gt;gparent, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line"></span>
-<span class="code-line">  self-&gt;gparent = 0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;gparent = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.gdestroy:entry</span>
-<span class="code-line">/ goroutines[arg0] != 0 /</span>
+<span class="code-line">/ goroutines[arg0] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = arg0; // goroutine id.</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = arg0; <span class="hl-c">// goroutine id.</span></span>
 <span class="code-line"></span>
-<span class="code-line">  goroutines[this-&gt;g] = 0;</span>
-<span class="code-line">  goroutines_count -= 1;</span>
+<span class="code-line">  goroutines[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">  goroutines_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  if (goroutines_blocked[this-&gt;g] != 0) {</span>
-<span class="code-line">    goroutines_blocked[this-&gt;g] = 0;</span>
-<span class="code-line">    goroutines_blocked_count -= 1;</span>
+<span class="code-line">  <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] != <span class="hl-s">0</span>) {</span>
+<span class="code-line">    goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">    goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;godestroy: goroutine=%p count=%d blocked_count=%d\n&quot;, this-&gt;g, goroutines_count, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;godestroy: goroutine=%p count=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.ready:entry</span>
-<span class="code-line">/ goroutines[arg0] != 0 /</span>
+<span class="code-line">/ goroutines[arg0] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  goroutines_blocked[this-&gt;g] = 0;</span>
-<span class="code-line">  goroutines_blocked_count -= 1;</span>
+<span class="code-line">  goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">  goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.gopark:entry</span>
-<span class="code-line">// arg3 = traceBlockReason.</span>
-<span class="code-line">/ t != 0 &amp;&amp; goroutines[uregs[R_X28]] != 0 /</span>
+<span class="code-line"><span class="hl-c">// arg3 = traceBlockReason.</span></span>
+<span class="code-line">/ t != <span class="hl-s">0</span> &amp;&amp; goroutines[uregs[R_X28]] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = uregs[R_X28];</span>
-<span class="code-line">  this-&gt;waitreason = arg3;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = uregs[R_X28];</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;waitreason = arg3;</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;blocked = this-&gt;waitreason == 1 || // traceBlockForever</span>
-<span class="code-line">      this-&gt;waitreason == 3 || // traceBlockSelect</span>
-<span class="code-line">      this-&gt;waitreason == 4 || // traceBlockCondWait</span>
-<span class="code-line">      this-&gt;waitreason == 5 || // traceBlockSync</span>
-<span class="code-line">      this-&gt;waitreason == 6 || // traceBlockChanSend</span>
-<span class="code-line">      this-&gt;waitreason == 7; // traceBlockChanRecv</span>
-<span class="code-line">  if (goroutines_blocked[this-&gt;g] == 0 &amp;&amp; this-&gt;blocked) {</span>
-<span class="code-line">    goroutines_blocked_count += 1;</span>
-<span class="code-line">  } else if (goroutines_blocked[this-&gt;g] == 1 &amp;&amp; this-&gt;blocked == 0) {</span>
-<span class="code-line">    goroutines_blocked_count -= 1;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;blocked = <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">1</span> || <span class="hl-c">// traceBlockForever</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">3</span> || <span class="hl-c">// traceBlockSelect</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">4</span> || <span class="hl-c">// traceBlockCondWait</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">5</span> || <span class="hl-c">// traceBlockSync</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">6</span> || <span class="hl-c">// traceBlockChanSend</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">7</span>; <span class="hl-c">// traceBlockChanRecv</span></span>
+<span class="code-line">  <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] == <span class="hl-s">0</span> &amp;&amp; <span class="hl-k">this</span>-&gt;blocked) {</span>
+<span class="code-line">    goroutines_blocked_count += <span class="hl-s">1</span>;</span>
+<span class="code-line">  } <span class="hl-k">else</span> <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] == <span class="hl-s">1</span> &amp;&amp; <span class="hl-k">this</span>-&gt;blocked == <span class="hl-s">0</span>) {</span>
+<span class="code-line">    goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  goroutines_blocked[this-&gt;g] = this-&gt;blocked;</span>
+<span class="code-line">  goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-k">this</span>-&gt;blocked;</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;gopark: goroutine=%p blocked=%d reason=%d blocked_count=%d\n&quot;, this-&gt;g, this-&gt;blocked, this-&gt;waitreason, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;gopark: goroutine=%p blocked=%d reason=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, <span class="hl-k">this</span>-&gt;blocked, <span class="hl-k">this</span>-&gt;waitreason, goroutines_blocked_count);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">profile-1s,</span>
-<span class="code-line">END</span>
+<span class="code-line">profile-<span class="hl-s">1s</span>,</span>
+<span class="code-line"><span class="hl-k">END</span></span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%s: count=%d blocked_count=%d\n&quot;, probename, goroutines_count, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s: count=%d blocked_count=%d\n&quot;</span>, probename, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>
@@ -571,7 +571,7 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s /Users/philippe.gaultier/my-code/dtrace-tools/goroutines.d -c ./leaky.exe -q</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s /Users/philippe.gaultier/my-code/dtrace-tools/goroutines.d -c ./leaky.exe -q</span>
 <span class="code-line">nGoro = 3</span>
 <span class="code-line">newproc1: goroutine=140000036c0 parent=1374389543360 count=1 blocked_count=0</span>
 <span class="code-line">newproc1: goroutine=14000003880 parent=1374389543360 count=2 blocked_count=0</span>
@@ -587,7 +587,7 @@ doing garbage collection, scheduling, collecting statistics, etc, in the Go runt
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s /Users/philippe.gaultier/my-code/dtrace-tools/goroutines.d -c ./not_leaky.exe -q</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s /Users/philippe.gaultier/my-code/dtrace-tools/goroutines.d -c ./not_leaky.exe -q</span>
 <span class="code-line">nGoro = 0</span>
 <span class="code-line">newproc1: goroutine=140000036c0 parent=1374389543360 count=1 blocked_count=0</span>
 <span class="code-line">newproc1: goroutine=14000003880 parent=1374389543360 count=2 blocked_count=0</span>
@@ -645,27 +645,27 @@ use <code>getg() == getg().m.curg</code>.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">struct g {</span>
-<span class="code-line">  uint8_t pad[48];</span>
-<span class="code-line">  struct m *m;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">struct</span> g {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> pad[<span class="hl-s">48</span>];</span>
+<span class="code-line">  <span class="hl-k">struct</span> m *m;</span>
 <span class="code-line">};</span>
 <span class="code-line"></span>
-<span class="code-line">struct m {</span>
-<span class="code-line">  uint8_t pad[184];</span>
-<span class="code-line">  struct g *curg;</span>
+<span class="code-line"><span class="hl-k">struct</span> m {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> pad[<span class="hl-s">184</span>];</span>
+<span class="code-line">  <span class="hl-k">struct</span> g *curg;</span>
 <span class="code-line">};</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.gopark:entry</span>
-<span class="code-line">// arg3 = traceBlockReason.</span>
-<span class="code-line">/ goroutines[uregs[R_X28]] != 0 /</span>
+<span class="code-line"><span class="hl-c">// arg3 = traceBlockReason.</span></span>
+<span class="code-line">/ goroutines[uregs[R_X28]] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g_addr = uregs[R_X28];</span>
-<span class="code-line">  this-&gt;go = (struct g*)copyin(this-&gt;g_addr, sizeof(struct g));</span>
-<span class="code-line">  this-&gt;m = (struct m*)copyin((user_addr_t)this-&gt;go-&gt;m, sizeof(struct m));</span>
-<span class="code-line">  this-&gt;curg_addr = (uintptr_t)this-&gt;m-&gt;curg;</span>
-<span class="code-line">  this-&gt;curg = (struct g*)copyin((user_addr_t)this-&gt;curg_addr, sizeof(struct g));</span>
-<span class="code-line">  print(*this-&gt;curg);</span>
-<span class="code-line">  // ...</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g_addr = uregs[R_X28];</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go = (<span class="hl-k">struct</span> g*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;g_addr, <span class="hl-f">sizeof</span>(<span class="hl-k">struct</span> g));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;m = (<span class="hl-k">struct</span> m*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go-&gt;m, <span class="hl-f">sizeof</span>(<span class="hl-k">struct</span> m));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;curg_addr = (<span class="hl-t">uintptr_t</span>)<span class="hl-k">this</span>-&gt;m-&gt;curg;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;curg = (<span class="hl-k">struct</span> g*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;curg_addr, <span class="hl-f">sizeof</span>(<span class="hl-k">struct</span> g));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*<span class="hl-k">this</span>-&gt;curg);</span>
+<span class="code-line">  <span class="hl-c">// ...</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And voila!</p>
@@ -677,76 +677,76 @@ use <code>getg() == getg().m.curg</code>.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">struct g {</span>
-<span class="code-line">  uintptr_t stack[2];</span>
-<span class="code-line">  uintptr_t stackguard0;</span>
-<span class="code-line">  uintptr_t stackguard1;</span>
-<span class="code-line">  uintptr_t _panic;</span>
-<span class="code-line">  uintptr_t _defer;</span>
-<span class="code-line">  struct m *m;</span>
-<span class="code-line">  uintptr_t sched[6];</span>
-<span class="code-line">  uintptr_t syscallsp;</span>
-<span class="code-line">  uintptr_t syscallpc;</span>
-<span class="code-line">  uintptr_t syscallbp;</span>
-<span class="code-line">  uintptr_t stktopsp;</span>
-<span class="code-line">  uintptr_t param;</span>
-<span class="code-line">  uint32_t status;</span>
-<span class="code-line">  uint32_t stackLock;</span>
-<span class="code-line">  uint64_t goid;</span>
-<span class="code-line">  uintptr_t schedlink;</span>
-<span class="code-line">  int64_t waitsince;</span>
-<span class="code-line">  uint8_t waitreason;</span>
-<span class="code-line">  uint8_t preempt;</span>
-<span class="code-line">  uint8_t preemptStop;</span>
-<span class="code-line">  uint8_t preemptShrink;</span>
-<span class="code-line">  uint8_t asyncSafePoint;</span>
-<span class="code-line">  uint8_t paniconfault;</span>
-<span class="code-line">  uint8_t gcscandone;</span>
-<span class="code-line">  uint8_t throwsplit;</span>
-<span class="code-line">  uint8_t activeStackChans;</span>
-<span class="code-line">  uint8_t pad1[3];</span>
-<span class="code-line">  uint32_t parkingOnChan;</span>
-<span class="code-line">  uint8_t inMarkAssist;</span>
-<span class="code-line">  uint8_t coroexit;</span>
-<span class="code-line">  int8_t raceignore;</span>
-<span class="code-line">  uint8_t nocgocallback;</span>
-<span class="code-line">  uint8_t tracking;</span>
-<span class="code-line">  uint8_t trackingSeq;</span>
-<span class="code-line">  uint8_t pad2[2];</span>
-<span class="code-line">  int64_t trackingStamp;</span>
-<span class="code-line">  int64_t runnableTime;</span>
-<span class="code-line">  uintptr_t lockedm;</span>
-<span class="code-line">  uint8_t fipsIndicator;</span>
-<span class="code-line">  uint8_t syncSafePoint;</span>
-<span class="code-line">  uint8_t pad3[2];</span>
-<span class="code-line">  uint32_t runningCleanups;</span>
-<span class="code-line">  uint32_t sig;</span>
-<span class="code-line">  uint8_t pad4[4];</span>
-<span class="code-line">  uintptr_t writebuf_ptr;</span>
-<span class="code-line">  uint64_t writebuf_len;</span>
-<span class="code-line">  uint64_t writebuf_cap;</span>
-<span class="code-line">  uintptr_t sigcode0;</span>
-<span class="code-line">  uintptr_t sigcode1;</span>
-<span class="code-line">  uintptr_t sigpc;</span>
-<span class="code-line">  uint64_t parentGoid;</span>
-<span class="code-line">  uintptr_t gopc;</span>
-<span class="code-line">  uintptr_t ancestors;</span>
-<span class="code-line">  uintptr_t startpc;</span>
-<span class="code-line">  uintptr_t racectx;</span>
-<span class="code-line">  uintptr_t waiting;</span>
-<span class="code-line">  uintptr_t cgoCtxt_ptr;</span>
-<span class="code-line">  uint64_t cgoCtxt_len;</span>
-<span class="code-line">  uint64_t cgoCtxt_cap;</span>
-<span class="code-line">  uintptr_t labels;</span>
-<span class="code-line">  uintptr_t timer;</span>
-<span class="code-line">  int64_t sleepWhen;</span>
-<span class="code-line">  uint32_t selectDone;</span>
-<span class="code-line">  uint32_t goroutineProfiled;</span>
-<span class="code-line">  uintptr_t coro;</span>
-<span class="code-line">  uintptr_t bubble;</span>
-<span class="code-line">  uint64_t trace[4];</span>
-<span class="code-line">  int64_t gcAssistBytes;</span>
-<span class="code-line">  uintptr_t valgrindStackID;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">struct</span> g {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> stack[<span class="hl-s">2</span>];</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> stackguard0;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> stackguard1;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> _panic;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> _defer;</span>
+<span class="code-line">  <span class="hl-k">struct</span> m *m;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> sched[<span class="hl-s">6</span>];</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> syscallsp;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> syscallpc;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> syscallbp;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> stktopsp;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> param;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> status;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> stackLock;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> goid;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> schedlink;</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> waitsince;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> waitreason;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> preempt;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> preemptStop;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> preemptShrink;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> asyncSafePoint;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> paniconfault;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> gcscandone;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> throwsplit;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> activeStackChans;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> pad1[<span class="hl-s">3</span>];</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> parkingOnChan;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> inMarkAssist;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> coroexit;</span>
+<span class="code-line">  <span class="hl-t">int8_t</span> raceignore;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> nocgocallback;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> tracking;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> trackingSeq;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> pad2[<span class="hl-s">2</span>];</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> trackingStamp;</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> runnableTime;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> lockedm;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> fipsIndicator;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> syncSafePoint;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> pad3[<span class="hl-s">2</span>];</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> runningCleanups;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> sig;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> pad4[<span class="hl-s">4</span>];</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> writebuf_ptr;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> writebuf_len;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> writebuf_cap;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> sigcode0;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> sigcode1;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> sigpc;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> parentGoid;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> gopc;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> ancestors;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> startpc;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> racectx;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> waiting;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> cgoCtxt_ptr;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> cgoCtxt_len;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> cgoCtxt_cap;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> labels;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> timer;</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> sleepWhen;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> selectDone;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> goroutineProfiled;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> coro;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> bubble;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> trace[<span class="hl-s">4</span>];</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> gcAssistBytes;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> valgrindStackID;</span>
 <span class="code-line">};</span></code></pre>
 </div>
 <p>and when we print the goroutine data from inside DTrace we see:</p>
@@ -879,87 +879,87 @@ use <code>getg() == getg().m.curg</code>.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">int goroutines_count;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-t">int</span> goroutines_count;</span>
 <span class="code-line"></span>
-<span class="code-line">int goroutines_blocked_count;</span>
+<span class="code-line"><span class="hl-t">int</span> goroutines_blocked_count;</span>
 <span class="code-line"></span>
-<span class="code-line">int goroutines[int];</span>
+<span class="code-line"><span class="hl-t">int</span> goroutines[<span class="hl-t">int</span>];</span>
 <span class="code-line"></span>
-<span class="code-line">int goroutines_blocked[int];</span>
+<span class="code-line"><span class="hl-t">int</span> goroutines_blocked[<span class="hl-t">int</span>];</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::main.main:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  t = 1;</span>
+<span class="code-line">  t = <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.newproc1:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;gparent = arg1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;gparent = arg1;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.newproc1:return</span>
-<span class="code-line">/ t != 0 /</span>
+<span class="code-line">/ t != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = arg1; // goroutine id.</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = arg1; <span class="hl-c">// goroutine id.</span></span>
 <span class="code-line"></span>
-<span class="code-line">  goroutines[this-&gt;g] = 1;</span>
-<span class="code-line">  goroutines_count += 1;</span>
+<span class="code-line">  goroutines[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">1</span>;</span>
+<span class="code-line">  goroutines_count += <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;newproc1: goroutine=%p parent=%d count=%d blocked_count=%d\n&quot;, this-&gt;g, self-&gt;gparent, goroutines_count, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;newproc1: goroutine=%p parent=%d count=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, <span class="hl-k">self</span>-&gt;gparent, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line"></span>
-<span class="code-line">  self-&gt;gparent = 0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;gparent = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.gdestroy:entry</span>
-<span class="code-line">/ goroutines[arg0] != 0 /</span>
+<span class="code-line">/ goroutines[arg0] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = arg0; // goroutine id.</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = arg0; <span class="hl-c">// goroutine id.</span></span>
 <span class="code-line"></span>
-<span class="code-line">  goroutines[this-&gt;g] = 0;</span>
-<span class="code-line">  goroutines_count -= 1;</span>
+<span class="code-line">  goroutines[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">  goroutines_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  if (goroutines_blocked[this-&gt;g] != 0) {</span>
-<span class="code-line">    goroutines_blocked[this-&gt;g] = 0;</span>
-<span class="code-line">    goroutines_blocked_count -= 1;</span>
+<span class="code-line">  <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] != <span class="hl-s">0</span>) {</span>
+<span class="code-line">    goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">    goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;godestroy: goroutine=%p count=%d blocked_count=%d\n&quot;, this-&gt;g, goroutines_count, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;godestroy: goroutine=%p count=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.ready:entry</span>
-<span class="code-line">/ goroutines[arg0] != 0 /</span>
+<span class="code-line">/ goroutines[arg0] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  goroutines_blocked[this-&gt;g] = 0;</span>
-<span class="code-line">  goroutines_blocked_count -= 1;</span>
+<span class="code-line">  goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-s">0</span>;</span>
+<span class="code-line">  goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::runtime.gopark:entry</span>
-<span class="code-line">// arg3 = traceBlockReason.</span>
-<span class="code-line">/ t != 0 &amp;&amp; goroutines[uregs[R_X28]] != 0 /</span>
+<span class="code-line"><span class="hl-c">// arg3 = traceBlockReason.</span></span>
+<span class="code-line">/ t != <span class="hl-s">0</span> &amp;&amp; goroutines[uregs[R_X28]] != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;g = uregs[R_X28];</span>
-<span class="code-line">  this-&gt;waitreason = arg3;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;g = uregs[R_X28];</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;waitreason = arg3;</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;blocked = this-&gt;waitreason == 1 || // traceBlockForever</span>
-<span class="code-line">      this-&gt;waitreason == 3 || // traceBlockSelect</span>
-<span class="code-line">      this-&gt;waitreason == 4 || // traceBlockCondWait</span>
-<span class="code-line">      this-&gt;waitreason == 5 || // traceBlockSync</span>
-<span class="code-line">      this-&gt;waitreason == 6 || // traceBlockChanSend</span>
-<span class="code-line">      this-&gt;waitreason == 7; // traceBlockChanRecv</span>
-<span class="code-line">  if (goroutines_blocked[this-&gt;g] == 0 &amp;&amp; this-&gt;blocked) {</span>
-<span class="code-line">    goroutines_blocked_count += 1;</span>
-<span class="code-line">  } else if (goroutines_blocked[this-&gt;g] == 1 &amp;&amp; this-&gt;blocked == 0) {</span>
-<span class="code-line">    goroutines_blocked_count -= 1;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;blocked = <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">1</span> || <span class="hl-c">// traceBlockForever</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">3</span> || <span class="hl-c">// traceBlockSelect</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">4</span> || <span class="hl-c">// traceBlockCondWait</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">5</span> || <span class="hl-c">// traceBlockSync</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">6</span> || <span class="hl-c">// traceBlockChanSend</span></span>
+<span class="code-line">      <span class="hl-k">this</span>-&gt;waitreason == <span class="hl-s">7</span>; <span class="hl-c">// traceBlockChanRecv</span></span>
+<span class="code-line">  <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] == <span class="hl-s">0</span> &amp;&amp; <span class="hl-k">this</span>-&gt;blocked) {</span>
+<span class="code-line">    goroutines_blocked_count += <span class="hl-s">1</span>;</span>
+<span class="code-line">  } <span class="hl-k">else</span> <span class="hl-k">if</span> (goroutines_blocked[<span class="hl-k">this</span>-&gt;g] == <span class="hl-s">1</span> &amp;&amp; <span class="hl-k">this</span>-&gt;blocked == <span class="hl-s">0</span>) {</span>
+<span class="code-line">    goroutines_blocked_count -= <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  goroutines_blocked[this-&gt;g] = this-&gt;blocked;</span>
+<span class="code-line">  goroutines_blocked[<span class="hl-k">this</span>-&gt;g] = <span class="hl-k">this</span>-&gt;blocked;</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;gopark: goroutine=%p blocked=%d reason=%d blocked_count=%d\n&quot;, this-&gt;g, this-&gt;blocked, this-&gt;waitreason, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;gopark: goroutine=%p blocked=%d reason=%d blocked_count=%d\n&quot;</span>, <span class="hl-k">this</span>-&gt;g, <span class="hl-k">this</span>-&gt;blocked, <span class="hl-k">this</span>-&gt;waitreason, goroutines_blocked_count);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">profile-1s,</span>
-<span class="code-line">END</span>
+<span class="code-line">profile-<span class="hl-s">1s</span>,</span>
+<span class="code-line"><span class="hl-k">END</span></span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%s: count=%d blocked_count=%d\n&quot;, probename, goroutines_count, goroutines_blocked_count);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s: count=%d blocked_count=%d\n&quot;</span>, probename, goroutines_count, goroutines_blocked_count);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>

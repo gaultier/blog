@@ -135,103 +135,103 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">	&quot;context&quot;</span>
-<span class="code-line">	&quot;fmt&quot;</span>
-<span class="code-line">	&quot;io&quot;</span>
-<span class="code-line">	&quot;net/http&quot;</span>
-<span class="code-line">	&quot;os&quot;</span>
-<span class="code-line">	&quot;slices&quot;</span>
-<span class="code-line">	&quot;strings&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">	<span class="hl-s">&quot;context&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;fmt&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;io&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;net/http&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;os&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;slices&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;strings&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">	&quot;golang.org/x/crypto/bcrypt&quot;</span>
-<span class="code-line">	&quot;golang.org/x/sync/errgroup&quot;</span>
+<span class="code-line">	<span class="hl-s">&quot;golang.org/x/crypto/bcrypt&quot;</span></span>
+<span class="code-line">	<span class="hl-s">&quot;golang.org/x/sync/errgroup&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">// Best effort: if the external API is down, swallow the error: the user should be able to change their password nonetheless.</span>
-<span class="code-line">func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span>
-<span class="code-line">	req, err := http.NewRequestWithContext(ctx, &quot;GET&quot;, &quot;http://localhost:8000/haveibeenpawned.txt&quot;, strings.NewReader(pw))</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		return nil</span>
+<span class="code-line"><span class="hl-c">// Best effort: if the external API is down, swallow the error: the user should be able to change their password nonetheless.</span></span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">checkHaveIBeenPawned</span>(ctx context.Context, pw <span class="hl-t">string</span>) <span class="hl-t">error</span> {</span>
+<span class="code-line">	req, err := http.<span class="hl-f">NewRequestWithContext</span>(ctx, <span class="hl-s">&quot;GET&quot;</span>, <span class="hl-s">&quot;http://localhost:8000/haveibeenpawned.txt&quot;</span>, strings.<span class="hl-f">NewReader</span>(pw))</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	resp, err := http.DefaultClient.Do(req)</span>
+<span class="code-line">	resp, err := http.DefaultClient.<span class="hl-f">Do</span>(req)</span>
 <span class="code-line"></span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		return nil</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">	}</span>
-<span class="code-line">	defer resp.Body.Close()</span>
+<span class="code-line">	<span class="hl-k">defer</span> resp.Body.<span class="hl-f">Close</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	if resp.StatusCode != http.StatusOK {</span>
-<span class="code-line">		return nil</span>
-<span class="code-line">	}</span>
-<span class="code-line"></span>
-<span class="code-line">	respBody, err := io.ReadAll(resp.Body)</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		return nil</span>
-<span class="code-line">	}</span>
-<span class="code-line">	lines := strings.Split(string(respBody), &quot;\n&quot;)</span>
-<span class="code-line"></span>
-<span class="code-line">	if slices.Contains(lines, pw) {</span>
-<span class="code-line">		return fmt.Errorf(&quot;the password appears in a leak&quot;)</span>
+<span class="code-line">	<span class="hl-k">if</span> resp.StatusCode != http.StatusOK {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	return nil</span>
+<span class="code-line">	respBody, err := io.<span class="hl-f">ReadAll</span>(resp.Body)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
+<span class="code-line">	}</span>
+<span class="code-line">	lines := strings.<span class="hl-f">Split</span>(<span class="hl-t">string</span>(respBody), <span class="hl-s">&quot;\n&quot;</span>)</span>
+<span class="code-line"></span>
+<span class="code-line">	<span class="hl-k">if</span> slices.<span class="hl-f">Contains</span>(lines, pw) {</span>
+<span class="code-line">		<span class="hl-k">return</span> fmt.<span class="hl-f">Errorf</span>(<span class="hl-s">&quot;the password appears in a leak&quot;</span>)</span>
+<span class="code-line">	}</span>
+<span class="code-line"></span>
+<span class="code-line">	<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]byte, error) {</span>
-<span class="code-line">	var newHash []byte</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">changePassword</span>(ctx context.Context, oldHash []<span class="hl-t">byte</span>, newPassword <span class="hl-t">string</span>) ([]<span class="hl-t">byte</span>, <span class="hl-t">error</span>) {</span>
+<span class="code-line">	<span class="hl-k">var</span> newHash []<span class="hl-t">byte</span></span>
 <span class="code-line"></span>
-<span class="code-line">	g, ctx := errgroup.WithContext(ctx)</span>
-<span class="code-line">	// Do in parallel:</span>
-<span class="code-line">	// - Compute the hash of the new password</span>
-<span class="code-line">	// - Check that the new password is not the same as the old password</span>
-<span class="code-line">	g.Go(func() error {</span>
-<span class="code-line">		var err error</span>
-<span class="code-line">		newHash, err = bcrypt.GenerateFromPassword([]byte(newPassword), 10)</span>
-<span class="code-line">		return err</span>
+<span class="code-line">	g, ctx := errgroup.<span class="hl-f">WithContext</span>(ctx)</span>
+<span class="code-line">	<span class="hl-c">// Do in parallel:</span></span>
+<span class="code-line">	<span class="hl-c">// - Compute the hash of the new password</span></span>
+<span class="code-line">	<span class="hl-c">// - Check that the new password is not the same as the old password</span></span>
+<span class="code-line">	g.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		<span class="hl-k">var</span> err <span class="hl-t">error</span></span>
+<span class="code-line">		newHash, err = bcrypt.<span class="hl-f">GenerateFromPassword</span>([]<span class="hl-t">byte</span>(newPassword), <span class="hl-s">10</span>)</span>
+<span class="code-line">		<span class="hl-k">return</span> err</span>
 <span class="code-line">	})</span>
-<span class="code-line">	g.Go(func() error {</span>
-<span class="code-line">		if err := bcrypt.CompareHashAndPassword(oldHash, []byte(newPassword)); err == nil {</span>
-<span class="code-line">			return fmt.Errorf(&quot;old and new password are the same&quot;)</span>
+<span class="code-line">	g.<span class="hl-f">Go</span>(<span class="hl-k">func</span>() <span class="hl-t">error</span> {</span>
+<span class="code-line">		<span class="hl-k">if</span> err := bcrypt.<span class="hl-f">CompareHashAndPassword</span>(oldHash, []<span class="hl-t">byte</span>(newPassword)); err == <span class="hl-s">nil</span> {</span>
+<span class="code-line">			<span class="hl-k">return</span> fmt.<span class="hl-f">Errorf</span>(<span class="hl-s">&quot;old and new password are the same&quot;</span>)</span>
 <span class="code-line">		}</span>
-<span class="code-line">		return nil</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">	})</span>
 <span class="code-line"></span>
-<span class="code-line">	if err := g.Wait(); err != nil {</span>
-<span class="code-line">		return nil, err</span>
+<span class="code-line">	<span class="hl-k">if</span> err := g.<span class="hl-f">Wait</span>(); err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span>, err</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {</span>
-<span class="code-line">		return nil, err</span>
+<span class="code-line">	<span class="hl-k">if</span> err := <span class="hl-f">checkHaveIBeenPawned</span>(ctx, newPassword); err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span>, err</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	// Reject passwords that are too short.</span>
-<span class="code-line">	// In real programs, this value should be much higher!</span>
-<span class="code-line">	if len(newPassword) &lt; 4 {</span>
-<span class="code-line">		return nil, fmt.Errorf(&quot;password is too short&quot;)</span>
+<span class="code-line">	<span class="hl-c">// Reject passwords that are too short.</span></span>
+<span class="code-line">	<span class="hl-c">// In real programs, this value should be much higher!</span></span>
+<span class="code-line">	<span class="hl-k">if</span> <span class="hl-t">len</span>(newPassword) &lt; <span class="hl-s">4</span> {</span>
+<span class="code-line">		<span class="hl-k">return</span> <span class="hl-s">nil</span>, fmt.<span class="hl-f">Errorf</span>(<span class="hl-s">&quot;password is too short&quot;</span>)</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	return newHash, nil</span>
+<span class="code-line">	<span class="hl-k">return</span> newHash, <span class="hl-s">nil</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	ctx := context.Background()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	ctx := context.<span class="hl-f">Background</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">	oldPassword := &quot;hello, world&quot;</span>
-<span class="code-line">	oldHash, err := bcrypt.GenerateFromPassword([]byte(oldPassword), 8)</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		panic(err)</span>
+<span class="code-line">	oldPassword := <span class="hl-s">&quot;hello, world&quot;</span></span>
+<span class="code-line">	oldHash, err := bcrypt.<span class="hl-f">GenerateFromPassword</span>([]<span class="hl-t">byte</span>(oldPassword), <span class="hl-s">8</span>)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		<span class="hl-t">panic</span>(err)</span>
 <span class="code-line">	}</span>
 <span class="code-line"></span>
-<span class="code-line">	newPassword := os.Args[1]</span>
-<span class="code-line">	newHash, err := changePassword(ctx, oldHash, newPassword)</span>
-<span class="code-line">	if err != nil {</span>
-<span class="code-line">		fmt.Printf(&quot;failed to change password: %v&quot;, err)</span>
-<span class="code-line">	} else {</span>
-<span class="code-line">		fmt.Printf(&quot;new password set: %s&quot;, string(newHash))</span>
+<span class="code-line">	newPassword := os.Args[<span class="hl-s">1</span>]</span>
+<span class="code-line">	newHash, err := <span class="hl-f">changePassword</span>(ctx, oldHash, newPassword)</span>
+<span class="code-line">	<span class="hl-k">if</span> err != <span class="hl-s">nil</span> {</span>
+<span class="code-line">		fmt.<span class="hl-f">Printf</span>(<span class="hl-s">&quot;failed to change password: %v&quot;</span>, err)</span>
+<span class="code-line">	} <span class="hl-k">else</span> {</span>
+<span class="code-line">		fmt.<span class="hl-f">Printf</span>(<span class="hl-s">&quot;new password set: %s&quot;</span>, <span class="hl-t">string</span>(newHash))</span>
 <span class="code-line">	}</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -253,18 +253,18 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-shell"><span class="code-line"># Serve the leaked password file</span>
-<span class="code-line">$ python3 -m http.server -d . &amp;</span>
+<span class="code-line"><span class="hl-m">$</span> python3 -m http.server -d . &amp;</span>
 <span class="code-line"></span>
 <span class="code-line"># Fine new password, succeeds</span>
-<span class="code-line">$ go run main.go 'correct horse battery staple'</span>
+<span class="code-line"><span class="hl-m">$</span> go run main.go <span class="hl-s">'correct horse battery staple'</span></span>
 <span class="code-line">new password set: $2a$10$6tIRwMIKaOZuzsT1dT3EVu5boCtautewpJYT6r5Fc6PV13i9ezcNS</span>
 <span class="code-line"></span>
 <span class="code-line"># Password too short</span>
-<span class="code-line">$ go run main.go 'hi'</span>
+<span class="code-line"><span class="hl-m">$</span> go run main.go <span class="hl-s">'hi'</span></span>
 <span class="code-line">failed to change password: password is too short</span>
 <span class="code-line"></span>
 <span class="code-line"># Leaked password</span>
-<span class="code-line">$ go run main.go 'hello'</span>
+<span class="code-line"><span class="hl-m">$</span> go run main.go <span class="hl-s">'hello'</span></span>
 <span class="code-line">new password set: $2a$10$pmOOg5VOFEIjFk47hstoQeFbgHFTzxChpsp77SuuE4yvlSK9Ds4SG⏎                         </span></code></pre>
 </div>
 <p>Wait, the last one should have been rejected, what's going on?</p>
@@ -280,15 +280,15 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
-<span class="code-line">index ae602df..17d0228 100644</span>
-<span class="code-line">--- a/main.go</span>
-<span class="code-line">+++ b/main.go</span>
-<span class="code-line">@@ -23,6 +23,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/main.go b/main.go</span></span>
+<span class="code-line"><span class="hl-m">index ae602df..17d0228 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -23,6 +23,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span></span>
 <span class="code-line">        resp, err := http.DefaultClient.Do(req)</span>
 <span class="code-line"> </span>
 <span class="code-line">        if err != nil {</span>
-<span class="code-line">+               fmt.Fprintf(os.Stderr, &quot;http request error: %v\n&quot;, err)</span>
+<span class="code-line"><span class="hl-a">+               fmt.Fprintf(os.Stderr, &quot;http request error: %v\n&quot;, err)</span></span>
 <span class="code-line">                return nil</span>
 <span class="code-line">        }</span>
 <span class="code-line">        defer resp.Body.Close()</span></code></pre>
@@ -315,26 +315,26 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
-<span class="code-line">index ae602df..74371a5 100644</span>
-<span class="code-line">--- a/main.go</span>
-<span class="code-line">+++ b/main.go</span>
-<span class="code-line">@@ -62,15 +62,14 @@ func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/main.go b/main.go</span></span>
+<span class="code-line"><span class="hl-m">index ae602df..74371a5 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -62,15 +62,14 @@ func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]</span></span>
 <span class="code-line">                }</span>
 <span class="code-line">                return nil</span>
 <span class="code-line">        })</span>
-<span class="code-line">+       g.Go(func() error {</span>
-<span class="code-line">+               return checkHaveIBeenPawned(ctx, newPassword)</span>
-<span class="code-line">+       })</span>
+<span class="code-line"><span class="hl-a">+       g.Go(func() error {</span></span>
+<span class="code-line"><span class="hl-a">+               return checkHaveIBeenPawned(ctx, newPassword)</span></span>
+<span class="code-line"><span class="hl-a">+       })</span></span>
 <span class="code-line"> </span>
 <span class="code-line">        if err := g.Wait(); err != nil {</span>
 <span class="code-line">                return nil, err</span>
 <span class="code-line">        }</span>
 <span class="code-line"> </span>
-<span class="code-line">-       if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {</span>
-<span class="code-line">-               return nil, err</span>
-<span class="code-line">-       }</span>
-<span class="code-line">-</span>
+<span class="code-line"><span class="hl-d">-       if err := checkHaveIBeenPawned(ctx, newPassword); err != nil {</span></span>
+<span class="code-line"><span class="hl-d">-               return nil, err</span></span>
+<span class="code-line"><span class="hl-d">-       }</span></span>
+<span class="code-line"><span class="hl-d">-</span></span>
 <span class="code-line">        // Reject passwords that are too short.</span>
 <span class="code-line">        // In real programs, this value should be much higher!</span>
 <span class="code-line">        if len(newPassword) &lt; 4 {</span></code></pre>
@@ -348,10 +348,10 @@ Do not edit it by hand.
 <pre><code class="language-shell"><span class="code-line"> $ go run main.go 'hi'</span>
 <span class="code-line">failed to change password: password is too short</span>
 <span class="code-line"></span>
-<span class="code-line">$ go run main.go 'hello'</span>
+<span class="code-line"><span class="hl-m">$</span> go run main.go <span class="hl-s">'hello'</span></span>
 <span class="code-line">failed to change password: the password appears in a leak</span>
 <span class="code-line"></span>
-<span class="code-line">$ go run main.go 'correct horse battery staple'</span>
+<span class="code-line"><span class="hl-m">$</span> go run main.go <span class="hl-s">'correct horse battery staple'</span></span>
 <span class="code-line">new password set: $2a$10$.oyEO/cSmTWugfwdpoADYOB/AM.uHjz1HodOysS3ksIS.FS4RvTx.⏎                   </span></code></pre>
 </div>
 <p>It works correctly now!</p>
@@ -366,16 +366,16 @@ Do not edit it by hand.
     <span>Diff</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-diff"><span class="code-line">diff --git a/main.go b/main.go</span>
-<span class="code-line">index ae602df..6bcbfa3 100644</span>
-<span class="code-line">--- a/main.go</span>
-<span class="code-line">+++ b/main.go</span>
-<span class="code-line">@@ -47,7 +47,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span>
+<pre><code class="language-diff"><span class="code-line"><span class="hl-m">diff --git a/main.go b/main.go</span></span>
+<span class="code-line"><span class="hl-m">index ae602df..6bcbfa3 100644</span></span>
+<span class="code-line"><span class="hl-m">--- a/main.go</span></span>
+<span class="code-line"><span class="hl-m">+++ b/main.go</span></span>
+<span class="code-line"><span class="hl-m">@@ -47,7 +47,7 @@ func checkHaveIBeenPawned(ctx context.Context, pw string) error {</span></span>
 <span class="code-line"> func changePassword(ctx context.Context, oldHash []byte, newPassword string) ([]byte, error) {</span>
 <span class="code-line">        var newHash []byte</span>
 <span class="code-line"> </span>
-<span class="code-line">-       g, ctx := errgroup.WithContext(ctx)</span>
-<span class="code-line">+       g, _ := errgroup.WithContext(ctx)</span>
+<span class="code-line"><span class="hl-d">-       g, ctx := errgroup.WithContext(ctx)</span></span>
+<span class="code-line"><span class="hl-a">+       g, _ := errgroup.WithContext(ctx)</span></span>
 <span class="code-line">        // Do in parallel:</span>
 <span class="code-line">        // - Compute the hash of the new password</span>
 <span class="code-line">        // - Check that the new password is not the same as the old password</span></code></pre>

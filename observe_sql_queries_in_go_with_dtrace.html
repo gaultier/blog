@@ -147,7 +147,7 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">func (db *DB) QueryContext(ctx context.Context, query string, args ...any) (*Rows, error)</span></code></pre>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">func</span> (db *DB) <span class="hl-f">QueryContext</span>(ctx context.Context, query <span class="hl-t">string</span>, args ...<span class="hl-t">any</span>) (*Rows, <span class="hl-t">error</span>)</span></code></pre>
 </div>
 <p>As a first step, we'll only print the query string. In some cases, that's sufficient, for example if the query is <code>SELECT * from users</code>: there are no arguments.</p>
 <p>The only challenge here is to know which registers the string is passed in. One good resource is the <a href="https://github.com/golang/go/blob/master/src/cmd/compile/abi-internal.md">Go ABI documentation</a>.</p>
@@ -159,7 +159,7 @@ Do not edit it by hand.
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%p %p %p %p %p %p %p %p %p\n&quot;, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%p %p %p %p %p %p %p %p %p\n&quot;</span>, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we'll see something like this when the application being observed does a SQL query:</p>
@@ -189,9 +189,9 @@ Do not edit it by hand.
 <pre><code class="language-dtrace"><span class="code-line">pid$target::database?sql.*.ExecContext:entry,</span>
 <span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;query = stringof(copyin(arg3, arg4));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;query = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg3, arg4));</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;%s\n&quot;, this-&gt;query);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;query);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>An important note: since the string is quite long, we should pass to the DTrace command <code>-x strsize=16K</code> or use the pragma <code>#pragma D option strsize=16K</code> in a D script to allocate more memory for temporary strings. Otherwise DTrace will truncate our string.</p>
@@ -201,7 +201,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT courier_messages.body, courier_messages.channel, courier_messages.created_at, courier_messages.id, courier_messages.nid, courier_messages.recipient, courier_messages.send_count, courier_messages.status, courier_messages.subject, courier_messages.template_data, courier_messages.template_type, courier_messages.type, courier_messages.updated_at FROM courier_messages AS courier_messages WHERE nid=? AND (&quot;courier_messages&quot;.&quot;created_at&quot; &lt; ? OR (&quot;courier_messages&quot;.&quot;created_at&quot; = ? AND &quot;courier_messages&quot;.&quot;id&quot; &gt; ?)) ORDER BY &quot;courier_messages&quot;.&quot;created_at&quot; DESC, &quot;courier_messages&quot;.&quot;id&quot; ASC LIMIT 11</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> courier_messages.body, courier_messages.channel, courier_messages.created_at, courier_messages.id, courier_messages.nid, courier_messages.recipient, courier_messages.send_count, courier_messages.status, courier_messages.subject, courier_messages.template_data, courier_messages.template_type, courier_messages.type, courier_messages.updated_at <span class="hl-k">FROM</span> courier_messages <span class="hl-k">AS</span> courier_messages <span class="hl-k">WHERE</span> nid=? <span class="hl-k">AND</span> (&quot;courier_messages&quot;.&quot;created_at&quot; &lt; ? <span class="hl-k">OR</span> (&quot;courier_messages&quot;.&quot;created_at&quot; = ? <span class="hl-k">AND</span> &quot;courier_messages&quot;.&quot;id&quot; &gt; ?)) <span class="hl-k">ORDER</span> <span class="hl-k">BY</span> &quot;courier_messages&quot;.&quot;created_at&quot; <span class="hl-k">DESC</span>, &quot;courier_messages&quot;.&quot;id&quot; <span class="hl-k">ASC</span> <span class="hl-k">LIMIT</span> <span class="hl-s">11</span></span></code></pre>
 </div>
 <p>Which is already very useful in my opinion.</p>
 <h3 id="null-terminated-strings">
@@ -226,11 +226,11 @@ Do not edit it by hand.
 <pre><code class="language-dtrace"><span class="code-line">pid$target::database?sql.*.ExecContext:entry,</span>
 <span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;query = (char*)alloca(arg4 + 1);</span>
-<span class="code-line">  this-&gt;query[arg4] = 0;</span>
-<span class="code-line">  copyinto(arg3, (int)arg4, (void*)this-&gt;query);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;query = (<span class="hl-t">char</span>*)<span class="hl-f">alloca</span>(arg4 + <span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;query[arg4] = <span class="hl-s">0</span>;</span>
+<span class="code-line">  <span class="hl-f">copyinto</span>(arg3, (<span class="hl-t">int</span>)arg4, (<span class="hl-t">void</span>*)<span class="hl-k">this</span>-&gt;query);</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;%s\n&quot;, stringof(this-&gt;query));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-f">stringof</span>(<span class="hl-k">this</span>-&gt;query));</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>A bit annoying to have to do it manually, I wish there was a DTrace function for that, but fine.</p>
@@ -247,31 +247,31 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">type Type struct {</span>
-<span class="code-line">	Size_       uintptr</span>
-<span class="code-line">	PtrBytes    uintptr // number of (prefix) bytes in the type that can contain pointers</span>
-<span class="code-line">	Hash        uint32  // hash of type; avoids computation in hash tables</span>
-<span class="code-line">	TFlag       TFlag   // extra type information flags</span>
-<span class="code-line">	Align_      uint8   // alignment of variable with this type</span>
-<span class="code-line">	FieldAlign_ uint8   // alignment of struct field with this type</span>
-<span class="code-line">	Kind_       Kind    // enumeration for C</span>
-<span class="code-line">	// function for comparing objects of this type</span>
-<span class="code-line">	// (ptr to object A, ptr to object B) -&gt; ==?</span>
-<span class="code-line">	Equal func(unsafe.Pointer, unsafe.Pointer) bool</span>
-<span class="code-line">	// GCData stores the GC type data for the garbage collector.</span>
-<span class="code-line">	// Normally, GCData points to a bitmask that describes the</span>
-<span class="code-line">	// ptr/nonptr fields of the type. The bitmask will have at</span>
-<span class="code-line">	// least PtrBytes/ptrSize bits.</span>
-<span class="code-line">	// If the TFlagGCMaskOnDemand bit is set, GCData is instead a</span>
-<span class="code-line">	// **byte and the pointer to the bitmask is one dereference away.</span>
-<span class="code-line">	// The runtime will build the bitmask if needed.</span>
-<span class="code-line">	// (See runtime/type.go:getGCMask.)</span>
-<span class="code-line">	// Note: multiple types may have the same value of GCData,</span>
-<span class="code-line">	// including when TFlagGCMaskOnDemand is set. The types will, of course,</span>
-<span class="code-line">	// have the same pointer layout (but not necessarily the same size).</span>
-<span class="code-line">	GCData    *byte</span>
-<span class="code-line">	Str       NameOff // string form</span>
-<span class="code-line">	PtrToThis TypeOff // type for pointer to this type, may be zero</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">type</span> Type <span class="hl-k">struct</span> {</span>
+<span class="code-line">	Size_       <span class="hl-t">uintptr</span></span>
+<span class="code-line">	PtrBytes    <span class="hl-t">uintptr</span> <span class="hl-c">// number of (prefix) bytes in the type that can contain pointers</span></span>
+<span class="code-line">	Hash        <span class="hl-t">uint32</span>  <span class="hl-c">// hash of type; avoids computation in hash tables</span></span>
+<span class="code-line">	TFlag       TFlag   <span class="hl-c">// extra type information flags</span></span>
+<span class="code-line">	Align_      <span class="hl-t">uint8</span>   <span class="hl-c">// alignment of variable with this type</span></span>
+<span class="code-line">	FieldAlign_ <span class="hl-t">uint8</span>   <span class="hl-c">// alignment of struct field with this type</span></span>
+<span class="code-line">	Kind_       Kind    <span class="hl-c">// enumeration for C</span></span>
+<span class="code-line">	<span class="hl-c">// function for comparing objects of this type</span></span>
+<span class="code-line">	<span class="hl-c">// (ptr to object A, ptr to object B) -&gt; ==?</span></span>
+<span class="code-line">	Equal <span class="hl-k">func</span>(unsafe.Pointer, unsafe.Pointer) <span class="hl-t">bool</span></span>
+<span class="code-line">	<span class="hl-c">// GCData stores the GC type data for the garbage collector.</span></span>
+<span class="code-line">	<span class="hl-c">// Normally, GCData points to a bitmask that describes the</span></span>
+<span class="code-line">	<span class="hl-c">// ptr/nonptr fields of the type. The bitmask will have at</span></span>
+<span class="code-line">	<span class="hl-c">// least PtrBytes/ptrSize bits.</span></span>
+<span class="code-line">	<span class="hl-c">// If the TFlagGCMaskOnDemand bit is set, GCData is instead a</span></span>
+<span class="code-line">	<span class="hl-c">// **byte and the pointer to the bitmask is one dereference away.</span></span>
+<span class="code-line">	<span class="hl-c">// The runtime will build the bitmask if needed.</span></span>
+<span class="code-line">	<span class="hl-c">// (See runtime/type.go:getGCMask.)</span></span>
+<span class="code-line">	<span class="hl-c">// Note: multiple types may have the same value of GCData,</span></span>
+<span class="code-line">	<span class="hl-c">// including when TFlagGCMaskOnDemand is set. The types will, of course,</span></span>
+<span class="code-line">	<span class="hl-c">// have the same pointer layout (but not necessarily the same size).</span></span>
+<span class="code-line">	GCData    *<span class="hl-t">byte</span></span>
+<span class="code-line">	Str       NameOff <span class="hl-c">// string form</span></span>
+<span class="code-line">	PtrToThis TypeOff <span class="hl-c">// type for pointer to this type, may be zero</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We thus define the corresponding DTrace types:</p>
@@ -280,23 +280,23 @@ Do not edit it by hand.
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">typedef struct {</span>
-<span class="code-line">  uintptr_t size;</span>
-<span class="code-line">  uintptr_t ptr_bytes;</span>
-<span class="code-line">  uint32_t hash;</span>
-<span class="code-line">  uint8_t tflag;</span>
-<span class="code-line">  uint8_t align;</span>
-<span class="code-line">  uint8_t field_align;</span>
-<span class="code-line">  uint8_t kind;</span>
-<span class="code-line">  void *equal_func;</span>
-<span class="code-line">  uint8_t *gc_data;</span>
-<span class="code-line">  int32_t name_offset;</span>
-<span class="code-line">  int32_t ptr_to_this;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> size;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> ptr_bytes;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> hash;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> tflag;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> field_align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> kind;</span>
+<span class="code-line">  <span class="hl-t">void</span> *equal_func;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *gc_data;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> name_offset;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> ptr_to_this;</span>
 <span class="code-line">} GoType;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType *rtti;</span>
-<span class="code-line">  void *ptr;</span>
+<span class="code-line">  <span class="hl-t">void</span> *ptr;</span>
 <span class="code-line">} GoInterface;</span></code></pre>
 </div>
 <p>We can then print the RTTI information of each of the four <code>any</code> arguments passed. Since DTrace intentionally does not have loops, we do that manually.
@@ -306,51 +306,51 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">typedef struct {</span>
-<span class="code-line">  uintptr_t size;</span>
-<span class="code-line">  uintptr_t ptr_bytes;</span>
-<span class="code-line">  uint32_t hash;</span>
-<span class="code-line">  uint8_t tflag;</span>
-<span class="code-line">  uint8_t align;</span>
-<span class="code-line">  uint8_t field_align;</span>
-<span class="code-line">  uint8_t kind;</span>
-<span class="code-line">  void *equal_func;</span>
-<span class="code-line">  uint8_t *gc_data;</span>
-<span class="code-line">  int32_t name_offset;</span>
-<span class="code-line">  int32_t ptr_to_this;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> size;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> ptr_bytes;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> hash;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> tflag;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> field_align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> kind;</span>
+<span class="code-line">  <span class="hl-t">void</span> *equal_func;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *gc_data;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> name_offset;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> ptr_to_this;</span>
 <span class="code-line">} GoType;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType *rtti;</span>
-<span class="code-line">  void *ptr;</span>
+<span class="code-line">  <span class="hl-t">void</span> *ptr;</span>
 <span class="code-line">} GoInterface;</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;query = stringof(copyin(arg3, arg4)); // Query string.</span>
-<span class="code-line">  printf(&quot;%s\n&quot;, this-&gt;query);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;query = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg3, arg4)); <span class="hl-c">// Query string.</span></span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;query);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;args_ptr = arg5;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;args_ptr = arg5;</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface0 = (GoInterface*)copyin(this-&gt;args_ptr, sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti0 = (GoType*)copyin((user_addr_t)this-&gt;iface0-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti0));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface0 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr, <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti0 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface0-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti0));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface1 = (GoInterface*)copyin(this-&gt;args_ptr + 1 * sizeof(GoInterface), sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti1 = (GoType*)copyin((user_addr_t)this-&gt;iface1-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti1));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface1 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr + <span class="hl-s">1</span> * <span class="hl-f">sizeof</span>(GoInterface), <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti1 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface1-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti1));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface2 = (GoInterface*)copyin(this-&gt;args_ptr + 2 * sizeof(GoInterface), sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti2 = (GoType*)copyin((user_addr_t)this-&gt;iface2-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti2));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface2 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr + <span class="hl-s">2</span> * <span class="hl-f">sizeof</span>(GoInterface), <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti2 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface2-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti2));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface3 = (GoInterface*)copyin(this-&gt;args_ptr + 3 * sizeof(GoInterface), sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti3 = (GoType*)copyin((user_addr_t)this-&gt;iface3-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti3));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface3 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr + <span class="hl-s">3</span> * <span class="hl-f">sizeof</span>(GoInterface), <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti3 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface3-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti3));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we see:</p>
@@ -419,45 +419,45 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">typedef struct {</span>
-<span class="code-line">  uint8_t *ptr;</span>
-<span class="code-line">  size_t len;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *ptr;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> len;</span>
 <span class="code-line">} GoString;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uintptr_t size;</span>
-<span class="code-line">  uintptr_t ptr_bytes;</span>
-<span class="code-line">  uint32_t hash;</span>
-<span class="code-line">  uint8_t tflag;</span>
-<span class="code-line">  uint8_t align;</span>
-<span class="code-line">  uint8_t field_align;</span>
-<span class="code-line">  uint8_t kind;</span>
-<span class="code-line">  void *equal_func;</span>
-<span class="code-line">  uint8_t *gc_data;</span>
-<span class="code-line">  int32_t name_offset;</span>
-<span class="code-line">  int32_t ptr_to_this;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> size;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> ptr_bytes;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> hash;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> tflag;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> field_align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> kind;</span>
+<span class="code-line">  <span class="hl-t">void</span> *equal_func;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *gc_data;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> name_offset;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> ptr_to_this;</span>
 <span class="code-line">} GoType;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType *rtti;</span>
-<span class="code-line">  void *ptr;</span>
+<span class="code-line">  <span class="hl-t">void</span> *ptr;</span>
 <span class="code-line">} GoInterface;</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  // [...]</span>
+<span class="code-line">  <span class="hl-c">// [...]</span></span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str1 = (GoString*)copyin((user_addr_t)this-&gt;iface1-&gt;ptr, sizeof(GoString));</span>
-<span class="code-line">  this-&gt;str1 = stringof(copyin((user_addr_t)this-&gt;go_str1-&gt;ptr, this-&gt;go_str1-&gt;len));</span>
-<span class="code-line">  printf(&quot;str1=%s\n&quot;, this-&gt;str1);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str1 = (GoString*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface1-&gt;ptr, <span class="hl-f">sizeof</span>(GoString));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;str1 = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_str1-&gt;ptr, <span class="hl-k">this</span>-&gt;go_str1-&gt;len));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;str1=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;str1);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str2 = (GoString*)copyin((user_addr_t)this-&gt;iface2-&gt;ptr, sizeof(GoString));</span>
-<span class="code-line">  this-&gt;str2 = stringof(copyin((user_addr_t)this-&gt;go_str2-&gt;ptr, this-&gt;go_str2-&gt;len));</span>
-<span class="code-line">  printf(&quot;str2=%s\n&quot;, this-&gt;str2);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str2 = (GoString*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface2-&gt;ptr, <span class="hl-f">sizeof</span>(GoString));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;str2 = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_str2-&gt;ptr, <span class="hl-k">this</span>-&gt;go_str2-&gt;len));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;str2=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;str2);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str3 = (GoString*)copyin((user_addr_t)this-&gt;iface3-&gt;ptr, sizeof(GoString));</span>
-<span class="code-line">  this-&gt;str3 = stringof(copyin((user_addr_t)this-&gt;go_str3-&gt;ptr, this-&gt;go_str3-&gt;len));</span>
-<span class="code-line">  printf(&quot;str3=%s\n&quot;, this-&gt;str3);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str3 = (GoString*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface3-&gt;ptr, <span class="hl-f">sizeof</span>(GoString));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;str3 = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_str3-&gt;ptr, <span class="hl-k">this</span>-&gt;go_str3-&gt;len));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;str3=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;str3);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we see (for example):</p>
@@ -483,11 +483,11 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">type ArrayType struct {</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">type</span> ArrayType <span class="hl-k">struct</span> {</span>
 <span class="code-line">	Type</span>
-<span class="code-line">	Elem  *Type // array element type</span>
-<span class="code-line">	Slice *Type // slice type</span>
-<span class="code-line">	Len   uintptr</span>
+<span class="code-line">	Elem  *Type <span class="hl-c">// array element type</span></span>
+<span class="code-line">	Slice *Type <span class="hl-c">// slice type</span></span>
+<span class="code-line">	Len   <span class="hl-t">uintptr</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>This is pretty easy to map to DTrace:</p>
@@ -496,11 +496,11 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">typedef struct {</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType type;</span>
 <span class="code-line">  GoType *elem;</span>
 <span class="code-line">  GoType *slice;</span>
-<span class="code-line">  uintptr_t len;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> len;</span>
 <span class="code-line">} GoArrayType;</span></code></pre>
 </div>
 <p>We can now print the RTTI for the element type to finally learn its size. For good measure we can also print the RTTI for the slice type:</p>
@@ -509,43 +509,43 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">typedef struct {</span>
-<span class="code-line">  uintptr_t size;</span>
-<span class="code-line">  uintptr_t ptr_bytes;</span>
-<span class="code-line">  uint32_t hash;</span>
-<span class="code-line">  uint8_t tflag;</span>
-<span class="code-line">  uint8_t align;</span>
-<span class="code-line">  uint8_t field_align;</span>
-<span class="code-line">  uint8_t kind;</span>
-<span class="code-line">  void *equal_func;</span>
-<span class="code-line">  uint8_t *gc_data;</span>
-<span class="code-line">  int32_t name_offset;</span>
-<span class="code-line">  int32_t ptr_to_this;</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> size;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> ptr_bytes;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> hash;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> tflag;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> field_align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> kind;</span>
+<span class="code-line">  <span class="hl-t">void</span> *equal_func;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *gc_data;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> name_offset;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> ptr_to_this;</span>
 <span class="code-line">} GoType;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType type;</span>
 <span class="code-line">  GoType *elem;</span>
 <span class="code-line">  GoType *slice;</span>
-<span class="code-line">  uintptr_t len;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> len;</span>
 <span class="code-line">} GoArrayType;</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  // ...</span>
+<span class="code-line">  <span class="hl-c">// ...</span></span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_arr0 = (GoArrayType*)copyin((user_addr_t)this-&gt;iface0-&gt;rtti, sizeof(GoArrayType));</span>
-<span class="code-line">  print(*(this-&gt;go_arr0));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_arr0 = (GoArrayType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface0-&gt;rtti, <span class="hl-f">sizeof</span>(GoArrayType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;go_arr0));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_arr0_elem = (GoType*)copyin((user_addr_t)this-&gt;go_arr0-&gt;elem, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;go_arr0_elem));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_arr0_elem = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_arr0-&gt;elem, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;go_arr0_elem));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_arr0_slice = (GoType*)copyin((user_addr_t)this-&gt;go_arr0-&gt;slice, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;go_arr0_slice));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
-<span class="code-line">  // ...</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_arr0_slice = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_arr0-&gt;slice, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;go_arr0_slice));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
+<span class="code-line">  <span class="hl-c">// ...</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <div class="code-block">
@@ -606,11 +606,11 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  // ...</span>
+<span class="code-line">  <span class="hl-c">// ...</span></span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str0 = (uint8_t*)copyin((user_addr_t)this-&gt;iface0-&gt;ptr, 16);</span>
-<span class="code-line">  tracemem(this-&gt;go_str0, 16);</span>
-<span class="code-line">  // ...</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str0 = (<span class="hl-t">uint8_t</span>*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface0-&gt;ptr, <span class="hl-s">16</span>);</span>
+<span class="code-line">  <span class="hl-f">tracemem</span>(<span class="hl-k">this</span>-&gt;go_str0, <span class="hl-s">16</span>);</span>
+<span class="code-line">  <span class="hl-c">// ...</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Which shows:</p>
@@ -635,27 +635,27 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import (</span>
-<span class="code-line">    &quot;fmt&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> (</span>
+<span class="code-line">    <span class="hl-s">&quot;fmt&quot;</span></span>
 <span class="code-line">)</span>
 <span class="code-line"></span>
-<span class="code-line">type Bar struct {</span>
-<span class="code-line">    A int</span>
-<span class="code-line">    B string</span>
+<span class="code-line"><span class="hl-k">type</span> Bar <span class="hl-k">struct</span> {</span>
+<span class="code-line">    A <span class="hl-t">int</span></span>
+<span class="code-line">    B <span class="hl-t">string</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func Foo(s string, x uint, bar Bar) []any {</span>
-<span class="code-line">    res := make([]any, 3)</span>
-<span class="code-line">    res[0] = s</span>
-<span class="code-line">    res[1] = x</span>
-<span class="code-line">    res[2] = bar</span>
-<span class="code-line">    return res</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">Foo</span>(s <span class="hl-t">string</span>, x <span class="hl-t">uint</span>, bar Bar) []<span class="hl-t">any</span> {</span>
+<span class="code-line">    res := <span class="hl-t">make</span>([]<span class="hl-t">any</span>, <span class="hl-s">3</span>)</span>
+<span class="code-line">    res[<span class="hl-s">0</span>] = s</span>
+<span class="code-line">    res[<span class="hl-s">1</span>] = x</span>
+<span class="code-line">    res[<span class="hl-s">2</span>] = bar</span>
+<span class="code-line">    <span class="hl-k">return</span> res</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">    fmt.Println(Foo(&quot;foo&quot;, 123, Bar{A: 99, B: &quot;bar&quot;}))</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">    fmt.<span class="hl-f">Println</span>(<span class="hl-f">Foo</span>(<span class="hl-s">&quot;foo&quot;</span>, <span class="hl-s">123</span>, Bar{A: <span class="hl-s">99</span>, B: <span class="hl-s">&quot;bar&quot;</span>}))</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Which is great for performance, but not so great for introspection using our approach. That means we often have to introspect a different Go function in the call stack.</p>
@@ -720,95 +720,95 @@ The only challenge is to remember to use <code>copyin</code>, since our DTrace s
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">#!/usr/sbin/dtrace -s</span>
+<pre><code class="language-dtrace"><span class="code-line"><span class="hl-m">#!/usr/sbin/dtrace -s</span></span>
 <span class="code-line"></span>
-<span class="code-line">#pragma D option strsize=16K</span>
+<span class="code-line"><span class="hl-m">#pragma D option strsize=16K</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uint8_t *ptr;</span>
-<span class="code-line">  size_t len;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *ptr;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> len;</span>
 <span class="code-line">} GoString;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uintptr_t size;</span>
-<span class="code-line">  uintptr_t ptr_bytes;</span>
-<span class="code-line">  uint32_t hash;</span>
-<span class="code-line">  uint8_t tflag;</span>
-<span class="code-line">  uint8_t align;</span>
-<span class="code-line">  uint8_t field_align;</span>
-<span class="code-line">  uint8_t kind;</span>
-<span class="code-line">  void *equal_func;</span>
-<span class="code-line">  uint8_t *gc_data;</span>
-<span class="code-line">  int32_t name_offset;</span>
-<span class="code-line">  int32_t ptr_to_this;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> size;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> ptr_bytes;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> hash;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> tflag;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> field_align;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> kind;</span>
+<span class="code-line">  <span class="hl-t">void</span> *equal_func;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *gc_data;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> name_offset;</span>
+<span class="code-line">  <span class="hl-t">int32_t</span> ptr_to_this;</span>
 <span class="code-line">} GoType;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType *rtti;</span>
-<span class="code-line">  void *ptr;</span>
+<span class="code-line">  <span class="hl-t">void</span> *ptr;</span>
 <span class="code-line">} GoInterface;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  GoType type;</span>
 <span class="code-line">  GoType *elem;</span>
 <span class="code-line">  GoType *slice;</span>
-<span class="code-line">  uintptr_t len;</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> len;</span>
 <span class="code-line">} GoArrayType;</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::database?sql.*.QueryContext:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;query = stringof(copyin(arg3, arg4)); // Query string.</span>
-<span class="code-line">  printf(&quot;%p %d\n&quot;, arg5, arg6);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;query = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>(arg3, arg4)); <span class="hl-c">// Query string.</span></span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%p %d\n&quot;</span>, arg5, arg6);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;args_ptr = arg5;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;args_ptr = arg5;</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;%s\n&quot;, this-&gt;query);</span>
-<span class="code-line">  this-&gt;iface0 = (GoInterface*)copyin(this-&gt;args_ptr, sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti0 = (GoType*)copyin((user_addr_t)this-&gt;iface0-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti0));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;query);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface0 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr, <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti0 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface0-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti0));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_arr0 = (GoArrayType*)copyin((user_addr_t)this-&gt;iface0-&gt;rtti, sizeof(GoArrayType));</span>
-<span class="code-line">  print(*(this-&gt;go_arr0));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_arr0 = (GoArrayType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface0-&gt;rtti, <span class="hl-f">sizeof</span>(GoArrayType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;go_arr0));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_arr0_elem = (GoType*)copyin((user_addr_t)this-&gt;go_arr0-&gt;elem, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;go_arr0_elem));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_arr0_elem = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_arr0-&gt;elem, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;go_arr0_elem));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_arr0_slice = (GoType*)copyin((user_addr_t)this-&gt;go_arr0-&gt;slice, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;go_arr0_slice));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_arr0_slice = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_arr0-&gt;slice, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;go_arr0_slice));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str0 = (uint8_t*)copyin((user_addr_t)this-&gt;iface0-&gt;ptr, 16);</span>
-<span class="code-line">  tracemem(this-&gt;go_str0, 16);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str0 = (<span class="hl-t">uint8_t</span>*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface0-&gt;ptr, <span class="hl-s">16</span>);</span>
+<span class="code-line">  <span class="hl-f">tracemem</span>(<span class="hl-k">this</span>-&gt;go_str0, <span class="hl-s">16</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface1 = (GoInterface*)copyin(this-&gt;args_ptr + 1 * sizeof(GoInterface), sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti1 = (GoType*)copyin((user_addr_t)this-&gt;iface1-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti1));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface1 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr + <span class="hl-s">1</span> * <span class="hl-f">sizeof</span>(GoInterface), <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti1 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface1-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti1));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface2 = (GoInterface*)copyin(this-&gt;args_ptr + 2 * sizeof(GoInterface), sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti2 = (GoType*)copyin((user_addr_t)this-&gt;iface2-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti2));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface2 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr + <span class="hl-s">2</span> * <span class="hl-f">sizeof</span>(GoInterface), <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti2 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface2-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti2));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;iface3 = (GoInterface*)copyin(this-&gt;args_ptr + 3 * sizeof(GoInterface), sizeof(GoInterface));</span>
-<span class="code-line">  this-&gt;rtti3 = (GoType*)copyin((user_addr_t)this-&gt;iface3-&gt;rtti, sizeof(GoType));</span>
-<span class="code-line">  print(*(this-&gt;rtti3));</span>
-<span class="code-line">  printf(&quot;\n&quot;);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;iface3 = (GoInterface*)<span class="hl-f">copyin</span>(<span class="hl-k">this</span>-&gt;args_ptr + <span class="hl-s">3</span> * <span class="hl-f">sizeof</span>(GoInterface), <span class="hl-f">sizeof</span>(GoInterface));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;rtti3 = (GoType*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface3-&gt;rtti, <span class="hl-f">sizeof</span>(GoType));</span>
+<span class="code-line">  <span class="hl-f">print</span>(*(<span class="hl-k">this</span>-&gt;rtti3));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;\n&quot;</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str1 = (GoString*)copyin((user_addr_t)this-&gt;iface1-&gt;ptr, sizeof(GoString));</span>
-<span class="code-line">  this-&gt;str1 = stringof(copyin((user_addr_t)this-&gt;go_str1-&gt;ptr, this-&gt;go_str1-&gt;len));</span>
-<span class="code-line">  printf(&quot;str1=%s\n&quot;, this-&gt;str1);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str1 = (GoString*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface1-&gt;ptr, <span class="hl-f">sizeof</span>(GoString));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;str1 = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_str1-&gt;ptr, <span class="hl-k">this</span>-&gt;go_str1-&gt;len));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;str1=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;str1);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str2 = (GoString*)copyin((user_addr_t)this-&gt;iface2-&gt;ptr, sizeof(GoString));</span>
-<span class="code-line">  this-&gt;str2 = stringof(copyin((user_addr_t)this-&gt;go_str2-&gt;ptr, this-&gt;go_str2-&gt;len));</span>
-<span class="code-line">  printf(&quot;str2=%s\n&quot;, this-&gt;str2);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str2 = (GoString*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface2-&gt;ptr, <span class="hl-f">sizeof</span>(GoString));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;str2 = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_str2-&gt;ptr, <span class="hl-k">this</span>-&gt;go_str2-&gt;len));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;str2=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;str2);</span>
 <span class="code-line"></span>
-<span class="code-line">  this-&gt;go_str3 = (GoString*)copyin((user_addr_t)this-&gt;iface3-&gt;ptr, sizeof(GoString));</span>
-<span class="code-line">  this-&gt;str3 = stringof(copyin((user_addr_t)this-&gt;go_str3-&gt;ptr, this-&gt;go_str3-&gt;len));</span>
-<span class="code-line">  printf(&quot;str3=%s\n&quot;, this-&gt;str3);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;go_str3 = (GoString*)<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;iface3-&gt;ptr, <span class="hl-f">sizeof</span>(GoString));</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;str3 = <span class="hl-f">stringof</span>(<span class="hl-f">copyin</span>((user_addr_t)<span class="hl-k">this</span>-&gt;go_str3-&gt;ptr, <span class="hl-k">this</span>-&gt;go_str3-&gt;len));</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;str3=%s\n&quot;</span>, <span class="hl-k">this</span>-&gt;str3);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>

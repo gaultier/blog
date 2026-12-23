@@ -194,7 +194,7 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -n 'pid$target:code.test.before:*ory*: ' -c ./code.test.before -l | grep NewMigrationBox</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -n <span class="hl-s">'pid$target:code.test.before:*ory*: '</span> -c ./code.<span class="hl-t">test</span>.before -l | grep NewMigrationBox</span>
 <span class="code-line">209591   pid47446  code.test.before github.com/ory/x/popx.NewMigrationBox return</span>
 <span class="code-line">209592   pid47446  code.test.before github.com/ory/x/popx.NewMigrationBox entry</span>
 <span class="code-line">209593   pid47446  code.test.before github.com/ory/x/popx.NewMigrationBox.(*MigrationBox).findMigrations.func4 return</span>
@@ -209,14 +209,14 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::*NewMigrationBox:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;t = timestamp;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;t = timestamp;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::*NewMigrationBox:return</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;duration = (timestamp - self-&gt;t) / 1000000;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;duration = (timestamp - <span class="hl-k">self</span>-&gt;t) / <span class="hl-s">1000000</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  @histogram[&quot;NewMigrationBox&quot;] = lquantize(this-&gt;duration, 0, 800, 1);</span>
+<span class="code-line">  @histogram[<span class="hl-s">&quot;NewMigrationBox&quot;</span>] = <span class="hl-f">lquantize</span>(<span class="hl-k">this</span>-&gt;duration, <span class="hl-s">0</span>, <span class="hl-s">800</span>, <span class="hl-s">1</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Explanation: <code>timestamp</code> is an automatically defined variable that stores the current monotonic time at the nanosecond granularity. When we enter the function, we read the current timestamp and store it in a thread-local variable <code>t</code> (with the <code>self-&gt;t</code> syntax). When we exit the function, we do the same again, compute the difference in terms of milliseconds, store it as a clause-local variable (with <code>this-&gt;duration</code>), and record it in a linear histogram with a minimum of 0 and a maximum of 800 (in milliseconds).</p>
@@ -229,7 +229,7 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s time.d -c ./code.test.before -o /tmp/time.txt</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s <span class="hl-k">time</span>.d -c ./code.<span class="hl-t">test</span>.before -o /tmp/<span class="hl-k">time</span>.txt</span>
 <span class="code-line"></span>
 <span class="code-line">  NewMigrationBox                                   </span>
 <span class="code-line">           value  ------------- Distribution ------------- count    </span>
@@ -274,10 +274,10 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">hyperfine --shell=none --warmup=5 &quot;find ./persistence/sql/migrations -name '*.sql' -type f&quot;</span>
-<span class="code-line">Benchmark 1: find ./persistence/sql/migrations -name '*.sql' -type f</span>
-<span class="code-line">  Time (mean ± σ):     206.6 ms ±   4.8 ms    [User: 2.4 ms, System: 5.0 ms]</span>
-<span class="code-line">  Range (min … max):   199.5 ms … 214.4 ms    14 runs</span></code></pre>
+<pre><code class="language-shell"><span class="code-line">hyperfine --shell=none --warmup=<span class="hl-s">5</span> <span class="hl-s">&quot;find ./persistence/sql/migrations -name '*.sql' -type f&quot;</span></span>
+<span class="code-line">Benchmark <span class="hl-s">1</span>: find ./persistence/sql/migrations -name <span class="hl-s">'*.sql'</span> -type f</span>
+<span class="code-line">  Time (mean ± σ):     <span class="hl-s">206.6</span> ms ±   <span class="hl-s">4.8</span> ms    [User: <span class="hl-s">2.4</span> ms, System: <span class="hl-s">5.0</span> ms]</span>
+<span class="code-line">  Range (min … max):   <span class="hl-s">199.5</span> ms … <span class="hl-s">214.4</span> ms    <span class="hl-s">14</span> runs</span></code></pre>
 </div>
 <p>Ok, so 200ms, which is pretty close to our 180ms in Go...</p>
 <p>Wait a minute... Are we doing any I/O in Go at all? Could it be that we <em>embed</em> all the SQL files in our binary at build time ?!</p>
@@ -289,10 +289,10 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
   </div>
 <pre><code class="language-dtrace"><span class="code-line">syscall::open:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;filename = copyinstr(arg0);</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;filename = <span class="hl-f">copyinstr</span>(arg0);</span>
 <span class="code-line"></span>
-<span class="code-line">  if (rindex(self-&gt;filename, &quot;.sql&quot;) == strlen(self-&gt;filename) - 4) {</span>
-<span class="code-line">    printf(&quot;%s\n&quot;, self-&gt;filename);</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">rindex</span>(<span class="hl-k">self</span>-&gt;filename, <span class="hl-s">&quot;.sql&quot;</span>) == <span class="hl-f">strlen</span>(<span class="hl-k">self</span>-&gt;filename) - <span class="hl-s">4</span>) {</span>
+<span class="code-line">    <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s\n&quot;</span>, <span class="hl-k">self</span>-&gt;filename);</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -303,7 +303,7 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s ~/scratch/sql_files.d -c 'go test -tags=sqlite -c'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s ~/scratch/sql_files.d -c <span class="hl-s">'go test -tags=sqlite -c'</span></span>
 <span class="code-line"></span>
 <span class="code-line">CPU     ID                    FUNCTION:NAME</span>
 <span class="code-line"> 10    178                       open:entry /Users/philippe.gaultier/company-code/x/networkx/migrations/sql/20150100000001000000_networks.cockroach.down.sql</span>
@@ -331,16 +331,16 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target:code.test.before:*NewMigrationBox:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;t = 1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;t = <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target:code.test.before:*NewMigrationBox:return</span>
 <span class="code-line">{</span>
-<span class="code-line">  exit(0);</span>
+<span class="code-line">  <span class="hl-f">exit</span>(<span class="hl-s">0</span>);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target:code.test.before:sort*:</span>
-<span class="code-line">/ self-&gt;t != 0 /</span>
+<span class="code-line">/ <span class="hl-k">self</span>-&gt;t != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -353,7 +353,7 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s ~/scratch/trace_calls.d -c './code.test.before' -F</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s ~/scratch/trace_calls.d -c <span class="hl-s">'./code.test.before'</span> -F</span>
 <span class="code-line"></span>
 <span class="code-line">CPU FUNCTION                                 </span>
 <span class="code-line">  7  -&gt; sort.Sort                             </span>
@@ -394,12 +394,12 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">fs.WalkDir(fm.Dir, &quot;.&quot;, func(p string, info fs.DirEntry, err error) error {</span>
-<span class="code-line">    migrations = append(migrations, migration)</span>
-<span class="code-line">    mod := sort.Interface(migrations)</span>
-<span class="code-line">    sort.Sort(mod)</span>
+<pre><code class="language-go"><span class="code-line">fs.<span class="hl-f">WalkDir</span>(fm.Dir, <span class="hl-s">&quot;.&quot;</span>, <span class="hl-k">func</span>(p <span class="hl-t">string</span>, info fs.DirEntry, err <span class="hl-t">error</span>) <span class="hl-t">error</span> {</span>
+<span class="code-line">    migrations = <span class="hl-t">append</span>(migrations, migration)</span>
+<span class="code-line">    mod := sort.<span class="hl-f">Interface</span>(migrations)</span>
+<span class="code-line">    sort.<span class="hl-f">Sort</span>(mod)</span>
 <span class="code-line"></span>
-<span class="code-line">    return nil</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>For the uninitiated: <code>fs.Walkdir</code> recursively traverses a directory and calls the passed function on each entry.</p>
@@ -413,18 +413,18 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::*NewMigrationBox:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;t = 1;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;t = <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::*NewMigrationBox:return</span>
 <span class="code-line">{</span>
-<span class="code-line">  self-&gt;t = 0;</span>
+<span class="code-line">  <span class="hl-k">self</span>-&gt;t = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::sort*Len:return</span>
-<span class="code-line">/ self-&gt;t != 0 /</span>
+<span class="code-line">/ <span class="hl-k">self</span>-&gt;t != <span class="hl-s">0</span> /</span>
 <span class="code-line">{</span>
-<span class="code-line">  printf(&quot;%d\n&quot;, uregs[0]);</span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;%d\n&quot;</span>, uregs[<span class="hl-s">0</span>]);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The variable <code>uregs</code> is an array of user-space registers and the first one contains, in a <code>:return</code> probe, the return value of the function. So here we are simply printing the length of the slice being sorted.</p>
@@ -467,13 +467,13 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">fs.WalkDir(fm.Dir, &quot;.&quot;, func(p string, info fs.DirEntry, err error) error {</span>
-<span class="code-line">    migrations = append(migrations, migrations)</span>
-<span class="code-line">    return nil</span>
+<pre><code class="language-go"><span class="code-line">fs.<span class="hl-f">WalkDir</span>(fm.Dir, <span class="hl-s">&quot;.&quot;</span>, <span class="hl-k">func</span>(p <span class="hl-t">string</span>, info fs.DirEntry, err <span class="hl-t">error</span>) <span class="hl-t">error</span> {</span>
+<span class="code-line">    migrations = <span class="hl-t">append</span>(migrations, migrations)</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">nil</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">mod := sort.Interface(migrations)</span>
-<span class="code-line">sort.Sort(mod)</span></code></pre>
+<span class="code-line">mod := sort.<span class="hl-f">Interface</span>(migrations)</span>
+<span class="code-line">sort.<span class="hl-f">Sort</span>(mod)</span></code></pre>
 </div>
 <p>The real fix uses <code>slices.SortFunc</code> instead of <code>sort.Sort</code> because the official docs mention the performance of the former is better than the latter. Likely because <code>slices.SortFunc</code> uses compile-time generics whereas <code>sort.Sort</code> uses runtime interfaces. And also we see that the Go compiler inlines the call to <code>slices.SortFunc</code>, which probably helps further.</p>
 <p>With this done, we can measure again the duration of <code>NewMigrationBox</code> (with a lower maximum value for the histogram since we know it got faster):</p>
@@ -482,7 +482,7 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s ~/scratch/time.d -c './code.test.after' </span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s ~/scratch/<span class="hl-k">time</span>.d -c <span class="hl-s">'./code.test.after'</span> </span>
 <span class="code-line"></span>
 <span class="code-line">  NewMigrationBox                                   </span>
 <span class="code-line">           value  ------------- Distribution ------------- count    </span>
@@ -546,18 +546,18 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
   </div>
 <pre><code class="language-dtrace"><span class="code-line">pid$target::*NewMigrationBox:entry</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="code-line">  durations_goroutines[this-&gt;goroutine_id] = timestamp;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;goroutine_id = uregs[R_X28];</span>
+<span class="code-line">  durations_goroutines[<span class="hl-k">this</span>-&gt;goroutine_id] = timestamp;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line">pid$target::*NewMigrationBox:return</span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;goroutine_id = uregs[R_X28];</span>
-<span class="code-line">  this-&gt;duration = (timestamp - durations_goroutines[this-&gt;goroutine_id]) / 1000000;</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;goroutine_id = uregs[R_X28];</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;duration = (timestamp - durations_goroutines[<span class="hl-k">this</span>-&gt;goroutine_id]) / <span class="hl-s">1000000</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  @histogram[&quot;NewMigrationBox&quot;] = lquantize(this-&gt;duration, 0, 100, 1);</span>
+<span class="code-line">  @histogram[<span class="hl-s">&quot;NewMigrationBox&quot;</span>] = <span class="hl-f">lquantize</span>(<span class="hl-k">this</span>-&gt;duration, <span class="hl-s">0</span>, <span class="hl-s">100</span>, <span class="hl-s">1</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  durations_goroutines[this-&gt;goroutine_id] = 0;</span>
+<span class="code-line">  durations_goroutines[<span class="hl-k">this</span>-&gt;goroutine_id] = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>At the end, when the duration has been duly recorded in the histogram, we set the value in the map to 0 per the <a href="https://illumos.org/books/dtrace/chp-variables.html#chp-variables-2">documentation</a>:</p>
@@ -570,7 +570,7 @@ That's the core idea behind DTrace: it exists to answer questions <em>we did not
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo dtrace -s time.d -c ./code.test.before -o /tmp/time.txt</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s <span class="hl-k">time</span>.d -c ./code.<span class="hl-t">test</span>.before -o /tmp/<span class="hl-k">time</span>.txt</span>
 <span class="code-line"></span>
 <span class="code-line">  NewMigrationBox                                   </span>
 <span class="code-line">           value  ------------- Distribution ------------- count    </span>

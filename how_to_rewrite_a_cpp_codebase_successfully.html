@@ -273,8 +273,8 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">const std::vector&lt;char&gt; input = {0x32, 0x01, 0x49, ...}; // &lt;= This is the interesting data.</span>
-<span class="code-line">assert(foo(input) == ...);</span></code></pre>
+<pre><code class="language-cpp"><span class="code-line"><span class="hl-k">const</span> <span class="hl-t">std</span>::<span class="hl-t">vector</span>&lt;<span class="hl-t">char</span>&gt; input = {<span class="hl-s">0x32</span>, <span class="hl-s">0x01</span>, <span class="hl-s">0x49</span>, ...}; <span class="hl-c">// &lt;= This is the interesting data.</span></span>
+<span class="code-line"><span class="hl-f">assert</span>(<span class="hl-f">foo</span>(input) == ...);</span></code></pre>
 </div>
 <p>So I had the idea of extracting all the <code>input = ...</code> data from the tests to build a good fuzzing corpus. My first go at it was a hand-written quick and dirty C++ lexer in Rust. It worked but it was clunky. Right after I finished it, I thought: why don't I use <code>tree-sitter</code> to properly parse C++ in Rust?</p>
 <p>And so I did, and it turned out great, just 300 lines of Rust walking through each <code>TestXXX.cpp</code> file in the repository and using tree-sitter to extract each pattern. I used the query language of tree-sitter to do so:</p>
@@ -283,9 +283,9 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">let query = tree_sitter::Query::new(</span>
-<span class="code-line">    tree_sitter_cpp::language(),</span>
-<span class="code-line">    &quot;(initializer_list (number_literal)+) @capture&quot;,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">let</span> query = tree_sitter::<span class="hl-t">Query</span>::<span class="hl-f">new</span>(</span>
+<span class="code-line">    tree_sitter_cpp::<span class="hl-f">language</span>(),</span>
+<span class="code-line">    <span class="hl-s">&quot;(initializer_list (number_literal)+) @capture&quot;</span>,</span>
 <span class="code-line">)</span></code></pre>
 </div>
 <p>The tree-sitter website thankfully has a playground where I could experiment and tweak the query and see the results live.</p>
@@ -296,8 +296,8 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">const INPUT: [u8; 4] = [0x01, 0x02, 0x03, 0x04]; // &lt;= This is the interesting data.</span>
-<span class="code-line">assert_eq!(foo(&amp;INPUT), ...);</span></code></pre>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">const</span> INPUT: [<span class="hl-t">u8</span>; <span class="hl-s">4</span>] = [<span class="hl-s">0x01</span>, <span class="hl-s">0x02</span>, <span class="hl-s">0x03</span>, <span class="hl-s">0x04</span>]; <span class="hl-c">// &lt;= This is the interesting data.</span></span>
+<span class="code-line"><span class="hl-f">assert_eq</span>!(<span class="hl-f">foo</span>(&amp;INPUT), ...);</span></code></pre>
 </div>
 <p>And the query to extract the interesting data would be:</p>
 <div class="code-block">
@@ -305,12 +305,12 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">let query = tree_sitter::Query::new(</span>
-<span class="code-line">    tree_sitter_rust::language(),</span>
-<span class="code-line">    // TODO: Maybe make this query more specific with:</span>
-<span class="code-line">    // `(let_declaration value: (array_expression (integer_literal)+)) @capture`.</span>
-<span class="code-line">    // But in a few cases, the byte array is defined with `const`, not `let`.</span>
-<span class="code-line">    &quot;(array_expression (integer_literal)+) @capture&quot;,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">let</span> query = tree_sitter::<span class="hl-t">Query</span>::<span class="hl-f">new</span>(</span>
+<span class="code-line">    tree_sitter_rust::<span class="hl-f">language</span>(),</span>
+<span class="code-line">    <span class="hl-c">// TODO: Maybe make this query more specific with:</span></span>
+<span class="code-line">    <span class="hl-c">// `(let_declaration value: (array_expression (integer_literal)+)) @capture`.</span></span>
+<span class="code-line">    <span class="hl-c">// But in a few cases, the byte array is defined with `const`, not `let`.</span></span>
+<span class="code-line">    <span class="hl-s">&quot;(array_expression (integer_literal)+) @capture&quot;</span>,</span>
 <span class="code-line">)</span></code></pre>
 </div>
 <p>However I discovered that not all data was successfully extracted. What about this code:</p>
@@ -319,9 +319,9 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">const BAR : u8 = 0x42;</span>
-<span class="code-line">const INPUT: [u8; 4] = [BAR, 0x02, 0x03, 0x04]; // &lt;= This is the interesting data.</span>
-<span class="code-line">assert_eq!(foo(&amp;INPUT), ...);</span></code></pre>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">const</span> BAR : <span class="hl-t">u8</span> = <span class="hl-s">0x42</span>;</span>
+<span class="code-line"><span class="hl-k">const</span> INPUT: [<span class="hl-t">u8</span>; <span class="hl-s">4</span>] = [BAR, <span class="hl-s">0x02</span>, <span class="hl-s">0x03</span>, <span class="hl-s">0x04</span>]; <span class="hl-c">// &lt;= This is the interesting data.</span></span>
+<span class="code-line"><span class="hl-f">assert_eq</span>!(<span class="hl-f">foo</span>(&amp;INPUT), ...);</span></code></pre>
 </div>
 <p>We have a constant <code>BAR</code> which trips up tree-sitter, because it only sees a literal (i.e. 3 letters: 'B', 'A' and 'R') and does not know its value.</p>
 <p>The way I solved this issue was to do two passes: once to collect all constants along with their values in a map, and then a second pass to find all arrays in tests:</p>
@@ -330,9 +330,9 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">let query = tree_sitter::Query::new(</span>
-<span class="code-line">    tree_sitter_rust::language(),</span>
-<span class="code-line">    &quot;(const_item value: (integer_literal)) @capture &quot;,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">let</span> query = tree_sitter::<span class="hl-t">Query</span>::<span class="hl-f">new</span>(</span>
+<span class="code-line">    tree_sitter_rust::<span class="hl-f">language</span>(),</span>
+<span class="code-line">    <span class="hl-s">&quot;(const_item value: (integer_literal)) @capture &quot;</span>,</span>
 <span class="code-line">)</span></code></pre>
 </div>
 <p>So that we can then resolve the literals to their numeric value.</p>
@@ -346,7 +346,7 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-shell"><span class="code-line"># Minimize the fuzzing corpus (in place).</span>
-<span class="code-line">$ cargo +nightly fuzz cmin [...]</span></code></pre>
+<span class="code-line"><span class="hl-m">$</span> cargo +nightly fuzz cmin [...]</span></code></pre>
 </div>
 <p>For each file in the corpus, it feeds it as input to our code, observes which branches are taken, and if a new set of branches is taken, this file remains (or perhaps gets minimized even more, not sure how smart this tool is). Otherwise it is deemed a duplicate and is trimmed.</p>
 <p>So:</p>
@@ -377,34 +377,34 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[repr(C)]</span>
-<span class="code-line">// An option type that can be used from C</span>
-<span class="code-line">pub struct OptionC&lt;T&gt; {</span>
-<span class="code-line">    pub has_value: bool,</span>
-<span class="code-line">    pub value: T,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-c">// An option type that can be used from C</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">struct</span> <span class="hl-t">OptionC</span>&lt;T&gt; {</span>
+<span class="code-line">    <span class="hl-k">pub</span> has_value: <span class="hl-t">bool</span>,</span>
+<span class="code-line">    <span class="hl-k">pub</span> value: T,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">#[repr(C)]</span>
-<span class="code-line">// Akin to `&amp;[u8]`, for C.</span>
-<span class="code-line">pub struct ByteSliceView {</span>
-<span class="code-line">    pub ptr: *const u8,</span>
-<span class="code-line">    pub len: usize,</span>
+<span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-c">// Akin to `&amp;[u8]`, for C.</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">struct</span> <span class="hl-t">ByteSliceView</span> {</span>
+<span class="code-line">    <span class="hl-k">pub</span> ptr: *<span class="hl-k">const</span> <span class="hl-t">u8</span>,</span>
+<span class="code-line">    <span class="hl-k">pub</span> len: <span class="hl-t">usize</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">/// Owning Array i.e. `Vec&lt;T&gt;` in Rust or `std::vector&lt;T&gt;` in C++.</span>
-<span class="code-line">#[repr(C)]</span>
-<span class="code-line">pub struct OwningArrayC&lt;T&gt; {</span>
-<span class="code-line">    pub data: *mut T,</span>
-<span class="code-line">    pub len: usize,</span>
-<span class="code-line">    pub cap: usize,</span>
+<span class="code-line"><span class="hl-c">/// Owning Array i.e. `Vec&lt;T&gt;` in Rust or `std::vector&lt;T&gt;` in C++.</span></span>
+<span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">struct</span> <span class="hl-t">OwningArrayC</span>&lt;T&gt; {</span>
+<span class="code-line">    <span class="hl-k">pub</span> data: *<span class="hl-k">mut</span> T,</span>
+<span class="code-line">    <span class="hl-k">pub</span> len: <span class="hl-t">usize</span>,</span>
+<span class="code-line">    <span class="hl-k">pub</span> cap: <span class="hl-t">usize</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">/// # Safety</span>
-<span class="code-line">/// Only call from C.</span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn make_owning_array_u8(len: usize) -&gt; OwningArrayC&lt;u8&gt; {</span>
-<span class="code-line">    vec![0; len].into()</span>
+<span class="code-line"><span class="hl-c">/// # Safety</span></span>
+<span class="code-line"><span class="hl-c">/// Only call from C.</span></span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">make_owning_array_u8</span>(len: <span class="hl-t">usize</span>) -&gt; <span class="hl-t">OwningArrayC</span>&lt;<span class="hl-t">u8</span>&gt; {</span>
+<span class="code-line">    <span class="hl-f">vec</span>![<span class="hl-s">0</span>; len].<span class="hl-f">into</span>()</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Apparently, Rust developers do not want to commit to a particular ABI for these types, to avoid missing out on some future optimizations. So it means that every Rust struct now needs the equivalent &quot;FFI friendly&quot; struct along with conversion functions (usually implemented as <code>.into()</code> for convenience):</p>
@@ -413,18 +413,18 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">struct Foo&lt;'a&gt; {</span>
-<span class="code-line">    x: Option&lt;usize&gt;,</span>
-<span class="code-line">    y: &amp;'a [u8],</span>
-<span class="code-line">    z: Vec&lt;u8&gt;,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-k">struct</span> <span class="hl-t">Foo</span>&lt;'a&gt; {</span>
+<span class="code-line">    x: <span class="hl-t">Option</span>&lt;<span class="hl-t">usize</span>&gt;,</span>
+<span class="code-line">    y: &amp;'a [<span class="hl-t">u8</span>],</span>
+<span class="code-line">    z: <span class="hl-t">Vec</span>&lt;<span class="hl-t">u8</span>&gt;,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">#[repr(C)]</span>
-<span class="code-line">struct FooC {</span>
-<span class="code-line">    x: OptionC&lt;usize&gt;,</span>
-<span class="code-line">    y: ByteSliceView,</span>
-<span class="code-line">    z: OwningArrayC&lt;u8&gt;,</span>
+<span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-k">struct</span> <span class="hl-t">FooC</span> {</span>
+<span class="code-line">    x: <span class="hl-t">OptionC</span>&lt;<span class="hl-t">usize</span>&gt;,</span>
+<span class="code-line">    y: <span class="hl-t">ByteSliceView</span>,</span>
+<span class="code-line">    z: <span class="hl-t">OwningArrayC</span>&lt;<span class="hl-t">u8</span>&gt;,</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Which is cumbersome but still fine, especially since Rust has powerful macros (which I investigated using but did not eventually). However, since Rust also does not have great idiomatic support for custom allocators, we stuck with the standard memory allocator, which meant that each struct with heap-allocated fields has to have a deallocation function:</p>
@@ -433,8 +433,8 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn foo_free(foo: &amp;FooC) {</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">foo_free</span>(foo: &amp;<span class="hl-t">FooC</span>) {</span>
 <span class="code-line">    ...</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -445,11 +445,11 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-cpp"><span class="code-line">FooC foo{};</span>
-<span class="code-line">if (foo_parse(&amp;foo, bytes) == SUCCESS) {</span>
-<span class="code-line">    // do something with foo...</span>
+<span class="code-line"><span class="hl-k">if</span> (<span class="hl-f">foo_parse</span>(&amp;foo, bytes) == SUCCESS) {</span>
+<span class="code-line">    <span class="hl-c">// do something with foo...</span></span>
 <span class="code-line">    ...</span>
 <span class="code-line"></span>
-<span class="code-line">    foo_free(foo);</span>
+<span class="code-line">    <span class="hl-f">foo_free</span>(foo);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>To simplify this, I introduced a <code>defer</code> <a href="https://www.gingerbill.org/article/2015/08/19/defer-in-cpp/">construct</a> to C++ (thanks Gingerbill!):</p>
@@ -459,10 +459,10 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-cpp"><span class="code-line">FooC foo{};</span>
-<span class="code-line">defer({foo_free(foo);});</span>
+<span class="code-line"><span class="hl-f">defer</span>({<span class="hl-f">foo_free</span>(foo);});</span>
 <span class="code-line"></span>
-<span class="code-line">if (foo_parse(&amp;foo, bytes) == SUCCESS) {</span>
-<span class="code-line">    // do something with foo...</span>
+<span class="code-line"><span class="hl-k">if</span> (<span class="hl-f">foo_parse</span>(&amp;foo, bytes) == SUCCESS) {</span>
+<span class="code-line">    <span class="hl-c">// do something with foo...</span></span>
 <span class="code-line">    ...</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -479,23 +479,23 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[repr(C)]</span>
-<span class="code-line">struct BarC {</span>
-<span class="code-line">    x: ByteSliceView,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-k">struct</span> <span class="hl-t">BarC</span> {</span>
+<span class="code-line">    x: <span class="hl-t">ByteSliceView</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">unsafe extern &quot;C&quot; fn bar_parse(input: *const u8, input_len: usize, bar_c: &amp;mut BarC) {</span>
-<span class="code-line">    let input: &amp;[u8] = unsafe { std::slice::from_raw_parts(input, input_len) };</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">unsafe</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">bar_parse</span>(input: *<span class="hl-k">const</span> <span class="hl-t">u8</span>, input_len: <span class="hl-t">usize</span>, bar_c: &amp;<span class="hl-k">mut</span> <span class="hl-t">BarC</span>) {</span>
+<span class="code-line">    <span class="hl-k">let</span> input: &amp;[<span class="hl-t">u8</span>] = <span class="hl-k">unsafe</span> { std::slice::<span class="hl-f">from_raw_parts</span>(input, input_len) };</span>
 <span class="code-line"></span>
-<span class="code-line">    let bar: Bar = Bar {</span>
-<span class="code-line">        x: [input[0], input[1]],</span>
+<span class="code-line">    <span class="hl-k">let</span> bar: <span class="hl-t">Bar</span> = <span class="hl-t">Bar</span> {</span>
+<span class="code-line">        x: [input[<span class="hl-s">0</span>], input[<span class="hl-s">1</span>]],</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    *bar_c = BarC {</span>
-<span class="code-line">        x: ByteSliceView {</span>
-<span class="code-line">            ptr: bar.x.as_ptr(),</span>
-<span class="code-line">            len: bar.x.len(),</span>
+<span class="code-line">    *bar_c = <span class="hl-t">BarC</span> {</span>
+<span class="code-line">        x: <span class="hl-t">ByteSliceView</span> {</span>
+<span class="code-line">            ptr: bar.x.<span class="hl-f">as_ptr</span>(),</span>
+<span class="code-line">            len: bar.x.<span class="hl-f">len</span>(),</span>
 <span class="code-line">        },</span>
 <span class="code-line">    };</span>
 <span class="code-line">}</span></code></pre>
@@ -507,22 +507,22 @@ Do not edit it by hand.
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[test]</span>
-<span class="code-line">fn bar() {</span>
-<span class="code-line">    // This mimics how C/C++ code would call our function.</span>
-<span class="code-line">    let mut bar_c = MaybeUninit::&lt;BarC&gt;::uninit();</span>
-<span class="code-line">    let input = [0, 1, 2];</span>
-<span class="code-line">    unsafe {</span>
-<span class="code-line">        bar_parse(</span>
-<span class="code-line">            input.as_ptr(),</span>
-<span class="code-line">            input.len(),</span>
-<span class="code-line">            bar_c.as_mut_ptr().as_mut().unwrap(),</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[test]</span></span>
+<span class="code-line"><span class="hl-k">fn</span> <span class="hl-f">bar</span>() {</span>
+<span class="code-line">    <span class="hl-c">// This mimics how C/C++ code would call our function.</span></span>
+<span class="code-line">    <span class="hl-k">let</span> <span class="hl-k">mut</span> bar_c = <span class="hl-t">MaybeUninit</span>::&lt;<span class="hl-t">BarC</span>&gt;::<span class="hl-f">uninit</span>();</span>
+<span class="code-line">    <span class="hl-k">let</span> input = [<span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">2</span>];</span>
+<span class="code-line">    <span class="hl-k">unsafe</span> {</span>
+<span class="code-line">        <span class="hl-f">bar_parse</span>(</span>
+<span class="code-line">            input.<span class="hl-f">as_ptr</span>(),</span>
+<span class="code-line">            input.<span class="hl-f">len</span>(),</span>
+<span class="code-line">            bar_c.<span class="hl-f">as_mut_ptr</span>().<span class="hl-f">as_mut</span>().<span class="hl-f">unwrap</span>(),</span>
 <span class="code-line">        );</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    let bar_c = unsafe { bar_c.assume_init_ref() };</span>
-<span class="code-line">    let x: &amp;[u8] = (&amp;bar_c.x).into();</span>
-<span class="code-line">    assert_eq!(x, [0, 1].as_slice());</span>
+<span class="code-line">    <span class="hl-k">let</span> bar_c = <span class="hl-k">unsafe</span> { bar_c.<span class="hl-f">assume_init_ref</span>() };</span>
+<span class="code-line">    <span class="hl-k">let</span> x: &amp;[<span class="hl-t">u8</span>] = (&amp;bar_c.x).<span class="hl-f">into</span>();</span>
+<span class="code-line">    <span class="hl-f">assert_eq</span>!(x, [<span class="hl-s">0</span>, <span class="hl-s">1</span>].<span class="hl-f">as_slice</span>());</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>If you're lucky, <code>cargo test</code> would fail at the last assertion saying that the value is not what we expected, but in my case it passed every time, and so the bug stayed undetected for a while. That's because we unknowingly introduced undefined behavior, and as such, how or if it manifests is impossible to tell.</p>
@@ -559,12 +559,12 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">int main() {</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
 <span class="code-line">  BarC bar{};</span>
-<span class="code-line">  const uint8_t input[] = {0, 1, 2, 3};</span>
-<span class="code-line">  bar_parse(input, sizeof(input), &amp;bar);</span>
-<span class="code-line">  assert(bar.x.ptr[0] == 0);</span>
-<span class="code-line">  assert(bar.x.ptr[1] == 1);</span>
+<span class="code-line">  <span class="hl-k">const</span> <span class="hl-t">uint8_t</span> input[] = {<span class="hl-s">0</span>, <span class="hl-s">1</span>, <span class="hl-s">2</span>, <span class="hl-s">3</span>};</span>
+<span class="code-line">  <span class="hl-f">bar_parse</span>(input, <span class="hl-k">sizeof</span>(input), &amp;bar);</span>
+<span class="code-line">  <span class="hl-f">assert</span>(bar.x.ptr[<span class="hl-s">0</span>] == <span class="hl-s">0</span>);</span>
+<span class="code-line">  <span class="hl-f">assert</span>(bar.x.ptr[<span class="hl-s">1</span>] == <span class="hl-s">1</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And I get:</p>
@@ -597,34 +597,34 @@ Miri again is the MVP here since it detected the issue of mixing the C and Rust 
     <span>Rust</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-rust"><span class="code-line">#[repr(C)]</span>
-<span class="code-line">pub struct FooC {</span>
-<span class="code-line">    foo: u8,</span>
-<span class="code-line">    bar: *mut usize,</span>
+<pre><code class="language-rust"><span class="code-line"><span class="hl-m">#[repr(C)]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">struct</span> <span class="hl-t">FooC</span> {</span>
+<span class="code-line">    foo: <span class="hl-t">u8</span>,</span>
+<span class="code-line">    bar: *<span class="hl-k">mut</span> <span class="hl-t">usize</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn parse_foo(in_bytes: *const u8, in_bytes_len: usize, foo: &amp;mut FooC) {</span>
-<span class="code-line">    let in_bytes: &amp;[u8] = unsafe { &amp;*core::ptr::slice_from_raw_parts(in_bytes, in_bytes_len) };</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">parse_foo</span>(in_bytes: *<span class="hl-k">const</span> <span class="hl-t">u8</span>, in_bytes_len: <span class="hl-t">usize</span>, foo: &amp;<span class="hl-k">mut</span> <span class="hl-t">FooC</span>) {</span>
+<span class="code-line">    <span class="hl-k">let</span> in_bytes: &amp;[<span class="hl-t">u8</span>] = <span class="hl-k">unsafe</span> { &amp;*core::ptr::<span class="hl-f">slice_from_raw_parts</span>(in_bytes, in_bytes_len) };</span>
 <span class="code-line"></span>
-<span class="code-line">    // Parse `foo` from `in_bytes` but `bar` is sometimes not present in the payload.</span>
-<span class="code-line">    // In that case it is set manually by the calling code.</span>
-<span class="code-line">    *foo = FooC {</span>
-<span class="code-line">        foo: in_bytes[0],</span>
-<span class="code-line">        bar: if in_bytes_len == 1 {</span>
-<span class="code-line">            core::ptr::null_mut()</span>
-<span class="code-line">        } else {</span>
-<span class="code-line">            let x = Box::new(in_bytes[1] as usize);</span>
-<span class="code-line">            Box::into_raw(x)</span>
+<span class="code-line">    <span class="hl-c">// Parse `foo` from `in_bytes` but `bar` is sometimes not present in the payload.</span></span>
+<span class="code-line">    <span class="hl-c">// In that case it is set manually by the calling code.</span></span>
+<span class="code-line">    *foo = <span class="hl-t">FooC</span> {</span>
+<span class="code-line">        foo: in_bytes[<span class="hl-s">0</span>],</span>
+<span class="code-line">        bar: <span class="hl-k">if</span> in_bytes_len == <span class="hl-s">1</span> {</span>
+<span class="code-line">            core::ptr::<span class="hl-f">null_mut</span>()</span>
+<span class="code-line">        } <span class="hl-k">else</span> {</span>
+<span class="code-line">            <span class="hl-k">let</span> x = <span class="hl-t">Box</span>::<span class="hl-f">new</span>(in_bytes[<span class="hl-s">1</span>] <span class="hl-k">as</span> <span class="hl-t">usize</span>);</span>
+<span class="code-line">            <span class="hl-t">Box</span>::<span class="hl-f">into_raw</span>(x)</span>
 <span class="code-line">        },</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#[no_mangle]</span>
-<span class="code-line">pub extern &quot;C&quot; fn free_foo(foo: &amp;mut FooC) {</span>
-<span class="code-line">    if !foo.bar.is_null() {</span>
-<span class="code-line">        unsafe {</span>
-<span class="code-line">            let _ = Box::from_raw(foo.bar);</span>
+<span class="code-line"><span class="hl-m">#[no_mangle]</span></span>
+<span class="code-line"><span class="hl-k">pub</span> <span class="hl-k">extern</span> <span class="hl-s">&quot;C&quot;</span> <span class="hl-k">fn</span> <span class="hl-f">free_foo</span>(foo: &amp;<span class="hl-k">mut</span> <span class="hl-t">FooC</span>) {</span>
+<span class="code-line">    <span class="hl-k">if</span> !foo.bar.<span class="hl-f">is_null</span>() {</span>
+<span class="code-line">        <span class="hl-k">unsafe</span> {</span>
+<span class="code-line">            <span class="hl-k">let</span> _ = <span class="hl-t">Box</span>::<span class="hl-f">from_raw</span>(foo.bar);</span>
 <span class="code-line">        }</span>
 <span class="code-line">    }</span>
 <span class="code-line">}</span></code></pre>
@@ -637,13 +637,13 @@ Miri again is the MVP here since it detected the issue of mixing the C and Rust 
   </div>
 <pre><code class="language-cpp"><span class="code-line">FooC foo{};</span>
 <span class="code-line"></span>
-<span class="code-line">const uint8_t data[] = { 1 };</span>
-<span class="code-line">parse_foo(data, sizeof(data), &amp;foo);</span>
-<span class="code-line">if (foo.bar == nullptr) {</span>
-<span class="code-line">  foo.bar = new size_t{99999};</span>
+<span class="code-line"><span class="hl-k">const</span> <span class="hl-t">uint8_t</span> data[] = { <span class="hl-s">1</span> };</span>
+<span class="code-line"><span class="hl-f">parse_foo</span>(data, <span class="hl-k">sizeof</span>(data), &amp;foo);</span>
+<span class="code-line"><span class="hl-k">if</span> (foo.bar == <span class="hl-k">nullptr</span>) {</span>
+<span class="code-line">  foo.bar = <span class="hl-k">new</span> <span class="hl-t">size_t</span>{<span class="hl-s">99999</span>};</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">free_foo(&amp;foo);</span></code></pre>
+<span class="code-line"><span class="hl-f">free_foo</span>(&amp;foo);</span></code></pre>
 </div>
 <p>This is undefined behavior if the array is of size 1, since in that case the Rust allocator will free a pointer allocated by the C allocator, and address sanitizer catches it:</p>
 <div class="code-block">
@@ -674,7 +674,7 @@ Miri again is the MVP here since it detected the issue of mixing the C and Rust 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cmake -B .build -S src -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cmake -B .build -S src -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm</span></code></pre>
 </div>
 <p>On the Rust side, you tell <code>cargo</code> to cross-compile by supplying the <code>--target</code> command-line argument, e.g.: <code>--target=x86_64-unknown-linux-musl</code>. This works by virtue of installing the pre-compiled toolchain for this platform with <code>rustup</code> first:</p>
 <div class="code-block">
@@ -682,7 +682,7 @@ Miri again is the MVP here since it detected the issue of mixing the C and Rust 
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ rustup target add x86_64-unknown-linux-musl</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> rustup target add x86_64-unknown-linux-musl</span></code></pre>
 </div>
 <p>So now we have to convert in CMake <code>CMAKE_SYSTEM_ARCHITECTURE</code> and <code>CMAKE_SYSTEM_NAME</code> into a target triple that clang and cargo can understand. Of course you have to do all the hard work yourself. This is complicated by lots of factors like Apple using the architecture name <code>arm64</code> instead of <code>aarch64</code>, iOS peculiarities, soft vs hard float, arm having multiple variants (v6, v7, v8, etc), and so on. Your mileage may vary. We opt-in into using musl with a CMake command line option, on Linux.</p>
 <p>Here it is in all its glory:</p>
@@ -691,68 +691,68 @@ Miri again is the MVP here since it detected the issue of mixing the C and Rust 
     <span>Cmake</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cmake"><span class="code-line"># We need to craft the target triple to make it work when cross-compiling.</span>
-<span class="code-line"># NOTE: If an architecture supports both soft-float and hard-float, we pick hard-float (`hf`).</span>
-<span class="code-line"># since we do not target any real hardware with soft-float.</span>
-<span class="code-line"># Linux has two main libcs, glibc (the default) and musl (opt-in with `FMW_LIBC_MUSL=1`), useful for Alpine.</span>
-<span class="code-line">if (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;x86_64&quot; AND NOT DEFINED FMW_LIBC_MUSL)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;x86_64-unknown-linux-gnu&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;x86_64&quot; AND &quot;${FMW_LIBC_MUSL}&quot; EQUAL 1)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;x86_64-unknown-linux-musl&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;arm&quot; AND NOT DEFINED FMW_LIBC_MUSL)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;arm-unknown-linux-gnueabihf&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;arm&quot; AND &quot;${FMW_LIBC_MUSL}&quot; EQUAL 1)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;arm-unknown-linux-musleabihf&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;aarch64&quot; AND NOT DEFINED FMW_LIBC_MUSL)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-unknown-linux-gnu&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;aarch64&quot; AND &quot;${FMW_LIBC_MUSL}&quot; EQUAL 1)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-unknown-linux-musl&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Linux&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;armv7&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;armv7-unknown-linux-gnueabihf&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Darwin&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;aarch64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-apple-darwin&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Darwin&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;arm64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-apple-darwin&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Darwin&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;x86_64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;x86_64-apple-darwin&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;iOS&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;x86_64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;x86_64-apple-ios&quot;)</span>
-<span class="code-line">    execute_process(COMMAND xcrun --sdk iphonesimulator --show-sdk-path OUTPUT_VARIABLE CMAKE_OSX_SYSROOT)</span>
-<span class="code-line">    string(REPLACE &quot;\n&quot; &quot;&quot; CMAKE_OSX_SYSROOT ${CMAKE_OSX_SYSROOT})</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;iOS&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;aarch64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-apple-ios&quot;)</span>
-<span class="code-line">    execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE CMAKE_OSX_SYSROOT)</span>
-<span class="code-line">    string(REPLACE &quot;\n&quot; &quot;&quot; CMAKE_OSX_SYSROOT ${CMAKE_OSX_SYSROOT})</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;iOS&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;arm64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-apple-ios&quot;)</span>
-<span class="code-line">    execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE CMAKE_OSX_SYSROOT)</span>
-<span class="code-line">    string(REPLACE &quot;\n&quot; &quot;&quot; CMAKE_OSX_SYSROOT ${CMAKE_OSX_SYSROOT})</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Android&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;arm&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;arm-linux-androideabi&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Android&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;armv7&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;armv7-linux-androideabi&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Android&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;armv7-a&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;armv7-linux-androideabi&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Android&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;aarch64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;aarch64-linux-android&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Android&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;i686&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;i686-linux-android&quot;)</span>
-<span class="code-line">elseif (CMAKE_SYSTEM_NAME STREQUAL &quot;Android&quot; AND CMAKE_SYSTEM_PROCESSOR STREQUAL &quot;x86_64&quot;)</span>
-<span class="code-line">    set(TARGET_TRIPLE &quot;x86_64-linux-android&quot;)</span>
-<span class="code-line">else()</span>
-<span class="code-line">    message(FATAL_ERROR &quot;Invalid OS/Architecture, not supported: CMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME} CMAKE_SYSTEM_PROCESSOR=${CMAKE_SYSTEM_PROCESSOR}&quot;)</span>
-<span class="code-line">endif()</span>
+<pre><code class="language-cmake"><span class="code-line"><span class="hl-c"># We need to craft the target triple to make it work when cross-compiling.</span></span>
+<span class="code-line"><span class="hl-c"># NOTE: If an architecture supports both soft-float and hard-float, we pick hard-float (`hf`).</span></span>
+<span class="code-line"><span class="hl-c"># since we do not target any real hardware with soft-float.</span></span>
+<span class="code-line"><span class="hl-c"># Linux has two main libcs, glibc (the default) and musl (opt-in with `FMW_LIBC_MUSL=1`), useful for Alpine.</span></span>
+<span class="code-line"><span class="hl-k">if</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;x86_64&quot;</span> <span class="hl-k">AND</span> <span class="hl-k">NOT</span> <span class="hl-k">DEFINED</span> FMW_LIBC_MUSL)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;x86_64-unknown-linux-gnu&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;x86_64&quot;</span> <span class="hl-k">AND</span> <span class="hl-s">&quot;${FMW_LIBC_MUSL}&quot;</span> <span class="hl-k">EQUAL</span> <span class="hl-s">1</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;x86_64-unknown-linux-musl&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;arm&quot;</span> <span class="hl-k">AND</span> <span class="hl-k">NOT</span> <span class="hl-k">DEFINED</span> FMW_LIBC_MUSL)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;arm-unknown-linux-gnueabihf&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;arm&quot;</span> <span class="hl-k">AND</span> <span class="hl-s">&quot;${FMW_LIBC_MUSL}&quot;</span> <span class="hl-k">EQUAL</span> <span class="hl-s">1</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;arm-unknown-linux-musleabihf&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;aarch64&quot;</span> <span class="hl-k">AND</span> <span class="hl-k">NOT</span> <span class="hl-k">DEFINED</span> FMW_LIBC_MUSL)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-unknown-linux-gnu&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;aarch64&quot;</span> <span class="hl-k">AND</span> <span class="hl-s">&quot;${FMW_LIBC_MUSL}&quot;</span> <span class="hl-k">EQUAL</span> <span class="hl-s">1</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-unknown-linux-musl&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Linux&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;armv7&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;armv7-unknown-linux-gnueabihf&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Darwin&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;aarch64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-apple-darwin&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Darwin&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;arm64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-apple-darwin&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Darwin&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;x86_64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;x86_64-apple-darwin&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;iOS&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;x86_64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;x86_64-apple-ios&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">execute_process</span>(<span class="hl-k">COMMAND</span> xcrun --sdk iphonesimulator --show-sdk-path OUTPUT_VARIABLE CMAKE_OSX_SYSROOT)</span>
+<span class="code-line">    <span class="hl-k">string</span>(REPLACE <span class="hl-s">&quot;\n&quot;</span> <span class="hl-s">&quot;&quot;</span> CMAKE_OSX_SYSROOT ${CMAKE_OSX_SYSROOT})</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;iOS&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;aarch64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-apple-ios&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">execute_process</span>(<span class="hl-k">COMMAND</span> xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE CMAKE_OSX_SYSROOT)</span>
+<span class="code-line">    <span class="hl-k">string</span>(REPLACE <span class="hl-s">&quot;\n&quot;</span> <span class="hl-s">&quot;&quot;</span> CMAKE_OSX_SYSROOT ${CMAKE_OSX_SYSROOT})</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;iOS&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;arm64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-apple-ios&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">execute_process</span>(<span class="hl-k">COMMAND</span> xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE CMAKE_OSX_SYSROOT)</span>
+<span class="code-line">    <span class="hl-k">string</span>(REPLACE <span class="hl-s">&quot;\n&quot;</span> <span class="hl-s">&quot;&quot;</span> CMAKE_OSX_SYSROOT ${CMAKE_OSX_SYSROOT})</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Android&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;arm&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;arm-linux-androideabi&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Android&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;armv7&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;armv7-linux-androideabi&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Android&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;armv7-a&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;armv7-linux-androideabi&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Android&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;aarch64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;aarch64-linux-android&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Android&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;i686&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;i686-linux-android&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">elseif</span> (CMAKE_SYSTEM_NAME <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;Android&quot;</span> <span class="hl-k">AND</span> CMAKE_SYSTEM_PROCESSOR <span class="hl-k">STREQUAL</span> <span class="hl-s">&quot;x86_64&quot;</span>)</span>
+<span class="code-line">    <span class="hl-k">set</span>(TARGET_TRIPLE <span class="hl-s">&quot;x86_64-linux-android&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">else</span>()</span>
+<span class="code-line">    <span class="hl-k">message</span>(FATAL_ERROR <span class="hl-s">&quot;Invalid OS/Architecture, not supported: CMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME} CMAKE_SYSTEM_PROCESSOR=${CMAKE_SYSTEM_PROCESSOR}&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">endif</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">message(STATUS &quot;Target triple: ${TARGET_TRIPLE}&quot;)</span>
+<span class="code-line"><span class="hl-k">message</span>(STATUS <span class="hl-s">&quot;Target triple: ${TARGET_TRIPLE}&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line"># If we are cross compiling manually (e.g to Linux arm), `CMAKE_C_COMPILER_TARGET` and `CMAKE_CXX_COMPILER_TARGET` are unset and we need to set them manually.</span>
-<span class="code-line"># But if we are cross compiling through a separate build system e.g. to Android or iOS, they will set these variables and we should not override them.</span>
-<span class="code-line">if ( NOT DEFINED CMAKE_C_COMPILER_TARGET )</span>
-<span class="code-line">   set(CMAKE_C_COMPILER_TARGET ${TARGET_TRIPLE})</span>
-<span class="code-line">endif()</span>
-<span class="code-line">if ( NOT DEFINED CMAKE_CXX_COMPILER_TARGET )</span>
-<span class="code-line">   set(CMAKE_CXX_COMPILER_TARGET ${TARGET_TRIPLE})</span>
-<span class="code-line">endif()</span></code></pre>
+<span class="code-line"><span class="hl-c"># If we are cross compiling manually (e.g to Linux arm), `CMAKE_C_COMPILER_TARGET` and `CMAKE_CXX_COMPILER_TARGET` are unset and we need to set them manually.</span></span>
+<span class="code-line"><span class="hl-c"># But if we are cross compiling through a separate build system e.g. to Android or iOS, they will set these variables and we should not override them.</span></span>
+<span class="code-line"><span class="hl-k">if</span> ( <span class="hl-k">NOT</span> <span class="hl-k">DEFINED</span> CMAKE_C_COMPILER_TARGET )</span>
+<span class="code-line">   <span class="hl-k">set</span>(CMAKE_C_COMPILER_TARGET ${TARGET_TRIPLE})</span>
+<span class="code-line"><span class="hl-k">endif</span>()</span>
+<span class="code-line"><span class="hl-k">if</span> ( <span class="hl-k">NOT</span> <span class="hl-k">DEFINED</span> CMAKE_CXX_COMPILER_TARGET )</span>
+<span class="code-line">   <span class="hl-k">set</span>(CMAKE_CXX_COMPILER_TARGET ${TARGET_TRIPLE})</span>
+<span class="code-line"><span class="hl-k">endif</span>()</span></code></pre>
 </div>
 <p>There was a lot of trial and error as you can guess.</p>
 <p>Also, gcc is not directly supported for cross-compilation in this approach because gcc does not support a <code>--target</code> option like clang does, since it's not a cross-compiler. You have to download the variant you need e.g. <code>gcc-9-i686-linux-gnu</code> to compile for x86, and set <code>CMAKE_C_COMPILER</code> and <code>CMAKE_CXX_COMPILER</code> to <code>gcc-9-i686-linux-gnu</code>. However, in that case you are not setting <code>CMAKE_SYSTEM_NAME</code> and <code>CMAKE_SYSTEM_PROCESSOR</code> since it's in theory not cross-compiling, so <code>cargo</code> will not have its <code>--target</code> option filled, so it won't work for the Rust code. I advise sticking with clang in this setup. Still, when not cross-compiling, gcc works fine.</p>
@@ -763,88 +763,88 @@ Miri again is the MVP here since it detected the issue of mixing the C and Rust 
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">local android_sdk = arg[1]</span>
-<span class="code-line">if android_sdk == nil or android_sdk == &quot;&quot; then</span>
-<span class="code-line">  print(&quot;Missing Android SDK as argv[1] e.g. '~/Android/Sdk/ndk/21.4.7075529'.&quot;)</span>
-<span class="code-line">  os.exit(1)</span>
-<span class="code-line">end</span>
+<pre><code class="language-lua"><span class="code-line"><span class="hl-k">local</span> android_sdk = <span class="hl-t">arg</span>[<span class="hl-s">1</span>]</span>
+<span class="code-line"><span class="hl-k">if</span> android_sdk == <span class="hl-s">nil</span> <span class="hl-k">or</span> android_sdk == <span class="hl-s">&quot;&quot;</span> <span class="hl-k">then</span></span>
+<span class="code-line">  <span class="hl-t">print</span>(<span class="hl-s">&quot;Missing Android SDK as argv[1] e.g. '~/Android/Sdk/ndk/21.4.7075529'.&quot;</span>)</span>
+<span class="code-line">  <span class="hl-t">os</span>.<span class="hl-t">exit</span>(<span class="hl-s">1</span>)</span>
+<span class="code-line"><span class="hl-k">end</span></span>
 <span class="code-line"></span>
-<span class="code-line">local build_root = arg[2]</span>
-<span class="code-line">if build_root == nil then</span>
-<span class="code-line">  build_root = &quot;/tmp/&quot;</span>
-<span class="code-line">end</span>
+<span class="code-line"><span class="hl-k">local</span> build_root = <span class="hl-t">arg</span>[<span class="hl-s">2</span>]</span>
+<span class="code-line"><span class="hl-k">if</span> build_root == <span class="hl-s">nil</span> <span class="hl-k">then</span></span>
+<span class="code-line">  build_root = <span class="hl-s">&quot;/tmp/&quot;</span></span>
+<span class="code-line"><span class="hl-k">end</span></span>
 <span class="code-line"></span>
-<span class="code-line">local rustup_targets = {</span>
-<span class="code-line">  &quot;aarch64-apple-darwin&quot;,</span>
-<span class="code-line">  &quot;aarch64-linux-android&quot;,</span>
-<span class="code-line">  &quot;aarch64-unknown-linux-gnu&quot;,</span>
-<span class="code-line">  &quot;aarch64-unknown-linux-musl&quot;,</span>
-<span class="code-line">  &quot;arm-linux-androideabi&quot;,</span>
-<span class="code-line">  &quot;arm-unknown-linux-gnueabihf&quot;,</span>
-<span class="code-line">  &quot;arm-unknown-linux-musleabihf&quot;,</span>
-<span class="code-line">  &quot;armv7-linux-androideabi&quot;,</span>
-<span class="code-line">  &quot;armv7-unknown-linux-gnueabi&quot;,</span>
-<span class="code-line">  &quot;armv7-unknown-linux-gnueabihf&quot;,</span>
-<span class="code-line">  &quot;armv7-unknown-linux-musleabi&quot;,</span>
-<span class="code-line">  &quot;armv7-unknown-linux-musleabihf&quot;,</span>
-<span class="code-line">  &quot;i686-linux-android&quot;,</span>
-<span class="code-line">  &quot;x86_64-apple-darwin&quot;,</span>
-<span class="code-line">  &quot;x86_64-linux-android&quot;,</span>
-<span class="code-line">  &quot;x86_64-unknown-linux-gnu&quot;,</span>
-<span class="code-line">  &quot;x86_64-unknown-linux-musl&quot;,</span>
+<span class="code-line"><span class="hl-k">local</span> rustup_targets = {</span>
+<span class="code-line">  <span class="hl-s">&quot;aarch64-apple-darwin&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;aarch64-linux-android&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;aarch64-unknown-linux-gnu&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;aarch64-unknown-linux-musl&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;arm-linux-androideabi&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;arm-unknown-linux-gnueabihf&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;arm-unknown-linux-musleabihf&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;armv7-linux-androideabi&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;armv7-unknown-linux-gnueabi&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;armv7-unknown-linux-gnueabihf&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;armv7-unknown-linux-musleabi&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;armv7-unknown-linux-musleabihf&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;i686-linux-android&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;x86_64-apple-darwin&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;x86_64-linux-android&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;x86_64-unknown-linux-gnu&quot;</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;x86_64-unknown-linux-musl&quot;</span>,</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">for i = 1,#rustup_targets do</span>
-<span class="code-line">  local target = rustup_targets[i]</span>
-<span class="code-line">  os.execute(&quot;rustup target install &quot; .. target)</span>
-<span class="code-line">end</span>
+<span class="code-line"><span class="hl-k">for</span> i = <span class="hl-s">1</span>,#rustup_targets <span class="hl-k">do</span></span>
+<span class="code-line">  <span class="hl-k">local</span> target = rustup_targets[i]</span>
+<span class="code-line">  <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">&quot;rustup target install &quot;</span> .. target)</span>
+<span class="code-line"><span class="hl-k">end</span></span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">local targets = {</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;x86_64&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;&quot;},</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;aarch64&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;&quot;},</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;arm&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;&quot;},</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;armv7&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;&quot;},</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;arm&quot;, cc=&quot;zig&quot;, cxx=&quot;zig&quot;, cmakeArgs=&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=arm-linux-musleabihf -DCMAKE_CXX_COMPILER_TARGET=arm-linux-musleabihf&quot;},</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;aarch64&quot;, cc=&quot;zig&quot;, cxx=&quot;zig&quot;, cmakeArgs=&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=aarch64-linux-musl -DCMAKE_CXX_COMPILER_TARGET=aarch64-linux-musl&quot;},</span>
-<span class="code-line">  {os=&quot;Linux&quot;, arch=&quot;x86_64&quot;, cc=&quot;zig&quot;, cxx=&quot;zig&quot;, cmakeArgs=&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=x86_64-linux-musl -DCMAKE_CXX_COMPILER_TARGET=x86_64-linux-musl&quot;},</span>
-<span class="code-line">  {os=&quot;Darwin&quot;, arch=&quot;x86_64&quot;, cc=&quot;zig&quot;, cxx=&quot;zig&quot;, cmakeArgs=&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=x86_64-macos-none -DCMAKE_CXX_COMPILER_TARGET=x86_64-macos-none&quot;},</span>
-<span class="code-line">  {os=&quot;Darwin&quot;, arch=&quot;arm64&quot;, cc=&quot;zig&quot;, cxx=&quot;zig&quot;, cmakeArgs=&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=aarch64-macos-none -DCMAKE_CXX_COMPILER_TARGET=aarch64-macos-none&quot;},</span>
-<span class="code-line">  {os=&quot;Android&quot;, arch=&quot;armv7-a&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;-DCMAKE_ANDROID_NDK='&quot; .. android_sdk .. &quot;'&quot;},</span>
-<span class="code-line">  {os=&quot;Android&quot;, arch=&quot;aarch64&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;-DCMAKE_ANDROID_NDK='&quot; .. android_sdk .. &quot;'&quot;},</span>
-<span class="code-line">  {os=&quot;Android&quot;, arch=&quot;i686&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;-DCMAKE_ANDROID_NDK='&quot; .. android_sdk .. &quot;'&quot;},</span>
-<span class="code-line">  {os=&quot;Android&quot;, arch=&quot;x86_64&quot;, cc=&quot;clang&quot;, cxx=&quot;clang++&quot;, cmakeArgs=&quot;-DCMAKE_ANDROID_NDK='&quot; .. android_sdk .. &quot;'&quot;},</span>
+<span class="code-line"><span class="hl-k">local</span> targets = {</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;x86_64&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;aarch64&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;arm&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;armv7&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;arm&quot;</span>, cc=<span class="hl-s">&quot;zig&quot;</span>, cxx=<span class="hl-s">&quot;zig&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=arm-linux-musleabihf -DCMAKE_CXX_COMPILER_TARGET=arm-linux-musleabihf&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;aarch64&quot;</span>, cc=<span class="hl-s">&quot;zig&quot;</span>, cxx=<span class="hl-s">&quot;zig&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=aarch64-linux-musl -DCMAKE_CXX_COMPILER_TARGET=aarch64-linux-musl&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Linux&quot;</span>, arch=<span class="hl-s">&quot;x86_64&quot;</span>, cc=<span class="hl-s">&quot;zig&quot;</span>, cxx=<span class="hl-s">&quot;zig&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=x86_64-linux-musl -DCMAKE_CXX_COMPILER_TARGET=x86_64-linux-musl&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Darwin&quot;</span>, arch=<span class="hl-s">&quot;x86_64&quot;</span>, cc=<span class="hl-s">&quot;zig&quot;</span>, cxx=<span class="hl-s">&quot;zig&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=x86_64-macos-none -DCMAKE_CXX_COMPILER_TARGET=x86_64-macos-none&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Darwin&quot;</span>, arch=<span class="hl-s">&quot;arm64&quot;</span>, cc=<span class="hl-s">&quot;zig&quot;</span>, cxx=<span class="hl-s">&quot;zig&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_C_COMPILER_ARG1=cc -DCMAKE_CXX_COMPILER_ARG1=c++ -DFMW_LIBC_MUSL=1 -DCMAKE_C_COMPILER_TARGET=aarch64-macos-none -DCMAKE_CXX_COMPILER_TARGET=aarch64-macos-none&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Android&quot;</span>, arch=<span class="hl-s">&quot;armv7-a&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_ANDROID_NDK='&quot;</span> .. android_sdk .. <span class="hl-s">&quot;'&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Android&quot;</span>, arch=<span class="hl-s">&quot;aarch64&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_ANDROID_NDK='&quot;</span> .. android_sdk .. <span class="hl-s">&quot;'&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Android&quot;</span>, arch=<span class="hl-s">&quot;i686&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_ANDROID_NDK='&quot;</span> .. android_sdk .. <span class="hl-s">&quot;'&quot;</span>},</span>
+<span class="code-line">  {<span class="hl-t">os</span>=<span class="hl-s">&quot;Android&quot;</span>, arch=<span class="hl-s">&quot;x86_64&quot;</span>, cc=<span class="hl-s">&quot;clang&quot;</span>, cxx=<span class="hl-s">&quot;clang++&quot;</span>, cmakeArgs=<span class="hl-s">&quot;-DCMAKE_ANDROID_NDK='&quot;</span> .. android_sdk .. <span class="hl-s">&quot;'&quot;</span>},</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">for i = 1,#targets do</span>
-<span class="code-line">  local target = targets[i]</span>
-<span class="code-line">  local build_dir = &quot;.build-&quot; .. target.os .. &quot;-&quot; .. target.arch .. &quot;-&quot; .. target.cc .. &quot;-&quot; .. target.cxx .. &quot;-&quot; .. target.cmakeArgs</span>
-<span class="code-line">  build_dir = string.gsub(build_dir, &quot;%s+&quot;, &quot;_&quot;)</span>
-<span class="code-line">  build_dir = string.gsub(build_dir, &quot;^./+&quot;, &quot;_&quot;)</span>
-<span class="code-line">  build_dir = build_root .. &quot;/&quot; .. build_dir</span>
-<span class="code-line">  print(build_dir)</span>
+<span class="code-line"><span class="hl-k">for</span> i = <span class="hl-s">1</span>,#targets <span class="hl-k">do</span></span>
+<span class="code-line">  <span class="hl-k">local</span> target = targets[i]</span>
+<span class="code-line">  <span class="hl-k">local</span> build_dir = <span class="hl-s">&quot;.build-&quot;</span> .. target.<span class="hl-t">os</span> .. <span class="hl-s">&quot;-&quot;</span> .. target.arch .. <span class="hl-s">&quot;-&quot;</span> .. target.cc .. <span class="hl-s">&quot;-&quot;</span> .. target.cxx .. <span class="hl-s">&quot;-&quot;</span> .. target.cmakeArgs</span>
+<span class="code-line">  build_dir = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(build_dir, <span class="hl-s">&quot;%s+&quot;</span>, <span class="hl-s">&quot;_&quot;</span>)</span>
+<span class="code-line">  build_dir = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(build_dir, <span class="hl-s">&quot;^./+&quot;</span>, <span class="hl-s">&quot;_&quot;</span>)</span>
+<span class="code-line">  build_dir = build_root .. <span class="hl-s">&quot;/&quot;</span> .. build_dir</span>
+<span class="code-line">  <span class="hl-t">print</span>(build_dir)</span>
 <span class="code-line"></span>
-<span class="code-line">  local cmd_handle = io.popen(&quot;command -v llvm-ar&quot;)</span>
-<span class="code-line">  local llvm_ar = cmd_handle:read('*a')</span>
-<span class="code-line">  cmd_handle:close()</span>
-<span class="code-line">  llvm_ar = string.gsub(llvm_ar, &quot;%s+$&quot;, &quot;&quot;)</span>
+<span class="code-line">  <span class="hl-k">local</span> cmd_handle = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">&quot;command -v llvm-ar&quot;</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> llvm_ar = cmd_handle:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  cmd_handle:<span class="hl-t">close</span>()</span>
+<span class="code-line">  llvm_ar = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(llvm_ar, <span class="hl-s">&quot;%s+$&quot;</span>, <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">  local cmd_handle = io.popen(&quot;command -v llvm-ranlib&quot;)</span>
-<span class="code-line">  local llvm_ranlib = cmd_handle:read('*a')</span>
-<span class="code-line">  cmd_handle:close()</span>
-<span class="code-line">  llvm_ranlib = string.gsub(llvm_ranlib, &quot;%s+$&quot;, &quot;&quot;)</span>
+<span class="code-line">  <span class="hl-k">local</span> cmd_handle = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">&quot;command -v llvm-ranlib&quot;</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> llvm_ranlib = cmd_handle:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  cmd_handle:<span class="hl-t">close</span>()</span>
+<span class="code-line">  llvm_ranlib = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(llvm_ranlib, <span class="hl-s">&quot;%s+$&quot;</span>, <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">  local build_cmd = &quot;cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -B '&quot; .. build_dir .. &quot;' -DCMAKE_AR=&quot; .. llvm_ar .. &quot; -DCMAKE_RANLIB=&quot; .. llvm_ranlib .. &quot; -DCMAKE_SYSTEM_NAME=&quot; .. target.os .. &quot; -DCMAKE_SYSTEM_PROCESSOR=&quot; .. target.arch .. &quot; -DCMAKE_C_COMPILER=&quot; .. target.cc .. &quot; -DCMAKE_CXX_COMPILER=&quot; .. target.cxx .. &quot; &quot; ..  target.cmakeArgs .. &quot; -S src/. -G Ninja&quot;</span>
-<span class="code-line">  print(build_cmd)</span>
-<span class="code-line">  os.execute(build_cmd)</span>
+<span class="code-line">  <span class="hl-k">local</span> build_cmd = <span class="hl-s">&quot;cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -B '&quot;</span> .. build_dir .. <span class="hl-s">&quot;' -DCMAKE_AR=&quot;</span> .. llvm_ar .. <span class="hl-s">&quot; -DCMAKE_RANLIB=&quot;</span> .. llvm_ranlib .. <span class="hl-s">&quot; -DCMAKE_SYSTEM_NAME=&quot;</span> .. target.<span class="hl-t">os</span> .. <span class="hl-s">&quot; -DCMAKE_SYSTEM_PROCESSOR=&quot;</span> .. target.arch .. <span class="hl-s">&quot; -DCMAKE_C_COMPILER=&quot;</span> .. target.cc .. <span class="hl-s">&quot; -DCMAKE_CXX_COMPILER=&quot;</span> .. target.cxx .. <span class="hl-s">&quot; &quot;</span> ..  target.cmakeArgs .. <span class="hl-s">&quot; -S src/. -G Ninja&quot;</span></span>
+<span class="code-line">  <span class="hl-t">print</span>(build_cmd)</span>
+<span class="code-line">  <span class="hl-t">os</span>.<span class="hl-t">execute</span>(build_cmd)</span>
 <span class="code-line"></span>
-<span class="code-line">  -- Work-around for getting rid of mbedtls linker flags specific to Apple's LLVM fork that are actually not needed.</span>
-<span class="code-line">  if target.os == &quot;Darwin&quot; then</span>
-<span class="code-line">    os.execute(&quot;sed -i '&quot; .. build_dir .. &quot;/CMakeFiles/rules.ninja' -e 's/ -no_warning_for_no_symbols -c//g'&quot;)</span>
-<span class="code-line">  end</span>
+<span class="code-line">  <span class="hl-c">-- Work-around for getting rid of mbedtls linker flags specific to Apple's LLVM fork that are actually not needed.</span></span>
+<span class="code-line">  <span class="hl-k">if</span> target.<span class="hl-t">os</span> == <span class="hl-s">&quot;Darwin&quot;</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">&quot;sed -i '&quot;</span> .. build_dir .. <span class="hl-s">&quot;/CMakeFiles/rules.ninja' -e 's/ -no_warning_for_no_symbols -c//g'&quot;</span>)</span>
+<span class="code-line">  <span class="hl-k">end</span></span>
 <span class="code-line"></span>
-<span class="code-line">  os.execute(&quot;ninja -C '&quot; .. build_dir .. &quot;'&quot;)</span>
-<span class="code-line">end</span></code></pre>
+<span class="code-line">  <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">&quot;ninja -C '&quot;</span> .. build_dir .. <span class="hl-s">&quot;'&quot;</span>)</span>
+<span class="code-line"><span class="hl-k">end</span></span></code></pre>
 </div>
 <p>I look forward to only having Rust code and deleting all of this convoluted stuff.</p>
 <p>That's something that people do not mention often when saying that modern C++ is good enough and secure enough. Well, first I disagree with this statement, but more broadly, the C++ toolchain to cross-compile sucks. You only have clang that can cross-compile in theory but in practice you have to resort to the Zig toolchain to automate cross-compiling the standard library etc.</p>

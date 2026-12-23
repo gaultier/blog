@@ -150,7 +150,7 @@ It means we want to remove adjacent characters which are the same letter and hav
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define input &quot;aAbxXBctTCz&quot;)</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> input <span class="hl-s">&quot;aAbxXBctTCz&quot;</span>)</span></code></pre>
 </div>
 <p>Later, we will read our input string from a file, but for now it is simpler to
 just hard-code it.</p>
@@ -166,7 +166,7 @@ aware of pattern matching capabilities on string, so let's use lists:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(string-&gt;list input)</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-t">string-&gt;list</span> input)</span></code></pre>
 </div>
 <p>Here, the
 <code>string-&gt;list</code> function just returns a list of characters for a string (in other
@@ -180,7 +180,7 @@ For now, let's just make it always return true:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (char-opposite-casing? a b) #\t)</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">char-opposite-casing?</span> a b) #\t)</span></code></pre>
 </div>
 <p>We only deal with ASCII, so it is safe to compare ASCII codes to detect casing.</p>
 <p>What is the ASCII code of <code>A</code>? Let's try it by using the function <code>char-&gt;integer</code>:</p>
@@ -189,7 +189,7 @@ For now, let's just make it always return true:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(char-&gt;integer #\A) </span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-t">char-&gt;integer</span> #\A) </span></code></pre>
 </div>
 <p>What about <code>a</code>?</p>
 <div class="code-block">
@@ -197,7 +197,7 @@ For now, let's just make it always return true:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(char-&gt;integer #\a)</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-t">char-&gt;integer</span> #\a)</span></code></pre>
 </div>
 <p>So there is a difference of <code>32</code> between the same ASCII letter in lowercase and
 uppercase. Peeking at <code>man ascii</code> in the terminal confirms this hunch for all
@@ -208,11 +208,11 @@ letters of the alphabet.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (char-case-opposite-casing? a b)</span>
-<span class="code-line">  (let* ((a-code (char-&gt;integer a))</span>
-<span class="code-line">         (b-code (char-&gt;integer b))</span>
-<span class="code-line">         (diff (- a-code b-code)))</span>
-<span class="code-line">    (= (* 32 32) (* diff diff))))</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">char-case-opposite-casing?</span> a b)</span>
+<span class="code-line">  (<span class="hl-k">let*</span> ((<span class="hl-f">a-code</span> (<span class="hl-t">char-&gt;integer</span> a))</span>
+<span class="code-line">         (<span class="hl-f">b-code</span> (<span class="hl-t">char-&gt;integer</span> b))</span>
+<span class="code-line">         (<span class="hl-f">diff</span> (<span class="hl-t">-</span> a-code b-code)))</span>
+<span class="code-line">    (<span class="hl-t">=</span> (<span class="hl-t">*</span> <span class="hl-s">32</span> <span class="hl-s">32</span>) (<span class="hl-t">*</span> diff diff))))</span></code></pre>
 </div>
 <p>Let's try it with <code>a</code> and <code>A</code>:</p>
 <div class="code-block">
@@ -220,7 +220,7 @@ letters of the alphabet.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(char-case-opposite-casing? #\a #\A) </span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">char-case-opposite-casing?</span> #\a #\A) </span></code></pre>
 </div>
 <p>And flipped:</p>
 <div class="code-block">
@@ -228,7 +228,7 @@ letters of the alphabet.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(char-case-opposite-casing? #\A #\a)</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">char-case-opposite-casing?</span> #\A #\a)</span></code></pre>
 </div>
 <p>And <code>A</code> and <code>b</code>:</p>
 <div class="code-block">
@@ -236,7 +236,7 @@ letters of the alphabet.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(char-case-opposite-casing? #\A #\b)</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">char-case-opposite-casing?</span> #\A #\b)</span></code></pre>
 </div>
 <p><code>let*</code> is used to define local bindings which are only visible in this function.
 It evaluates each binding in order which means we can define <code>diff</code> in terms of
@@ -260,7 +260,7 @@ we have done, and the second list as the work to do.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc input)</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc input)</span>
 <span class="code-line">  '())</span></code></pre>
 </div>
 <p>At first, the accumulator is the empty list, so we will always call our function like
@@ -270,7 +270,7 @@ this:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(chem-react '() (string-&gt;list input))</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">chem-react</span> '() (<span class="hl-t">string-&gt;list</span> input))</span></code></pre>
 </div>
 <p>It is import to know that most list functions do not work on the empty list in
 Chicken Scheme. For example, to get the first element of a list, we use the <code>car</code> function:</p>
@@ -279,10 +279,10 @@ Chicken Scheme. For example, to get the first element of a list, we use the <cod
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define my-list (list 1 2 3))</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> my-list (<span class="hl-t">list</span> <span class="hl-s">1</span> <span class="hl-s">2</span> <span class="hl-s">3</span>))</span>
 <span class="code-line"></span>
-<span class="code-line">;; Note that this does **not** mutate `my-list`</span>
-<span class="code-line">(car my-list)</span></code></pre>
+<span class="code-line"><span class="hl-c">;; Note that this does **not** mutate `my-list`</span></span>
+<span class="code-line">(<span class="hl-t">car</span> my-list)</span></code></pre>
 </div>
 <p>But it won't work on the empty list:</p>
 <div class="code-block">
@@ -290,9 +290,9 @@ Chicken Scheme. For example, to get the first element of a list, we use the <cod
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define my-list '())</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> my-list '())</span>
 <span class="code-line"></span>
-<span class="code-line">(car my-list)</span></code></pre>
+<span class="code-line">(<span class="hl-t">car</span> my-list)</span></code></pre>
 </div>
 <p>So we need to treat the case of the empty list (both for the first and the
 second argument) explicitly. We could do that by using lots of <code>if</code>, but it is
@@ -309,7 +309,7 @@ it in the terminal:</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ chicken-install matchable</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> chicken-install matchable</span></code></pre>
 </div>
 <p>Now we can import it at the top of our code:</p>
 <div class="code-block">
@@ -317,10 +317,10 @@ it in the terminal:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(import matchable)</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-t">import</span> matchable)</span>
 <span class="code-line"></span>
-<span class="code-line">;; At this point we can refer to any function in this module `matchable`.</span>
-<span class="code-line">;; No need to prefix them either with `matchable`.</span></code></pre>
+<span class="code-line"><span class="hl-c">;; At this point we can refer to any function in this module `matchable`.</span></span>
+<span class="code-line"><span class="hl-c">;; No need to prefix them either with `matchable`.</span></span></code></pre>
 </div>
 <p>Let's try to match the empty list in our function, and return (as an example) a
 number, e.g <code>42</code>. We also want to match the case of both lists containing one
@@ -330,14 +330,14 @@ element, and returning the sum of those 2 elements:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc input)</span>
-<span class="code-line">  (match (list acc input)</span>
-<span class="code-line">    [(_ ()) 42]</span>
-<span class="code-line">    [((a) (b)) (+ a b)]))</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc input)</span>
+<span class="code-line">  (<span class="hl-f">match</span> (<span class="hl-t">list</span> acc input)</span>
+<span class="code-line">    [(<span class="hl-f">_</span> ()) <span class="hl-s">42</span>]</span>
+<span class="code-line">    [((<span class="hl-f">a</span>) (<span class="hl-f">b</span>)) (<span class="hl-t">+</span> a b)]))</span>
 <span class="code-line"></span>
-<span class="code-line">(chem-react '() '()) ;; =&gt; 42</span>
+<span class="code-line">(<span class="hl-f">chem-react</span> '() '()) <span class="hl-c">;; =&gt; 42</span></span>
 <span class="code-line"></span>
-<span class="code-line">(chem-react (list 2) (list 3)) ;; =&gt; 5</span></code></pre>
+<span class="code-line">(<span class="hl-f">chem-react</span> (<span class="hl-t">list</span> <span class="hl-s">2</span>) (<span class="hl-t">list</span> <span class="hl-s">3</span>)) <span class="hl-c">;; =&gt; 5</span></span></code></pre>
 </div>
 <p>A few interesting things here: <code>_</code> allows us to match anything, so the first
 case is equivalent to checking if the second list is
@@ -351,7 +351,7 @@ error if we trigger one of them, for example with a list containing several numb
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(chem-react (list 1 2) (list 3)) ;; =&gt; Error: (match) &quot;no matching pattern&quot;: ()</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">chem-react</span> (<span class="hl-t">list</span> <span class="hl-s">1</span> <span class="hl-s">2</span>) (<span class="hl-t">list</span> <span class="hl-s">3</span>)) <span class="hl-c">;; =&gt; Error: (match) &quot;no matching pattern&quot;: ()</span></span></code></pre>
 </div>
 <p>Let's go ahead and match the case of a list of one or more elements (<code>(a . arest)</code>) to avoid that:</p>
 <div class="code-block">
@@ -359,13 +359,13 @@ error if we trigger one of them, for example with a list containing several numb
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc input)</span>
-<span class="code-line">  (match (list acc input)</span>
-<span class="code-line">    [(_ ()) 42]</span>
-<span class="code-line">    [((a) (b)) (+ a b)]</span>
-<span class="code-line">    [((a . arest) (b . brest)) (* a b)]))</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc input)</span>
+<span class="code-line">  (<span class="hl-f">match</span> (<span class="hl-t">list</span> acc input)</span>
+<span class="code-line">    [(<span class="hl-f">_</span> ()) <span class="hl-s">42</span>]</span>
+<span class="code-line">    [((<span class="hl-f">a</span>) (<span class="hl-f">b</span>)) (<span class="hl-t">+</span> a b)]</span>
+<span class="code-line">    [((<span class="hl-f">a</span> . arest) (<span class="hl-f">b</span> . brest)) (<span class="hl-t">*</span> a b)]))</span>
 <span class="code-line"></span>
-<span class="code-line">(chem-react (list 2 3) (list 4)) ;; =&gt; 8</span></code></pre>
+<span class="code-line">(<span class="hl-f">chem-react</span> (<span class="hl-t">list</span> <span class="hl-s">2</span> <span class="hl-s">3</span>) (<span class="hl-t">list</span> <span class="hl-s">4</span>)) <span class="hl-c">;; =&gt; 8</span></span></code></pre>
 </div>
 <p>Here we choose to (arbitrarily) return the product of the first elements of both
 list, to show that pattern matching is also a way to do destructuring.</p>
@@ -380,9 +380,9 @@ finished, so we return the first list (<code>acc</code>):</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc input)</span>
-<span class="code-line">  (match (list acc input)</span>
-<span class="code-line">    [(_ ()) acc]))</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc input)</span>
+<span class="code-line">  (<span class="hl-f">match</span> (<span class="hl-t">list</span> acc input)</span>
+<span class="code-line">    [(<span class="hl-f">_</span> ()) acc]))</span></code></pre>
 </div>
 <p>Our recursion will work as follows: we look at the first element of the second
 list (<code>input</code>, which is the work to do), let's call it <code>b</code>, and the first element of the first
@@ -402,10 +402,10 @@ returns the new list with the added item:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define my-list (list 2 3))</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> my-list (<span class="hl-t">list</span> <span class="hl-s">2</span> <span class="hl-s">3</span>))</span>
 <span class="code-line"></span>
-<span class="code-line">;; Note: `my-list` is **not** modified</span>
-<span class="code-line">(cons 1 my-list) </span></code></pre>
+<span class="code-line"><span class="hl-c">;; Note: `my-list` is **not** modified</span></span>
+<span class="code-line">(<span class="hl-t">cons</span> <span class="hl-s">1</span> my-list) </span></code></pre>
 </div>
 <p>We can now use <code>cons</code> to implement the new case:</p>
 <div class="code-block">
@@ -413,13 +413,13 @@ returns the new list with the added item:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc input)</span>
-<span class="code-line">  (match (list acc input)</span>
-<span class="code-line">    [(_ ()) acc]</span>
-<span class="code-line">    [(() (b . brest)) (chem-react (cons b acc) brest)]))</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc input)</span>
+<span class="code-line">  (<span class="hl-f">match</span> (<span class="hl-t">list</span> acc input)</span>
+<span class="code-line">    [(<span class="hl-f">_</span> ()) acc]</span>
+<span class="code-line">    [(() (<span class="hl-f">b</span> . brest)) (<span class="hl-f">chem-react</span> (<span class="hl-t">cons</span> b acc) brest)]))</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">(chem-react '() '(#\A)) ;; =&gt; (#\A)</span></code></pre>
+<span class="code-line">(<span class="hl-f">chem-react</span> '() '(<span class="hl-f">#</span>\A)) <span class="hl-c">;; =&gt; (#\A)</span></span></code></pre>
 </div>
 <p>This new pattern is required for the recursion to
 work, but it also covers the trivial case of an input string of only one character.</p>
@@ -433,17 +433,17 @@ ourselves with the remainder of <code>input</code>, which is the equivalent of '
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc input)</span>
-<span class="code-line">  (match (list acc input)</span>
-<span class="code-line">    [(_ ()) acc]</span>
-<span class="code-line">    [(() (b . brest)) (chem-react (cons b acc) brest)]</span>
-<span class="code-line">    [((a . arest) (b . brest)) (if (char-case-opposite-casing? a b)</span>
-<span class="code-line">                                   (chem-react arest brest)</span>
-<span class="code-line">                                   (chem-react (cons b acc) brest))]))</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc input)</span>
+<span class="code-line">  (<span class="hl-f">match</span> (<span class="hl-t">list</span> acc input)</span>
+<span class="code-line">    [(<span class="hl-f">_</span> ()) acc]</span>
+<span class="code-line">    [(() (<span class="hl-f">b</span> . brest)) (<span class="hl-f">chem-react</span> (<span class="hl-t">cons</span> b acc) brest)]</span>
+<span class="code-line">    [((<span class="hl-f">a</span> . arest) (<span class="hl-f">b</span> . brest)) (<span class="hl-k">if</span> (<span class="hl-f">char-case-opposite-casing?</span> a b)</span>
+<span class="code-line">                                   (<span class="hl-f">chem-react</span> arest brest)</span>
+<span class="code-line">                                   (<span class="hl-f">chem-react</span> (<span class="hl-t">cons</span> b acc) brest))]))</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">(chem-react '() (list #\A #\a #\b)) ;; =&gt; (#\b)</span>
-<span class="code-line">(chem-react '() (string-&gt;list &quot;aAbxXBctTCz&quot;)) ;; =&gt; (#\z)</span></code></pre>
+<span class="code-line">(<span class="hl-f">chem-react</span> '() (<span class="hl-t">list</span> #\A #\a #\b)) <span class="hl-c">;; =&gt; (#\b)</span></span>
+<span class="code-line">(<span class="hl-f">chem-react</span> '() (<span class="hl-t">string-&gt;list</span> <span class="hl-s">&quot;aAbxXBctTCz&quot;</span>)) <span class="hl-c">;; =&gt; (#\z)</span></span></code></pre>
 </div>
 <p>But wait a minute...Doesn't it look familiar? Yes, what we are doing here is a
 fold (sometimes called reduce)!</p>
@@ -455,15 +455,15 @@ so we only need to pattern match <code>acc</code> (which is the empty list at th
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(define (chem-react acc x)</span>
-<span class="code-line">  (match acc</span>
-<span class="code-line">    [() (cons x acc)]</span>
-<span class="code-line">    [(a . arest) (if (char-case-opposite-casing? a x)</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc x)</span>
+<span class="code-line">  (<span class="hl-f">match</span> acc</span>
+<span class="code-line">    [() (<span class="hl-t">cons</span> x acc)]</span>
+<span class="code-line">    [(<span class="hl-f">a</span> . arest) (<span class="hl-k">if</span> (<span class="hl-f">char-case-opposite-casing?</span> a x)</span>
 <span class="code-line">                     arest</span>
-<span class="code-line">                     (cons x acc))]))</span>
+<span class="code-line">                     (<span class="hl-t">cons</span> x acc))]))</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">(foldl chem-react '() input) ;; =&gt; (#\z)</span></code></pre>
+<span class="code-line">(<span class="hl-f">foldl</span> chem-react '() input) <span class="hl-c">;; =&gt; (#\z)</span></span></code></pre>
 </div>
 <p>My experience writing code in a LISP is that I usually find a solution that is
 relatively big, and I start replacing parts of it with standard functions such
@@ -477,10 +477,10 @@ as <code>fold</code> and it ends up very small.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(import chicken.file.posix</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-t">import</span> chicken.file.posix</span>
 <span class="code-line">        chicken.io)</span>
 <span class="code-line"></span>
-<span class="code-line">(read-line (open-input-file &quot;/Users/pgaultier/Downloads/aoc5.txt&quot;)) ;; =&gt; &quot;a big string...&quot;</span></code></pre>
+<span class="code-line">(<span class="hl-f">read-line</span> (<span class="hl-t">open-input-file</span> <span class="hl-s">&quot;/Users/pgaultier/Downloads/aoc5.txt&quot;</span>)) <span class="hl-c">;; =&gt; &quot;a big string...&quot;</span></span></code></pre>
 </div>
 <h2 id="the-final-solution">
   <a class="title" href="#the-final-solution">The final solution</a>
@@ -494,7 +494,7 @@ shell. Instead of writing:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(foo (bar &quot;foo&quot; (baz 1 2)))</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">foo</span> (<span class="hl-f">bar</span> <span class="hl-s">&quot;foo&quot;</span> (<span class="hl-f">baz</span> <span class="hl-s">1</span> <span class="hl-s">2</span>)))</span></code></pre>
 </div>
 <p>We write:</p>
 <div class="code-block">
@@ -502,9 +502,9 @@ shell. Instead of writing:</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(-&gt;&gt; (baz 1 2)</span>
-<span class="code-line">     (bar &quot;foo&quot;)</span>
-<span class="code-line">     (foo))</span></code></pre>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-f">-&gt;&gt;</span> (<span class="hl-f">baz</span> <span class="hl-s">1</span> <span class="hl-s">2</span>)</span>
+<span class="code-line">     (<span class="hl-f">bar</span> <span class="hl-s">&quot;foo&quot;</span>)</span>
+<span class="code-line">     (<span class="hl-f">foo</span>))</span></code></pre>
 </div>
 <p>The macro reorders the functions calls to make it flat and avoid nesting.
 It is not strictly required, but I like that my code looks like a
@@ -515,30 +515,30 @@ pipeline of data transformations.</p>
     <span>Scheme</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-scheme"><span class="code-line">(import matchable</span>
+<pre><code class="language-scheme"><span class="code-line">(<span class="hl-t">import</span> matchable</span>
 <span class="code-line">        clojurian.syntax</span>
 <span class="code-line">        chicken.file.posix</span>
 <span class="code-line">        chicken.io)</span>
 <span class="code-line"></span>
-<span class="code-line">(define (char-case-opposite-casing? a b)</span>
-<span class="code-line">  (let* ((a-code (char-&gt;integer a))</span>
-<span class="code-line">         (b-code (char-&gt;integer b))</span>
-<span class="code-line">         (diff (- a-code b-code)))</span>
-<span class="code-line">    (= (* 32 32) (* diff diff))))</span>
+<span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">char-case-opposite-casing?</span> a b)</span>
+<span class="code-line">  (<span class="hl-k">let*</span> ((<span class="hl-f">a-code</span> (<span class="hl-t">char-&gt;integer</span> a))</span>
+<span class="code-line">         (<span class="hl-f">b-code</span> (<span class="hl-t">char-&gt;integer</span> b))</span>
+<span class="code-line">         (<span class="hl-f">diff</span> (<span class="hl-t">-</span> a-code b-code)))</span>
+<span class="code-line">    (<span class="hl-t">=</span> (<span class="hl-t">*</span> <span class="hl-s">32</span> <span class="hl-s">32</span>) (<span class="hl-t">*</span> diff diff))))</span>
 <span class="code-line"></span>
-<span class="code-line">(define (chem-react acc x)</span>
-<span class="code-line">  (match acc</span>
-<span class="code-line">    [() (cons x acc)]</span>
-<span class="code-line">    [(a . arest) (if (char-case-opposite-casing? a x)</span>
+<span class="code-line">(<span class="hl-k">define</span> (<span class="hl-f">chem-react</span> acc x)</span>
+<span class="code-line">  (<span class="hl-f">match</span> acc</span>
+<span class="code-line">    [() (<span class="hl-t">cons</span> x acc)]</span>
+<span class="code-line">    [(<span class="hl-f">a</span> . arest) (<span class="hl-k">if</span> (<span class="hl-f">char-case-opposite-casing?</span> a x)</span>
 <span class="code-line">                     arest</span>
-<span class="code-line">                     (cons x acc))]))</span>
+<span class="code-line">                     (<span class="hl-t">cons</span> x acc))]))</span>
 <span class="code-line"></span>
-<span class="code-line">(-&gt;&gt; (open-input-file &quot;/Users/pgaultier/Downloads/aoc5.txt&quot;)</span>
-<span class="code-line">     (read-line)</span>
-<span class="code-line">     (string-&gt;list)</span>
-<span class="code-line">     (foldl chem-react '())</span>
-<span class="code-line">     (length)</span>
-<span class="code-line">     (print))</span></code></pre>
+<span class="code-line">(<span class="hl-f">-&gt;&gt;</span> (<span class="hl-t">open-input-file</span> <span class="hl-s">&quot;/Users/pgaultier/Downloads/aoc5.txt&quot;</span>)</span>
+<span class="code-line">     (<span class="hl-f">read-line</span>)</span>
+<span class="code-line">     (<span class="hl-t">string-&gt;list</span>)</span>
+<span class="code-line">     (<span class="hl-f">foldl</span> chem-react '())</span>
+<span class="code-line">     (<span class="hl-t">length</span>)</span>
+<span class="code-line">     (<span class="hl-f">print</span>))</span></code></pre>
 </div>
 <blockquote>
 <p>But we will get a stack overflow on a big input!</p>
@@ -560,7 +560,7 @@ I did exactly that and it did not change the results in a significant manner.</e
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ csc aoc5.scm -o aoc5 -O3 &amp;&amp; time ./aoc5</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> csc aoc5.scm -o aoc5 -O3 &amp;&amp; <span class="hl-k">time</span> ./aoc5</span>
 <span class="code-line">./aoc5  0.01s user 0.00s system 82% cpu 0.021 total</span></code></pre>
 </div>
 <p>It takes 21 milliseconds. Not too bad for a garbage collected, functional,
@@ -572,44 +572,44 @@ letters in place:</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;errno.h&gt;</span>
-<span class="code-line">#include &lt;fcntl.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
-<span class="code-line">#include &lt;stdlib.h&gt;</span>
-<span class="code-line">#include &lt;string.h&gt;</span>
-<span class="code-line">#include &lt;sys/stat.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;errno.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;fcntl.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdlib.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;string.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/stat.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
-<span class="code-line">  int fd = open(&quot;/home/pg/Downloads/aoc2020_5.txt&quot;, O_RDONLY);</span>
-<span class="code-line">  if (fd == -1)</span>
-<span class="code-line">    return errno;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  <span class="hl-t">int</span> fd = <span class="hl-f">open</span>(<span class="hl-s">&quot;/home/pg/Downloads/aoc2020_5.txt&quot;</span>, O_RDONLY);</span>
+<span class="code-line">  <span class="hl-k">if</span> (fd == -<span class="hl-s">1</span>)</span>
+<span class="code-line">    <span class="hl-k">return</span> errno;</span>
 <span class="code-line"></span>
-<span class="code-line">  struct stat st = {0};</span>
-<span class="code-line">  if (stat(&quot;/home/pg/Downloads/aoc2020_5.txt&quot;, &amp;st) == -1)</span>
-<span class="code-line">    return errno;</span>
+<span class="code-line">  <span class="hl-k">struct</span> stat st = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">stat</span>(<span class="hl-s">&quot;/home/pg/Downloads/aoc2020_5.txt&quot;</span>, &amp;st) == -<span class="hl-s">1</span>)</span>
+<span class="code-line">    <span class="hl-k">return</span> errno;</span>
 <span class="code-line"></span>
-<span class="code-line">  int64_t input_len = st.st_size;</span>
-<span class="code-line">  char *const input = calloc(input_len, 1);</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> input_len = st.st_size;</span>
+<span class="code-line">  <span class="hl-t">char</span> *<span class="hl-k">const</span> input = <span class="hl-t">calloc</span>(input_len, <span class="hl-s">1</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  if (read(fd, input, input_len) != input_len)</span>
-<span class="code-line">    return errno;</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">read</span>(fd, input, input_len) != input_len)</span>
+<span class="code-line">    <span class="hl-k">return</span> errno;</span>
 <span class="code-line"></span>
-<span class="code-line">  while (input[input_len - 1] == '\n' || input[input_len - 1] == ' ')</span>
+<span class="code-line">  <span class="hl-k">while</span> (input[input_len - <span class="hl-s">1</span>] == <span class="hl-s">'\n'</span> || input[input_len - <span class="hl-s">1</span>] == <span class="hl-s">' '</span>)</span>
 <span class="code-line">    input_len--;</span>
 <span class="code-line"></span>
-<span class="code-line">  int64_t i = 0;</span>
-<span class="code-line">  while (i &lt; input_len) {</span>
-<span class="code-line">    if (abs(input[i] - input[i + 1]) == 32) {</span>
-<span class="code-line">      memmove(input + i, input + i + 2, input_len - i - 2);</span>
-<span class="code-line">      input_len -= 2;</span>
-<span class="code-line">      i = i &gt; 0 ? i - 1 : 0;</span>
-<span class="code-line">    } else</span>
+<span class="code-line">  <span class="hl-t">int64_t</span> i = <span class="hl-s">0</span>;</span>
+<span class="code-line">  <span class="hl-k">while</span> (i &lt; input_len) {</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-t">abs</span>(input[i] - input[i + <span class="hl-s">1</span>]) == <span class="hl-s">32</span>) {</span>
+<span class="code-line">      <span class="hl-f">memmove</span>(input + i, input + i + <span class="hl-s">2</span>, input_len - i - <span class="hl-s">2</span>);</span>
+<span class="code-line">      input_len -= <span class="hl-s">2</span>;</span>
+<span class="code-line">      i = i &gt; <span class="hl-s">0</span> ? i - <span class="hl-s">1</span> : <span class="hl-s">0</span>;</span>
+<span class="code-line">    } <span class="hl-k">else</span></span>
 <span class="code-line">      i++;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  printf(&quot;`%zu`\n&quot;, input_len);</span>
+<span class="code-line">  <span class="hl-t">printf</span>(<span class="hl-s">&quot;`%zu`\n&quot;</span>, input_len);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Let's benchmark it on the same input:</p>
@@ -618,7 +618,7 @@ letters in place:</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cc -std=c99 -O3 -Weverything aoc5.c -march=native &amp;&amp; time ./a.out</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cc -std=c99 -O3 -Weverything aoc5.c -march=native &amp;&amp; <span class="hl-k">time</span> ./a.out</span>
 <span class="code-line">./a.out  0.01s user 0.00s system 86% cpu 0.012 total</span></code></pre>
 </div>
 <p>It took 12 milliseconds. So the scheme version is very close, and takes an

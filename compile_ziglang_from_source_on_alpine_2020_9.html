@@ -100,29 +100,29 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-shell"><span class="code-line"># The only Alpine specific bit. build-base mainly installs make and a C++ compiler. Python 3 is required by LLVM for some reason.</span>
-<span class="code-line">$ apk add build-base cmake git python3</span>
+<span class="code-line"><span class="hl-m">$</span> apk add build-base cmake git python3</span>
 <span class="code-line"></span>
-<span class="code-line">$ git clone https://github.com/llvm/llvm-project.git --branch llvmorg-10.0.0  --depth 1</span>
-<span class="code-line">$ cd llvm-project/</span>
-<span class="code-line">$ mkdir build</span>
-<span class="code-line">$ cd build/</span>
+<span class="code-line"><span class="hl-m">$</span> git <span class="hl-t">clone</span> https://github.com/llvm/llvm-project.git --branch llvmorg-10.<span class="hl-s">0.0</span>  --depth <span class="hl-s">1</span></span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cd</span> llvm-project/</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">mkdir</span> build</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cd</span> build/</span>
 <span class="code-line"># The flag LLVM_ENABLE_PROJECTS is crucial, otherwise only llvm will be built, without clang or lld,</span>
 <span class="code-line"># and we need all three with the exact same version since C++ does not have a stable ABI.</span>
-<span class="code-line">$ cmake -DCMAKE_BUILD_TYPE=Release -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=&quot;AVR&quot; -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_PROJECTS=&quot;clang;lld&quot; ../llvm</span>
+<span class="code-line"><span class="hl-m">$</span> cmake -DCMAKE_BUILD_TYPE=Release -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=<span class="hl-s">&quot;AVR&quot;</span> -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_PROJECTS=<span class="hl-s">&quot;clang;lld&quot;</span> ../llvm</span>
 <span class="code-line"></span>
 <span class="code-line"># nproc is Linux only but you can set the number of threads manually</span>
-<span class="code-line">$ make -j$(nproc)</span>
-<span class="code-line">$ sudo make install</span>
+<span class="code-line"><span class="hl-m">$</span> make <span class="hl-f">-j$</span>(<span class="hl-t">nproc</span>)</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> make install</span>
 <span class="code-line"></span>
-<span class="code-line">$ cd ~</span>
-<span class="code-line">$ git clone https://github.com/ziglang/zig.git --depth 1</span>
-<span class="code-line">$ cd zig</span>
-<span class="code-line">$ mkdir build</span>
-<span class="code-line">$ cd build</span>
-<span class="code-line">$ cmake .. -DCMAKE_BUILD_TYPE=Release -DZIG_STATIC=ON</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cd</span> ~</span>
+<span class="code-line"><span class="hl-m">$</span> git <span class="hl-t">clone</span> https://github.com/ziglang/zig.git --depth <span class="hl-s">1</span></span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cd</span> zig</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">mkdir</span> build</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">cd</span> build</span>
+<span class="code-line"><span class="hl-m">$</span> cmake .. -DCMAKE_BUILD_TYPE=Release -DZIG_STATIC=ON</span>
 <span class="code-line"># nproc is Linux only but you can set the number of threads manually</span>
-<span class="code-line">$ make -j$(nproc)</span>
-<span class="code-line">$ sudo make install</span></code></pre>
+<span class="code-line"><span class="hl-m">$</span> make <span class="hl-f">-j$</span>(<span class="hl-t">nproc</span>)</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> make install</span></code></pre>
 </div>
 <p>You will now have a <code>zig</code> executable in the PATH as well as the zig standard library. You can verify you have now the latest version by doing:</p>
 <div class="code-block">
@@ -130,7 +130,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ zig version</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> zig version</span>
 <span class="code-line">0.6.0+749417a</span></code></pre>
 </div>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

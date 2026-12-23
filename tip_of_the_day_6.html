@@ -127,7 +127,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo bpftrace -e 'uprobe:./itest.test:cache_insert {@bytes=lhist(arg2, 0 , 16384, 128)}' -c './itest.test -test.count=1'</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> bpftrace -e <span class="hl-s">'uprobe:./itest.test:cache_insert {@bytes=lhist(arg2, 0 , 16384, 128)}'</span> -c <span class="hl-s">'./itest.test -test.count=1'</span></span></code></pre>
 </div>
 <p><code>lhist</code> creates a linear histogram with the minimum value here being <code>0</code>, the maximum value <code>16384</code> and the bucket size <code>128</code>. I used the <code>hist</code> function initially which uses a power-of-two bucket size but my values were all in one big bucket so that was a bit imprecise. Still a good first approximation. But we can get a better estimate by using a small bucket size with <code>lhist</code>.</p>
 <p><code>bpftrace</code> prints the histogram by default at the end:</p>
@@ -147,7 +147,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">func (c Cache) Insert(ctx context.Context, key [32]byte, value []byte, expiryDate time.Time) error { [...] }</span></code></pre>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">func</span> (c Cache) <span class="hl-f">Insert</span>(ctx context.Context, key [<span class="hl-s">32</span>]<span class="hl-t">byte</span>, value []<span class="hl-t">byte</span>, expiryDate time.Time) <span class="hl-t">error</span> { [...] }</span></code></pre>
 </div>
 <p>We are interested in <code>len(value)</code> which happens to be accessible in <code>arg5</code>:</p>
 <div class="code-block">
@@ -155,7 +155,7 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo bpftrace -e 'uprobe:./itest.test:/path/to/my/pkg/Cache.Insert {@bytes=lhist(arg5, 0 , 16384, 128)}' -c './itest.test -test.count=1'</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> bpftrace -e <span class="hl-s">'uprobe:./itest.test:/path/to/my/pkg/Cache.Insert {@bytes=lhist(arg5, 0 , 16384, 128)}'</span> -c <span class="hl-s">'./itest.test -test.count=1'</span></span></code></pre>
 </div>
 <p>and we get the same output.</p>
 <hr />
@@ -171,12 +171,12 @@ That's useful to limit the overall memory usage. Obviously this value is directl
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">struct ByteSliceView {</span>
-<span class="code-line">    uint8_t* data;</span>
-<span class="code-line">    size_t len;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">struct</span> ByteSliceView {</span>
+<span class="code-line">    <span class="hl-t">uint8_t</span>* data;</span>
+<span class="code-line">    <span class="hl-t">size_t</span> len;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void cache_insert(const uint8_t *key, struct ByteSliceView value, [...]);</span></code></pre>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">cache_insert</span>(<span class="hl-k">const</span> <span class="hl-t">uint8_t</span> *key, <span class="hl-k">struct</span> ByteSliceView value, [...]);</span></code></pre>
 </div>
 <p>The value of interest is <code>value.len</code>. So initially I tried to access it in <code>bpftrace</code> using <code>arg1.len</code>, however it did not work. Here is an excerpt from the documentation:</p>
 <blockquote>

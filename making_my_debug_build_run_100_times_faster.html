@@ -184,7 +184,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ du -h ./NetBSD-9.4-amd64.iso </span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">du</span> -h ./NetBSD-9.<span class="hl-s">4</span>-amd64.iso </span>
 <span class="code-line">485M	./NetBSD-9.4-amd64.iso</span></code></pre>
 </div>
 <p>But when I build my code in debug mode (no optimizations) with Address Sanitizer, to detect various issues early, startup takes <strong>20 to 30 seconds</strong> (hashing at roughly ~ <strong>18 KiB/s</strong>)! That's unbearable, especially when working in the debugger and inspecting some code that runs after the startup. We'd like to finish this verification under 1 second ideally. And making it fast is important, because until it finishes, we do not know which pieces we need to download so that blocks everything.</p>
@@ -202,7 +202,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --shell=none --warmup 3 'sha1sum ./NetBSD-9.4-amd64.iso'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --shell=none --warmup <span class="hl-s">3</span> <span class="hl-s">'sha1sum ./NetBSD-9.4-amd64.iso'</span></span>
 <span class="code-line">Benchmark 1: sha1sum ./NetBSD-9.4-amd64.iso</span>
 <span class="code-line">  Time (mean ± σ):     297.7 ms ±   3.2 ms    [User: 235.8 ms, System: 60.9 ms]</span>
 <span class="code-line">  Range (min … max):   293.7 ms … 304.2 ms    10 runs</span></code></pre>
@@ -222,85 +222,85 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;fcntl.h&gt;</span>
-<span class="code-line">#include &lt;inttypes.h&gt;</span>
-<span class="code-line">#include &quot;sha1_sw.c&quot;</span>
-<span class="code-line">#include &lt;stdbool.h&gt;</span>
-<span class="code-line">#include &lt;string.h&gt;</span>
-<span class="code-line">#include &lt;sys/mman.h&gt;</span>
-<span class="code-line">#include &lt;sys/stat.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;fcntl.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;inttypes.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &quot;sha1_sw.c&quot;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdbool.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;string.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/mman.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/stat.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">static bool is_piece_valid(uint8_t *piece, uint64_t piece_len,</span>
-<span class="code-line">                           uint8_t digest_expected[20]) {</span>
-<span class="code-line">  SHA_CTX ctx = {0};</span>
-<span class="code-line">  SHA1_Init(&amp;ctx);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">bool</span> <span class="hl-f">is_piece_valid</span>(<span class="hl-t">uint8_t</span> *piece, <span class="hl-t">uint64_t</span> piece_len,</span>
+<span class="code-line">                           <span class="hl-t">uint8_t</span> digest_expected[<span class="hl-s">20</span>]) {</span>
+<span class="code-line">  SHA_CTX ctx = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-f">SHA1_Init</span>(&amp;ctx);</span>
 <span class="code-line"></span>
-<span class="code-line">  SHA1_Update(&amp;ctx, piece, piece_len);</span>
+<span class="code-line">  <span class="hl-f">SHA1_Update</span>(&amp;ctx, piece, piece_len);</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t digest_actual[20] = {0};</span>
-<span class="code-line">  SHA1_Final(digest_actual, &amp;ctx);</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> digest_actual[<span class="hl-s">20</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-f">SHA1_Final</span>(digest_actual, &amp;ctx);</span>
 <span class="code-line"></span>
-<span class="code-line">  return !memcmp(digest_actual, digest_expected, 20);</span>
+<span class="code-line">  <span class="hl-k">return</span> !<span class="hl-t">memcmp</span>(digest_actual, digest_expected, <span class="hl-s">20</span>);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  if (3 != argc) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-s">3</span> != argc) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  int file_download = open(argv[1], O_RDONLY, 0600);</span>
-<span class="code-line">  if (!file_download) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line">  <span class="hl-t">int</span> file_download = <span class="hl-f">open</span>(argv[<span class="hl-s">1</span>], O_RDONLY, <span class="hl-s">0600</span>);</span>
+<span class="code-line">  <span class="hl-k">if</span> (!file_download) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  struct stat st_download = {0};</span>
-<span class="code-line">  if (-1 == fstat(file_download, &amp;st_download)) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line">  <span class="hl-k">struct</span> stat st_download = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">fstat</span>(file_download, &amp;st_download)) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  size_t file_download_size = (size_t)st_download.st_size;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> file_download_size = (<span class="hl-t">size_t</span>)st_download.st_size;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t *file_download_data = mmap(NULL, file_download_size, PROT_READ,</span>
-<span class="code-line">                                     MAP_FILE | MAP_PRIVATE, file_download, 0);</span>
-<span class="code-line">  if ((void*)-1 == file_download_data) {</span>
-<span class="code-line">    return 1;</span>
-<span class="code-line">  }</span>
-<span class="code-line"></span>
-<span class="code-line">  int file_torrent = open(argv[2], O_RDONLY, 0600);</span>
-<span class="code-line">  if (!file_torrent) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *file_download_data = <span class="hl-f">mmap</span>(<span class="hl-s">NULL</span>, file_download_size, PROT_READ,</span>
+<span class="code-line">                                     MAP_FILE | MAP_PRIVATE, file_download, <span class="hl-s">0</span>);</span>
+<span class="code-line">  <span class="hl-k">if</span> ((<span class="hl-t">void</span>*)-<span class="hl-s">1</span> == file_download_data) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  struct stat st_torrent = {0};</span>
-<span class="code-line">  if (-1 == fstat(file_torrent, &amp;st_torrent)) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line">  <span class="hl-t">int</span> file_torrent = <span class="hl-f">open</span>(argv[<span class="hl-s">2</span>], O_RDONLY, <span class="hl-s">0600</span>);</span>
+<span class="code-line">  <span class="hl-k">if</span> (!file_torrent) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  size_t file_torrent_size = (size_t)st_torrent.st_size;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t *file_torrent_data = mmap(NULL, file_torrent_size, PROT_READ,</span>
-<span class="code-line">                                    MAP_FILE | MAP_PRIVATE, file_torrent, 0);</span>
-<span class="code-line">  if ((void*)-1 == file_torrent_data) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line">  <span class="hl-k">struct</span> stat st_torrent = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">fstat</span>(file_torrent, &amp;st_torrent)) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  // HACK</span>
-<span class="code-line">  // The piece hashes begin at offset 237 in the file.</span>
-<span class="code-line">  uint64_t file_torrent_data_offset = 237;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> file_torrent_size = (<span class="hl-t">size_t</span>)st_torrent.st_size;</span>
+<span class="code-line"></span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *file_torrent_data = <span class="hl-f">mmap</span>(<span class="hl-s">NULL</span>, file_torrent_size, PROT_READ,</span>
+<span class="code-line">                                    MAP_FILE | MAP_PRIVATE, file_torrent, <span class="hl-s">0</span>);</span>
+<span class="code-line">  <span class="hl-k">if</span> ((<span class="hl-t">void</span>*)-<span class="hl-s">1</span> == file_torrent_data) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
+<span class="code-line">  }</span>
+<span class="code-line">  <span class="hl-c">// HACK</span></span>
+<span class="code-line">  <span class="hl-c">// The piece hashes begin at offset 237 in the file.</span></span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> file_torrent_data_offset = <span class="hl-s">237</span>;</span>
 <span class="code-line">  file_torrent_data += file_torrent_data_offset;</span>
-<span class="code-line">  // The last character in the file must be ignored because it's the bencode dictionary closing character 'e'.</span>
-<span class="code-line">  file_torrent_size -= file_torrent_data_offset - 1;</span>
+<span class="code-line">  <span class="hl-c">// The last character in the file must be ignored because it's the bencode dictionary closing character 'e'.</span></span>
+<span class="code-line">  file_torrent_size -= file_torrent_data_offset - <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint64_t piece_length = 262144;</span>
-<span class="code-line">  uint64_t pieces_count = file_download_size / piece_length +</span>
-<span class="code-line">                          ((0 == file_download_size % piece_length) ? 0 : 1);</span>
-<span class="code-line">  for (uint64_t i = 0; i &lt; pieces_count; i++) {</span>
-<span class="code-line">    uint8_t *data = file_download_data + i * piece_length;</span>
-<span class="code-line">    uint64_t piece_length_real = ((i + 1) == pieces_count)</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> piece_length = <span class="hl-s">262144</span>;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> pieces_count = file_download_size / piece_length +</span>
+<span class="code-line">                          ((<span class="hl-s">0</span> == file_download_size % piece_length) ? <span class="hl-s">0</span> : <span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> i = <span class="hl-s">0</span>; i &lt; pieces_count; i++) {</span>
+<span class="code-line">    <span class="hl-t">uint8_t</span> *data = file_download_data + i * piece_length;</span>
+<span class="code-line">    <span class="hl-t">uint64_t</span> piece_length_real = ((i + <span class="hl-s">1</span>) == pieces_count)</span>
 <span class="code-line">                                     ? (file_download_size - i * piece_length)</span>
 <span class="code-line">                                     : piece_length;</span>
-<span class="code-line">    uint8_t *digest_expected = file_torrent_data + i * 20;</span>
+<span class="code-line">    <span class="hl-t">uint8_t</span> *digest_expected = file_torrent_data + i * <span class="hl-s">20</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    if (!is_piece_valid(data, piece_length_real, digest_expected)) {</span>
-<span class="code-line">      return 1;</span>
+<span class="code-line">    <span class="hl-k">if</span> (!<span class="hl-f">is_piece_valid</span>(data, piece_length_real, digest_expected)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span></code></pre>
@@ -353,244 +353,244 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// sha1_sw.c</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// sha1_sw.c</span></span>
 <span class="code-line"></span>
-<span class="code-line">/*	$OpenBSD: sha1.c,v 1.27 2019/06/07 22:56:36 dtucker Exp $	*/</span>
+<span class="code-line"><span class="hl-c">/*	$OpenBSD: sha1.c,v 1.27 2019/06/07 22:56:36 dtucker Exp $	*/</span></span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * SHA-1 in C</span>
-<span class="code-line"> * By Steve Reid &lt;steve@edmweb.com&gt;</span>
-<span class="code-line"> * 100% Public Domain</span>
-<span class="code-line"> *</span>
-<span class="code-line"> * Test Vectors (from FIPS PUB 180-1)</span>
-<span class="code-line"> * &quot;abc&quot;</span>
-<span class="code-line"> *   A9993E36 4706816A BA3E2571 7850C26C 9CD0D89D</span>
-<span class="code-line"> * &quot;abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq&quot;</span>
-<span class="code-line"> *   84983E44 1C3BD26E BAAE4AA1 F95129E5 E54670F1</span>
-<span class="code-line"> * A million repetitions of &quot;a&quot;</span>
-<span class="code-line"> *   34AA973C D4C4DAA4 F61EEB2B DBAD2731 6534016F</span>
-<span class="code-line"> */</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * SHA-1 in C</span></span>
+<span class="code-line"><span class="hl-c"> * By Steve Reid &lt;steve@edmweb.com&gt;</span></span>
+<span class="code-line"><span class="hl-c"> * 100% Public Domain</span></span>
+<span class="code-line"><span class="hl-c"> *</span></span>
+<span class="code-line"><span class="hl-c"> * Test Vectors (from FIPS PUB 180-1)</span></span>
+<span class="code-line"><span class="hl-c"> * &quot;abc&quot;</span></span>
+<span class="code-line"><span class="hl-c"> *   A9993E36 4706816A BA3E2571 7850C26C 9CD0D89D</span></span>
+<span class="code-line"><span class="hl-c"> * &quot;abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq&quot;</span></span>
+<span class="code-line"><span class="hl-c"> *   84983E44 1C3BD26E BAAE4AA1 F95129E5 E54670F1</span></span>
+<span class="code-line"><span class="hl-c"> * A million repetitions of &quot;a&quot;</span></span>
+<span class="code-line"><span class="hl-c"> *   34AA973C D4C4DAA4 F61EEB2B DBAD2731 6534016F</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
 <span class="code-line"></span>
-<span class="code-line">#include &lt;inttypes.h&gt;</span>
-<span class="code-line">#include &lt;string.h&gt;</span>
+<span class="code-line"><span class="hl-m">#include &lt;inttypes.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;string.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">#define SHA1_BLOCK_LENGTH 64</span>
-<span class="code-line">#define SHA1_DIGEST_LENGTH 20</span>
-<span class="code-line">#define SHA1_DIGEST_STRING_LENGTH (SHA1_DIGEST_LENGTH * 2 + 1)</span>
+<span class="code-line"><span class="hl-m">#define SHA1_BLOCK_LENGTH 64</span></span>
+<span class="code-line"><span class="hl-m">#define SHA1_DIGEST_LENGTH 20</span></span>
+<span class="code-line"><span class="hl-m">#define SHA1_DIGEST_STRING_LENGTH (SHA1_DIGEST_LENGTH * 2 + 1)</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uint32_t state[5];</span>
-<span class="code-line">  uint64_t count;</span>
-<span class="code-line">  uint8_t buffer[SHA1_BLOCK_LENGTH];</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> state[<span class="hl-s">5</span>];</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> count;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> buffer[SHA1_BLOCK_LENGTH];</span>
 <span class="code-line">} SHA1_CTX;</span>
-<span class="code-line">#define rol(value, bits) (((value) &lt;&lt; (bits)) | ((value) &gt;&gt; (32 - (bits))))</span>
+<span class="code-line"><span class="hl-m">#define rol(value, bits) (((value) &lt;&lt; (bits)) | ((value) &gt;&gt; (32 - (bits))))</span></span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * blk0() and blk() perform the initial expand.</span>
-<span class="code-line"> * I got the idea of expanding during the round function from SSLeay</span>
-<span class="code-line"> */</span>
-<span class="code-line">#define blk0(i)                                                                \</span>
-<span class="code-line">  (block-&gt;l[i] = (rol(block-&gt;l[i], 24) &amp; 0xFF00FF00) |                         \</span>
-<span class="code-line">                 (rol(block-&gt;l[i], 8) &amp; 0x00FF00FF))</span>
-<span class="code-line">#define blk(i)                                                                 \</span>
-<span class="code-line">  (block-&gt;l[i &amp; 15] = rol(block-&gt;l[(i + 13) &amp; 15] ^ block-&gt;l[(i + 8) &amp; 15] ^   \</span>
-<span class="code-line">                              block-&gt;l[(i + 2) &amp; 15] ^ block-&gt;l[i &amp; 15],       \</span>
-<span class="code-line">                          1))</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * blk0() and blk() perform the initial expand.</span></span>
+<span class="code-line"><span class="hl-c"> * I got the idea of expanding during the round function from SSLeay</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-m">#define blk0(i)                                                                \</span></span>
+<span class="code-line">  (block-&gt;l[i] = (<span class="hl-f">rol</span>(block-&gt;l[i], <span class="hl-s">24</span>) &amp; <span class="hl-s">0xFF00FF00</span>) |                         \</span>
+<span class="code-line">                 (<span class="hl-f">rol</span>(block-&gt;l[i], <span class="hl-s">8</span>) &amp; <span class="hl-s">0x00FF00FF</span>))</span>
+<span class="code-line"><span class="hl-m">#define blk(i)                                                                 \</span></span>
+<span class="code-line">  (block-&gt;l[i &amp; <span class="hl-s">15</span>] = <span class="hl-f">rol</span>(block-&gt;l[(i + <span class="hl-s">13</span>) &amp; <span class="hl-s">15</span>] ^ block-&gt;l[(i + <span class="hl-s">8</span>) &amp; <span class="hl-s">15</span>] ^   \</span>
+<span class="code-line">                              block-&gt;l[(i + <span class="hl-s">2</span>) &amp; <span class="hl-s">15</span>] ^ block-&gt;l[i &amp; <span class="hl-s">15</span>],       \</span>
+<span class="code-line">                          <span class="hl-s">1</span>))</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * (R0+R1), R2, R3, R4 are the different operations (rounds) used in SHA1</span>
-<span class="code-line"> */</span>
-<span class="code-line">#define R0(v, w, x, y, z, i)                                                   \</span>
-<span class="code-line">  z += ((w &amp; (x ^ y)) ^ y) + blk0(i) + 0x5A827999 + rol(v, 5);                 \</span>
-<span class="code-line">  w = rol(w, 30);</span>
-<span class="code-line">#define R1(v, w, x, y, z, i)                                                   \</span>
-<span class="code-line">  z += ((w &amp; (x ^ y)) ^ y) + blk(i) + 0x5A827999 + rol(v, 5);                  \</span>
-<span class="code-line">  w = rol(w, 30);</span>
-<span class="code-line">#define R2(v, w, x, y, z, i)                                                   \</span>
-<span class="code-line">  z += (w ^ x ^ y) + blk(i) + 0x6ED9EBA1 + rol(v, 5);                          \</span>
-<span class="code-line">  w = rol(w, 30);</span>
-<span class="code-line">#define R3(v, w, x, y, z, i)                                                   \</span>
-<span class="code-line">  z += (((w | x) &amp; y) | (w &amp; x)) + blk(i) + 0x8F1BBCDC + rol(v, 5);            \</span>
-<span class="code-line">  w = rol(w, 30);</span>
-<span class="code-line">#define R4(v, w, x, y, z, i)                                                   \</span>
-<span class="code-line">  z += (w ^ x ^ y) + blk(i) + 0xCA62C1D6 + rol(v, 5);                          \</span>
-<span class="code-line">  w = rol(w, 30);</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * (R0+R1), R2, R3, R4 are the different operations (rounds) used in SHA1</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-m">#define R0(v, w, x, y, z, i)                                                   \</span></span>
+<span class="code-line">  z += ((w &amp; (x ^ y)) ^ y) + <span class="hl-f">blk0</span>(i) + <span class="hl-s">0x5A827999</span> + <span class="hl-f">rol</span>(v, <span class="hl-s">5</span>);                 \</span>
+<span class="code-line">  w = <span class="hl-f">rol</span>(w, <span class="hl-s">30</span>);</span>
+<span class="code-line"><span class="hl-m">#define R1(v, w, x, y, z, i)                                                   \</span></span>
+<span class="code-line">  z += ((w &amp; (x ^ y)) ^ y) + <span class="hl-f">blk</span>(i) + <span class="hl-s">0x5A827999</span> + <span class="hl-f">rol</span>(v, <span class="hl-s">5</span>);                  \</span>
+<span class="code-line">  w = <span class="hl-f">rol</span>(w, <span class="hl-s">30</span>);</span>
+<span class="code-line"><span class="hl-m">#define R2(v, w, x, y, z, i)                                                   \</span></span>
+<span class="code-line">  z += (w ^ x ^ y) + <span class="hl-f">blk</span>(i) + <span class="hl-s">0x6ED9EBA1</span> + <span class="hl-f">rol</span>(v, <span class="hl-s">5</span>);                          \</span>
+<span class="code-line">  w = <span class="hl-f">rol</span>(w, <span class="hl-s">30</span>);</span>
+<span class="code-line"><span class="hl-m">#define R3(v, w, x, y, z, i)                                                   \</span></span>
+<span class="code-line">  z += (((w | x) &amp; y) | (w &amp; x)) + <span class="hl-f">blk</span>(i) + <span class="hl-s">0x8F1BBCDC</span> + <span class="hl-f">rol</span>(v, <span class="hl-s">5</span>);            \</span>
+<span class="code-line">  w = <span class="hl-f">rol</span>(w, <span class="hl-s">30</span>);</span>
+<span class="code-line"><span class="hl-m">#define R4(v, w, x, y, z, i)                                                   \</span></span>
+<span class="code-line">  z += (w ^ x ^ y) + <span class="hl-f">blk</span>(i) + <span class="hl-s">0xCA62C1D6</span> + <span class="hl-f">rol</span>(v, <span class="hl-s">5</span>);                          \</span>
+<span class="code-line">  w = <span class="hl-f">rol</span>(w, <span class="hl-s">30</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">typedef union {</span>
-<span class="code-line">  uint8_t c[64];</span>
-<span class="code-line">  uint32_t l[16];</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">union</span> {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> c[<span class="hl-s">64</span>];</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> l[<span class="hl-s">16</span>];</span>
 <span class="code-line">} CHAR64LONG16;</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * Hash a single 512-bit block. This is the core of the algorithm.</span>
-<span class="code-line"> */</span>
-<span class="code-line">void SHA1Transform(uint32_t state[5], const uint8_t buffer[SHA1_BLOCK_LENGTH]) {</span>
-<span class="code-line">  uint32_t a, b, c, d, e;</span>
-<span class="code-line">  uint8_t workspace[SHA1_BLOCK_LENGTH];</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * Hash a single 512-bit block. This is the core of the algorithm.</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">SHA1Transform</span>(<span class="hl-t">uint32_t</span> state[<span class="hl-s">5</span>], <span class="hl-k">const</span> <span class="hl-t">uint8_t</span> buffer[SHA1_BLOCK_LENGTH]) {</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> a, b, c, d, e;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> workspace[SHA1_BLOCK_LENGTH];</span>
 <span class="code-line">  CHAR64LONG16 *block = (CHAR64LONG16 *)workspace;</span>
 <span class="code-line"></span>
-<span class="code-line">  (void)memcpy(block, buffer, SHA1_BLOCK_LENGTH);</span>
+<span class="code-line">  (<span class="hl-t">void</span>)<span class="hl-t">memcpy</span>(block, buffer, SHA1_BLOCK_LENGTH);</span>
 <span class="code-line"></span>
-<span class="code-line">  /* Copy context-&gt;state[] to working vars */</span>
-<span class="code-line">  a = state[0];</span>
-<span class="code-line">  b = state[1];</span>
-<span class="code-line">  c = state[2];</span>
-<span class="code-line">  d = state[3];</span>
-<span class="code-line">  e = state[4];</span>
+<span class="code-line">  <span class="hl-c">/* Copy context-&gt;state[] to working vars */</span></span>
+<span class="code-line">  a = state[<span class="hl-s">0</span>];</span>
+<span class="code-line">  b = state[<span class="hl-s">1</span>];</span>
+<span class="code-line">  c = state[<span class="hl-s">2</span>];</span>
+<span class="code-line">  d = state[<span class="hl-s">3</span>];</span>
+<span class="code-line">  e = state[<span class="hl-s">4</span>];</span>
 <span class="code-line"></span>
-<span class="code-line">  /* 4 rounds of 20 operations each. Loop unrolled. */</span>
-<span class="code-line">  R0(a, b, c, d, e, 0);</span>
-<span class="code-line">  R0(e, a, b, c, d, 1);</span>
-<span class="code-line">  R0(d, e, a, b, c, 2);</span>
-<span class="code-line">  R0(c, d, e, a, b, 3);</span>
-<span class="code-line">  R0(b, c, d, e, a, 4);</span>
-<span class="code-line">  R0(a, b, c, d, e, 5);</span>
-<span class="code-line">  R0(e, a, b, c, d, 6);</span>
-<span class="code-line">  R0(d, e, a, b, c, 7);</span>
-<span class="code-line">  R0(c, d, e, a, b, 8);</span>
-<span class="code-line">  R0(b, c, d, e, a, 9);</span>
-<span class="code-line">  R0(a, b, c, d, e, 10);</span>
-<span class="code-line">  R0(e, a, b, c, d, 11);</span>
-<span class="code-line">  R0(d, e, a, b, c, 12);</span>
-<span class="code-line">  R0(c, d, e, a, b, 13);</span>
-<span class="code-line">  R0(b, c, d, e, a, 14);</span>
-<span class="code-line">  R0(a, b, c, d, e, 15);</span>
-<span class="code-line">  R1(e, a, b, c, d, 16);</span>
-<span class="code-line">  R1(d, e, a, b, c, 17);</span>
-<span class="code-line">  R1(c, d, e, a, b, 18);</span>
-<span class="code-line">  R1(b, c, d, e, a, 19);</span>
-<span class="code-line">  R2(a, b, c, d, e, 20);</span>
-<span class="code-line">  R2(e, a, b, c, d, 21);</span>
-<span class="code-line">  R2(d, e, a, b, c, 22);</span>
-<span class="code-line">  R2(c, d, e, a, b, 23);</span>
-<span class="code-line">  R2(b, c, d, e, a, 24);</span>
-<span class="code-line">  R2(a, b, c, d, e, 25);</span>
-<span class="code-line">  R2(e, a, b, c, d, 26);</span>
-<span class="code-line">  R2(d, e, a, b, c, 27);</span>
-<span class="code-line">  R2(c, d, e, a, b, 28);</span>
-<span class="code-line">  R2(b, c, d, e, a, 29);</span>
-<span class="code-line">  R2(a, b, c, d, e, 30);</span>
-<span class="code-line">  R2(e, a, b, c, d, 31);</span>
-<span class="code-line">  R2(d, e, a, b, c, 32);</span>
-<span class="code-line">  R2(c, d, e, a, b, 33);</span>
-<span class="code-line">  R2(b, c, d, e, a, 34);</span>
-<span class="code-line">  R2(a, b, c, d, e, 35);</span>
-<span class="code-line">  R2(e, a, b, c, d, 36);</span>
-<span class="code-line">  R2(d, e, a, b, c, 37);</span>
-<span class="code-line">  R2(c, d, e, a, b, 38);</span>
-<span class="code-line">  R2(b, c, d, e, a, 39);</span>
-<span class="code-line">  R3(a, b, c, d, e, 40);</span>
-<span class="code-line">  R3(e, a, b, c, d, 41);</span>
-<span class="code-line">  R3(d, e, a, b, c, 42);</span>
-<span class="code-line">  R3(c, d, e, a, b, 43);</span>
-<span class="code-line">  R3(b, c, d, e, a, 44);</span>
-<span class="code-line">  R3(a, b, c, d, e, 45);</span>
-<span class="code-line">  R3(e, a, b, c, d, 46);</span>
-<span class="code-line">  R3(d, e, a, b, c, 47);</span>
-<span class="code-line">  R3(c, d, e, a, b, 48);</span>
-<span class="code-line">  R3(b, c, d, e, a, 49);</span>
-<span class="code-line">  R3(a, b, c, d, e, 50);</span>
-<span class="code-line">  R3(e, a, b, c, d, 51);</span>
-<span class="code-line">  R3(d, e, a, b, c, 52);</span>
-<span class="code-line">  R3(c, d, e, a, b, 53);</span>
-<span class="code-line">  R3(b, c, d, e, a, 54);</span>
-<span class="code-line">  R3(a, b, c, d, e, 55);</span>
-<span class="code-line">  R3(e, a, b, c, d, 56);</span>
-<span class="code-line">  R3(d, e, a, b, c, 57);</span>
-<span class="code-line">  R3(c, d, e, a, b, 58);</span>
-<span class="code-line">  R3(b, c, d, e, a, 59);</span>
-<span class="code-line">  R4(a, b, c, d, e, 60);</span>
-<span class="code-line">  R4(e, a, b, c, d, 61);</span>
-<span class="code-line">  R4(d, e, a, b, c, 62);</span>
-<span class="code-line">  R4(c, d, e, a, b, 63);</span>
-<span class="code-line">  R4(b, c, d, e, a, 64);</span>
-<span class="code-line">  R4(a, b, c, d, e, 65);</span>
-<span class="code-line">  R4(e, a, b, c, d, 66);</span>
-<span class="code-line">  R4(d, e, a, b, c, 67);</span>
-<span class="code-line">  R4(c, d, e, a, b, 68);</span>
-<span class="code-line">  R4(b, c, d, e, a, 69);</span>
-<span class="code-line">  R4(a, b, c, d, e, 70);</span>
-<span class="code-line">  R4(e, a, b, c, d, 71);</span>
-<span class="code-line">  R4(d, e, a, b, c, 72);</span>
-<span class="code-line">  R4(c, d, e, a, b, 73);</span>
-<span class="code-line">  R4(b, c, d, e, a, 74);</span>
-<span class="code-line">  R4(a, b, c, d, e, 75);</span>
-<span class="code-line">  R4(e, a, b, c, d, 76);</span>
-<span class="code-line">  R4(d, e, a, b, c, 77);</span>
-<span class="code-line">  R4(c, d, e, a, b, 78);</span>
-<span class="code-line">  R4(b, c, d, e, a, 79);</span>
+<span class="code-line">  <span class="hl-c">/* 4 rounds of 20 operations each. Loop unrolled. */</span></span>
+<span class="code-line">  <span class="hl-f">R0</span>(a, b, c, d, e, <span class="hl-s">0</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(e, a, b, c, d, <span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(d, e, a, b, c, <span class="hl-s">2</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(c, d, e, a, b, <span class="hl-s">3</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(b, c, d, e, a, <span class="hl-s">4</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(a, b, c, d, e, <span class="hl-s">5</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(e, a, b, c, d, <span class="hl-s">6</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(d, e, a, b, c, <span class="hl-s">7</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(c, d, e, a, b, <span class="hl-s">8</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(b, c, d, e, a, <span class="hl-s">9</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(a, b, c, d, e, <span class="hl-s">10</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(e, a, b, c, d, <span class="hl-s">11</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(d, e, a, b, c, <span class="hl-s">12</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(c, d, e, a, b, <span class="hl-s">13</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(b, c, d, e, a, <span class="hl-s">14</span>);</span>
+<span class="code-line">  <span class="hl-f">R0</span>(a, b, c, d, e, <span class="hl-s">15</span>);</span>
+<span class="code-line">  <span class="hl-f">R1</span>(e, a, b, c, d, <span class="hl-s">16</span>);</span>
+<span class="code-line">  <span class="hl-f">R1</span>(d, e, a, b, c, <span class="hl-s">17</span>);</span>
+<span class="code-line">  <span class="hl-f">R1</span>(c, d, e, a, b, <span class="hl-s">18</span>);</span>
+<span class="code-line">  <span class="hl-f">R1</span>(b, c, d, e, a, <span class="hl-s">19</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(a, b, c, d, e, <span class="hl-s">20</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(e, a, b, c, d, <span class="hl-s">21</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(d, e, a, b, c, <span class="hl-s">22</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(c, d, e, a, b, <span class="hl-s">23</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(b, c, d, e, a, <span class="hl-s">24</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(a, b, c, d, e, <span class="hl-s">25</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(e, a, b, c, d, <span class="hl-s">26</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(d, e, a, b, c, <span class="hl-s">27</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(c, d, e, a, b, <span class="hl-s">28</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(b, c, d, e, a, <span class="hl-s">29</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(a, b, c, d, e, <span class="hl-s">30</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(e, a, b, c, d, <span class="hl-s">31</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(d, e, a, b, c, <span class="hl-s">32</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(c, d, e, a, b, <span class="hl-s">33</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(b, c, d, e, a, <span class="hl-s">34</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(a, b, c, d, e, <span class="hl-s">35</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(e, a, b, c, d, <span class="hl-s">36</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(d, e, a, b, c, <span class="hl-s">37</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(c, d, e, a, b, <span class="hl-s">38</span>);</span>
+<span class="code-line">  <span class="hl-f">R2</span>(b, c, d, e, a, <span class="hl-s">39</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(a, b, c, d, e, <span class="hl-s">40</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(e, a, b, c, d, <span class="hl-s">41</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(d, e, a, b, c, <span class="hl-s">42</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(c, d, e, a, b, <span class="hl-s">43</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(b, c, d, e, a, <span class="hl-s">44</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(a, b, c, d, e, <span class="hl-s">45</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(e, a, b, c, d, <span class="hl-s">46</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(d, e, a, b, c, <span class="hl-s">47</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(c, d, e, a, b, <span class="hl-s">48</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(b, c, d, e, a, <span class="hl-s">49</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(a, b, c, d, e, <span class="hl-s">50</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(e, a, b, c, d, <span class="hl-s">51</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(d, e, a, b, c, <span class="hl-s">52</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(c, d, e, a, b, <span class="hl-s">53</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(b, c, d, e, a, <span class="hl-s">54</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(a, b, c, d, e, <span class="hl-s">55</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(e, a, b, c, d, <span class="hl-s">56</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(d, e, a, b, c, <span class="hl-s">57</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(c, d, e, a, b, <span class="hl-s">58</span>);</span>
+<span class="code-line">  <span class="hl-f">R3</span>(b, c, d, e, a, <span class="hl-s">59</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(a, b, c, d, e, <span class="hl-s">60</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(e, a, b, c, d, <span class="hl-s">61</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(d, e, a, b, c, <span class="hl-s">62</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(c, d, e, a, b, <span class="hl-s">63</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(b, c, d, e, a, <span class="hl-s">64</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(a, b, c, d, e, <span class="hl-s">65</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(e, a, b, c, d, <span class="hl-s">66</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(d, e, a, b, c, <span class="hl-s">67</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(c, d, e, a, b, <span class="hl-s">68</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(b, c, d, e, a, <span class="hl-s">69</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(a, b, c, d, e, <span class="hl-s">70</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(e, a, b, c, d, <span class="hl-s">71</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(d, e, a, b, c, <span class="hl-s">72</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(c, d, e, a, b, <span class="hl-s">73</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(b, c, d, e, a, <span class="hl-s">74</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(a, b, c, d, e, <span class="hl-s">75</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(e, a, b, c, d, <span class="hl-s">76</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(d, e, a, b, c, <span class="hl-s">77</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(c, d, e, a, b, <span class="hl-s">78</span>);</span>
+<span class="code-line">  <span class="hl-f">R4</span>(b, c, d, e, a, <span class="hl-s">79</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  /* Add the working vars back into context.state[] */</span>
-<span class="code-line">  state[0] += a;</span>
-<span class="code-line">  state[1] += b;</span>
-<span class="code-line">  state[2] += c;</span>
-<span class="code-line">  state[3] += d;</span>
-<span class="code-line">  state[4] += e;</span>
+<span class="code-line">  <span class="hl-c">/* Add the working vars back into context.state[] */</span></span>
+<span class="code-line">  state[<span class="hl-s">0</span>] += a;</span>
+<span class="code-line">  state[<span class="hl-s">1</span>] += b;</span>
+<span class="code-line">  state[<span class="hl-s">2</span>] += c;</span>
+<span class="code-line">  state[<span class="hl-s">3</span>] += d;</span>
+<span class="code-line">  state[<span class="hl-s">4</span>] += e;</span>
 <span class="code-line"></span>
-<span class="code-line">  /* Wipe variables */</span>
-<span class="code-line">  a = b = c = d = e = 0;</span>
+<span class="code-line">  <span class="hl-c">/* Wipe variables */</span></span>
+<span class="code-line">  a = b = c = d = e = <span class="hl-s">0</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * SHA1Init - Initialize new context</span>
-<span class="code-line"> */</span>
-<span class="code-line">void SHA1Init(SHA1_CTX *context) {</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * SHA1Init - Initialize new context</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">SHA1Init</span>(SHA1_CTX *context) {</span>
 <span class="code-line"></span>
-<span class="code-line">  /* SHA1 initialization constants */</span>
-<span class="code-line">  context-&gt;count = 0;</span>
-<span class="code-line">  context-&gt;state[0] = 0x67452301;</span>
-<span class="code-line">  context-&gt;state[1] = 0xEFCDAB89;</span>
-<span class="code-line">  context-&gt;state[2] = 0x98BADCFE;</span>
-<span class="code-line">  context-&gt;state[3] = 0x10325476;</span>
-<span class="code-line">  context-&gt;state[4] = 0xC3D2E1F0;</span>
+<span class="code-line">  <span class="hl-c">/* SHA1 initialization constants */</span></span>
+<span class="code-line">  context-&gt;count = <span class="hl-s">0</span>;</span>
+<span class="code-line">  context-&gt;state[<span class="hl-s">0</span>] = <span class="hl-s">0x67452301</span>;</span>
+<span class="code-line">  context-&gt;state[<span class="hl-s">1</span>] = <span class="hl-s">0xEFCDAB89</span>;</span>
+<span class="code-line">  context-&gt;state[<span class="hl-s">2</span>] = <span class="hl-s">0x98BADCFE</span>;</span>
+<span class="code-line">  context-&gt;state[<span class="hl-s">3</span>] = <span class="hl-s">0x10325476</span>;</span>
+<span class="code-line">  context-&gt;state[<span class="hl-s">4</span>] = <span class="hl-s">0xC3D2E1F0</span>;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * Run your data through this.</span>
-<span class="code-line"> */</span>
-<span class="code-line">void SHA1Update(SHA1_CTX *context, const uint8_t *data, size_t len) {</span>
-<span class="code-line">  size_t i, j;</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * Run your data through this.</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">SHA1Update</span>(SHA1_CTX *context, <span class="hl-k">const</span> <span class="hl-t">uint8_t</span> *data, <span class="hl-t">size_t</span> len) {</span>
+<span class="code-line">  <span class="hl-t">size_t</span> i, j;</span>
 <span class="code-line"></span>
-<span class="code-line">  j = (size_t)((context-&gt;count &gt;&gt; 3) &amp; 63);</span>
-<span class="code-line">  context-&gt;count += ((uint64_t)len &lt;&lt; 3);</span>
-<span class="code-line">  if ((j + len) &gt; 63) {</span>
-<span class="code-line">    (void)memcpy(&amp;context-&gt;buffer[j], data, (i = 64 - j));</span>
-<span class="code-line">    SHA1Transform(context-&gt;state, context-&gt;buffer);</span>
-<span class="code-line">    for (; i + 63 &lt; len; i += 64)</span>
-<span class="code-line">      SHA1Transform(context-&gt;state, (uint8_t *)&amp;data[i]);</span>
-<span class="code-line">    j = 0;</span>
-<span class="code-line">  } else {</span>
-<span class="code-line">    i = 0;</span>
+<span class="code-line">  j = (<span class="hl-t">size_t</span>)((context-&gt;count &gt;&gt; <span class="hl-s">3</span>) &amp; <span class="hl-s">63</span>);</span>
+<span class="code-line">  context-&gt;count += ((<span class="hl-t">uint64_t</span>)len &lt;&lt; <span class="hl-s">3</span>);</span>
+<span class="code-line">  <span class="hl-k">if</span> ((j + len) &gt; <span class="hl-s">63</span>) {</span>
+<span class="code-line">    (<span class="hl-t">void</span>)<span class="hl-t">memcpy</span>(&amp;context-&gt;buffer[j], data, (i = <span class="hl-s">64</span> - j));</span>
+<span class="code-line">    <span class="hl-f">SHA1Transform</span>(context-&gt;state, context-&gt;buffer);</span>
+<span class="code-line">    <span class="hl-k">for</span> (; i + <span class="hl-s">63</span> &lt; len; i += <span class="hl-s">64</span>)</span>
+<span class="code-line">      <span class="hl-f">SHA1Transform</span>(context-&gt;state, (<span class="hl-t">uint8_t</span> *)&amp;data[i]);</span>
+<span class="code-line">    j = <span class="hl-s">0</span>;</span>
+<span class="code-line">  } <span class="hl-k">else</span> {</span>
+<span class="code-line">    i = <span class="hl-s">0</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  (void)memcpy(&amp;context-&gt;buffer[j], &amp;data[i], len - i);</span>
+<span class="code-line">  (<span class="hl-t">void</span>)<span class="hl-t">memcpy</span>(&amp;context-&gt;buffer[j], &amp;data[i], len - i);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line"> * Add padding and return the message digest.</span>
-<span class="code-line"> */</span>
-<span class="code-line">void SHA1Pad(SHA1_CTX *context) {</span>
-<span class="code-line">  uint8_t finalcount[8];</span>
-<span class="code-line">  size_t i;</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c"> * Add padding and return the message digest.</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">SHA1Pad</span>(SHA1_CTX *context) {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> finalcount[<span class="hl-s">8</span>];</span>
+<span class="code-line">  <span class="hl-t">size_t</span> i;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (i = 0; i &lt; 8; i++) {</span>
-<span class="code-line">    finalcount[i] = (uint8_t)((context-&gt;count &gt;&gt; ((7 - (i &amp; 7)) * 8)) &amp;</span>
-<span class="code-line">                              255); /* Endian independent */</span>
+<span class="code-line">  <span class="hl-k">for</span> (i = <span class="hl-s">0</span>; i &lt; <span class="hl-s">8</span>; i++) {</span>
+<span class="code-line">    finalcount[i] = (<span class="hl-t">uint8_t</span>)((context-&gt;count &gt;&gt; ((<span class="hl-s">7</span> - (i &amp; <span class="hl-s">7</span>)) * <span class="hl-s">8</span>)) &amp;</span>
+<span class="code-line">                              <span class="hl-s">255</span>); <span class="hl-c">/* Endian independent */</span></span>
 <span class="code-line">  }</span>
-<span class="code-line">  SHA1Update(context, (uint8_t *)&quot;\200&quot;, 1);</span>
-<span class="code-line">  while ((context-&gt;count &amp; 504) != 448)</span>
-<span class="code-line">    SHA1Update(context, (uint8_t *)&quot;\0&quot;, 1);</span>
-<span class="code-line">  SHA1Update(context, finalcount, 8); /* Should cause a SHA1Transform() */</span>
+<span class="code-line">  <span class="hl-f">SHA1Update</span>(context, (<span class="hl-t">uint8_t</span> *)<span class="hl-s">&quot;\200&quot;</span>, <span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-k">while</span> ((context-&gt;count &amp; <span class="hl-s">504</span>) != <span class="hl-s">448</span>)</span>
+<span class="code-line">    <span class="hl-f">SHA1Update</span>(context, (<span class="hl-t">uint8_t</span> *)<span class="hl-s">&quot;\0&quot;</span>, <span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-f">SHA1Update</span>(context, finalcount, <span class="hl-s">8</span>); <span class="hl-c">/* Should cause a SHA1Transform() */</span></span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void SHA1Final(uint8_t digest[SHA1_DIGEST_LENGTH], SHA1_CTX *context) {</span>
-<span class="code-line">  size_t i;</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">SHA1Final</span>(<span class="hl-t">uint8_t</span> digest[SHA1_DIGEST_LENGTH], SHA1_CTX *context) {</span>
+<span class="code-line">  <span class="hl-t">size_t</span> i;</span>
 <span class="code-line"></span>
-<span class="code-line">  SHA1Pad(context);</span>
-<span class="code-line">  for (i = 0; i &lt; SHA1_DIGEST_LENGTH; i++) {</span>
+<span class="code-line">  <span class="hl-f">SHA1Pad</span>(context);</span>
+<span class="code-line">  <span class="hl-k">for</span> (i = <span class="hl-s">0</span>; i &lt; SHA1_DIGEST_LENGTH; i++) {</span>
 <span class="code-line">    digest[i] =</span>
-<span class="code-line">        (uint8_t)((context-&gt;state[i &gt;&gt; 2] &gt;&gt; ((3 - (i &amp; 3)) * 8)) &amp; 255);</span>
+<span class="code-line">        (<span class="hl-t">uint8_t</span>)((context-&gt;state[i &gt;&gt; <span class="hl-s">2</span>] &gt;&gt; ((<span class="hl-s">3</span> - (i &amp; <span class="hl-s">3</span>)) * <span class="hl-s">8</span>)) &amp; <span class="hl-s">255</span>);</span>
 <span class="code-line">  }</span>
-<span class="code-line">  explicit_bzero(context, sizeof(*context));</span>
+<span class="code-line">  <span class="hl-f">explicit_bzero</span>(context, <span class="hl-k">sizeof</span>(*context));</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>
@@ -605,7 +605,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --warmup 3 './a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --warmup <span class="hl-s">3</span> <span class="hl-s">'./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span></span>
 <span class="code-line">Benchmark 1: ./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent</span>
 <span class="code-line">  Time (mean ± σ):     26.312 s ±  0.734 s    [User: 26.164 s, System: 0.066 s]</span>
 <span class="code-line">  Range (min … max):   25.366 s … 27.780 s    10 runs</span></code></pre>
@@ -651,14 +651,14 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">  // `0x1b` == `0b0001_1011`.</span>
-<span class="code-line">  // Will result in:</span>
-<span class="code-line">  // [31:0] == [127:96] (due to bits [1:0] being `11`).</span>
-<span class="code-line">  // [63:32] == [95:64] (due to bits [3:2] being `10`).</span>
-<span class="code-line">  // [95:64] == [63:32] (due to bits [5:4] being `01`).</span>
-<span class="code-line">  // [127:96] == [31:0] (due to bits [7:6] being `00`).</span>
-<span class="code-line">  // I.e.: Transform state to big-endian.</span>
-<span class="code-line">  ABCD = _mm_shuffle_epi32(ABCD, 0x1B);</span></code></pre>
+<pre><code class="language-c"><span class="code-line">  <span class="hl-c">// `0x1b` == `0b0001_1011`.</span></span>
+<span class="code-line">  <span class="hl-c">// Will result in:</span></span>
+<span class="code-line">  <span class="hl-c">// [31:0] == [127:96] (due to bits [1:0] being `11`).</span></span>
+<span class="code-line">  <span class="hl-c">// [63:32] == [95:64] (due to bits [3:2] being `10`).</span></span>
+<span class="code-line">  <span class="hl-c">// [95:64] == [63:32] (due to bits [5:4] being `01`).</span></span>
+<span class="code-line">  <span class="hl-c">// [127:96] == [31:0] (due to bits [7:6] being `00`).</span></span>
+<span class="code-line">  <span class="hl-c">// I.e.: Transform state to big-endian.</span></span>
+<span class="code-line">  ABCD = <span class="hl-f">_mm_shuffle_epi32</span>(ABCD, <span class="hl-s">0x1B</span>);</span></code></pre>
 </div>
 <p>It's nifty because we can copy the data in and out of SIMD registers, while also doing the endianness conversion, in one operation that typically compiles down to one assembly instruction. And this approach also works from a SIMD register to another SIMD register or inside the same register.</p>
 </li>
@@ -675,327 +675,327 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">typedef union {</span>
-<span class="code-line">  uint32_t u32[4];</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">union</span> {</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> u32[<span class="hl-s">4</span>];</span>
 <span class="code-line">  __m128i u128;</span>
-<span class="code-line">} v4si __attribute__((aligned(16)));</span>
+<span class="code-line">} v4si <span class="hl-f">__attribute__</span>((<span class="hl-f">aligned</span>(<span class="hl-s">16</span>)));</span>
 <span class="code-line"></span>
-<span class="code-line">static const v4si K00_19 = {</span>
-<span class="code-line">    .u32 = {0x5a827999, 0x5a827999, 0x5a827999, 0x5a827999}};</span>
-<span class="code-line">static const v4si K20_39 = {</span>
-<span class="code-line">    .u32 = {0x6ed9eba1, 0x6ed9eba1, 0x6ed9eba1, 0x6ed9eba1}};</span>
-<span class="code-line">static const v4si K40_59 = {</span>
-<span class="code-line">    .u32 = {0x8f1bbcdc, 0x8f1bbcdc, 0x8f1bbcdc, 0x8f1bbcdc}};</span>
-<span class="code-line">static const v4si K60_79 = {</span>
-<span class="code-line">    .u32 = {0xca62c1d6, 0xca62c1d6, 0xca62c1d6, 0xca62c1d6}};</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">const</span> v4si K00_19 = {</span>
+<span class="code-line">    .u32 = {<span class="hl-s">0x5a827999</span>, <span class="hl-s">0x5a827999</span>, <span class="hl-s">0x5a827999</span>, <span class="hl-s">0x5a827999</span>}};</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">const</span> v4si K20_39 = {</span>
+<span class="code-line">    .u32 = {<span class="hl-s">0x6ed9eba1</span>, <span class="hl-s">0x6ed9eba1</span>, <span class="hl-s">0x6ed9eba1</span>, <span class="hl-s">0x6ed9eba1</span>}};</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">const</span> v4si K40_59 = {</span>
+<span class="code-line">    .u32 = {<span class="hl-s">0x8f1bbcdc</span>, <span class="hl-s">0x8f1bbcdc</span>, <span class="hl-s">0x8f1bbcdc</span>, <span class="hl-s">0x8f1bbcdc</span>}};</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">const</span> v4si K60_79 = {</span>
+<span class="code-line">    .u32 = {<span class="hl-s">0xca62c1d6</span>, <span class="hl-s">0xca62c1d6</span>, <span class="hl-s">0xca62c1d6</span>, <span class="hl-s">0xca62c1d6</span>}};</span>
 <span class="code-line"></span>
-<span class="code-line">#define UNALIGNED 1</span>
-<span class="code-line">#if UNALIGNED</span>
-<span class="code-line">#define load(p) _mm_loadu_si128(p)</span>
-<span class="code-line">#else</span>
-<span class="code-line">#define load(p) (*p)</span>
-<span class="code-line">#endif</span>
+<span class="code-line"><span class="hl-m">#define UNALIGNED 1</span></span>
+<span class="code-line"><span class="hl-m">#if UNALIGNED</span></span>
+<span class="code-line"><span class="hl-m">#define load(p) _mm_loadu_si128(p)</span></span>
+<span class="code-line"><span class="hl-m">#else</span></span>
+<span class="code-line"><span class="hl-m">#define load(p) (*p)</span></span>
+<span class="code-line"><span class="hl-m">#endif</span></span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line">        the first 16 bytes only need byte swapping</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c">        the first 16 bytes only need byte swapping</span></span>
 <span class="code-line"></span>
-<span class="code-line">        prepared points to 4x uint32_t, 16-byte aligned</span>
+<span class="code-line"><span class="hl-c">        prepared points to 4x uint32_t, 16-byte aligned</span></span>
 <span class="code-line"></span>
-<span class="code-line">        W points to the 4 dwords which need preparing --</span>
-<span class="code-line">        and is overwritten with the swapped bytes</span>
-<span class="code-line">*/</span>
-<span class="code-line">#define prep00_15(prep, W)                                                     \</span>
-<span class="code-line">  do {                                                                         \</span>
+<span class="code-line"><span class="hl-c">        W points to the 4 dwords which need preparing --</span></span>
+<span class="code-line"><span class="hl-c">        and is overwritten with the swapped bytes</span></span>
+<span class="code-line"><span class="hl-c">*/</span></span>
+<span class="code-line"><span class="hl-m">#define prep00_15(prep, W)                                                     \</span></span>
+<span class="code-line">  <span class="hl-k">do</span> {                                                                         \</span>
 <span class="code-line">    __m128i r1, r2;                                                            \</span>
 <span class="code-line">                                                                               \</span>
 <span class="code-line">    r1 = (W);                                                                  \</span>
-<span class="code-line">    if (1) {                                                                   \</span>
-<span class="code-line">      r1 = _mm_shufflehi_epi16(r1, _MM_SHUFFLE(2, 3, 0, 1));                   \</span>
-<span class="code-line">      r1 = _mm_shufflelo_epi16(r1, _MM_SHUFFLE(2, 3, 0, 1));                   \</span>
-<span class="code-line">      r2 = _mm_slli_epi16(r1, 8);                                              \</span>
-<span class="code-line">      r1 = _mm_srli_epi16(r1, 8);                                              \</span>
-<span class="code-line">      r1 = _mm_or_si128(r1, r2);                                               \</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">1</span>) {                                                                   \</span>
+<span class="code-line">      r1 = <span class="hl-f">_mm_shufflehi_epi16</span>(r1, <span class="hl-f">_MM_SHUFFLE</span>(<span class="hl-s">2</span>, <span class="hl-s">3</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>));                   \</span>
+<span class="code-line">      r1 = <span class="hl-f">_mm_shufflelo_epi16</span>(r1, <span class="hl-f">_MM_SHUFFLE</span>(<span class="hl-s">2</span>, <span class="hl-s">3</span>, <span class="hl-s">0</span>, <span class="hl-s">1</span>));                   \</span>
+<span class="code-line">      r2 = <span class="hl-f">_mm_slli_epi16</span>(r1, <span class="hl-s">8</span>);                                              \</span>
+<span class="code-line">      r1 = <span class="hl-f">_mm_srli_epi16</span>(r1, <span class="hl-s">8</span>);                                              \</span>
+<span class="code-line">      r1 = <span class="hl-f">_mm_or_si128</span>(r1, r2);                                               \</span>
 <span class="code-line">      (W) = r1;                                                                \</span>
 <span class="code-line">    }                                                                          \</span>
-<span class="code-line">    (prep).u128 = _mm_add_epi32(K00_19.u128, r1);                              \</span>
-<span class="code-line">  } while (0)</span>
+<span class="code-line">    (prep).u128 = <span class="hl-f">_mm_add_epi32</span>(K00_19.u128, r1);                              \</span>
+<span class="code-line">  } <span class="hl-k">while</span> (<span class="hl-s">0</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line">        for each multiple of 4, t, we want to calculate this:</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c">        for each multiple of 4, t, we want to calculate this:</span></span>
 <span class="code-line"></span>
-<span class="code-line">        W[t+0] = rol(W[t-3] ^ W[t-8] ^ W[t-14] ^ W[t-16], 1);</span>
-<span class="code-line">        W[t+1] = rol(W[t-2] ^ W[t-7] ^ W[t-13] ^ W[t-15], 1);</span>
-<span class="code-line">        W[t+2] = rol(W[t-1] ^ W[t-6] ^ W[t-12] ^ W[t-14], 1);</span>
-<span class="code-line">        W[t+3] = rol(W[t]   ^ W[t-5] ^ W[t-11] ^ W[t-13], 1);</span>
+<span class="code-line"><span class="hl-c">        W[t+0] = rol(W[t-3] ^ W[t-8] ^ W[t-14] ^ W[t-16], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+1] = rol(W[t-2] ^ W[t-7] ^ W[t-13] ^ W[t-15], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+2] = rol(W[t-1] ^ W[t-6] ^ W[t-12] ^ W[t-14], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+3] = rol(W[t]   ^ W[t-5] ^ W[t-11] ^ W[t-13], 1);</span></span>
 <span class="code-line"></span>
-<span class="code-line">        we'll actually calculate this:</span>
+<span class="code-line"><span class="hl-c">        we'll actually calculate this:</span></span>
 <span class="code-line"></span>
-<span class="code-line">        W[t+0] = rol(W[t-3] ^ W[t-8] ^ W[t-14] ^ W[t-16], 1);</span>
-<span class="code-line">        W[t+1] = rol(W[t-2] ^ W[t-7] ^ W[t-13] ^ W[t-15], 1);</span>
-<span class="code-line">        W[t+2] = rol(W[t-1] ^ W[t-6] ^ W[t-12] ^ W[t-14], 1);</span>
-<span class="code-line">        W[t+3] = rol(  0    ^ W[t-5] ^ W[t-11] ^ W[t-13], 1);</span>
-<span class="code-line">        W[t+3] ^= rol(W[t+0], 1);</span>
+<span class="code-line"><span class="hl-c">        W[t+0] = rol(W[t-3] ^ W[t-8] ^ W[t-14] ^ W[t-16], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+1] = rol(W[t-2] ^ W[t-7] ^ W[t-13] ^ W[t-15], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+2] = rol(W[t-1] ^ W[t-6] ^ W[t-12] ^ W[t-14], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+3] = rol(  0    ^ W[t-5] ^ W[t-11] ^ W[t-13], 1);</span></span>
+<span class="code-line"><span class="hl-c">        W[t+3] ^= rol(W[t+0], 1);</span></span>
 <span class="code-line"></span>
-<span class="code-line">        the parameters are:</span>
+<span class="code-line"><span class="hl-c">        the parameters are:</span></span>
 <span class="code-line"></span>
-<span class="code-line">        W0 = &amp;W[t-16];</span>
-<span class="code-line">        W1 = &amp;W[t-12];</span>
-<span class="code-line">        W2 = &amp;W[t- 8];</span>
-<span class="code-line">        W3 = &amp;W[t- 4];</span>
+<span class="code-line"><span class="hl-c">        W0 = &amp;W[t-16];</span></span>
+<span class="code-line"><span class="hl-c">        W1 = &amp;W[t-12];</span></span>
+<span class="code-line"><span class="hl-c">        W2 = &amp;W[t- 8];</span></span>
+<span class="code-line"><span class="hl-c">        W3 = &amp;W[t- 4];</span></span>
 <span class="code-line"></span>
-<span class="code-line">        and on output:</span>
-<span class="code-line">                prepared = W0 + K</span>
-<span class="code-line">                W0 = W[t]..W[t+3]</span>
-<span class="code-line">*/</span>
+<span class="code-line"><span class="hl-c">        and on output:</span></span>
+<span class="code-line"><span class="hl-c">                prepared = W0 + K</span></span>
+<span class="code-line"><span class="hl-c">                W0 = W[t]..W[t+3]</span></span>
+<span class="code-line"><span class="hl-c">*/</span></span>
 <span class="code-line"></span>
-<span class="code-line">/* note that there is a step here where i want to do a rol by 1, which</span>
-<span class="code-line"> * normally would look like this:</span>
-<span class="code-line"> *</span>
-<span class="code-line"> * r1 = psrld r0,$31</span>
-<span class="code-line"> * r0 = pslld r0,$1</span>
-<span class="code-line"> * r0 = por r0,r1</span>
-<span class="code-line"> *</span>
-<span class="code-line"> * but instead i do this:</span>
-<span class="code-line"> *</span>
-<span class="code-line"> * r1 = pcmpltd r0,zero</span>
-<span class="code-line"> * r0 = paddd r0,r0</span>
-<span class="code-line"> * r0 = psub r0,r1</span>
-<span class="code-line"> *</span>
-<span class="code-line"> * because pcmpltd and paddd are availabe in both MMX units on</span>
-<span class="code-line"> * efficeon, pentium-m, and opteron but shifts are available in</span>
-<span class="code-line"> * only one unit.</span>
-<span class="code-line"> */</span>
-<span class="code-line">#define prep(prep, XW0, XW1, XW2, XW3, K)                                      \</span>
-<span class="code-line">  do {                                                                         \</span>
+<span class="code-line"><span class="hl-c">/* note that there is a step here where i want to do a rol by 1, which</span></span>
+<span class="code-line"><span class="hl-c"> * normally would look like this:</span></span>
+<span class="code-line"><span class="hl-c"> *</span></span>
+<span class="code-line"><span class="hl-c"> * r1 = psrld r0,$31</span></span>
+<span class="code-line"><span class="hl-c"> * r0 = pslld r0,$1</span></span>
+<span class="code-line"><span class="hl-c"> * r0 = por r0,r1</span></span>
+<span class="code-line"><span class="hl-c"> *</span></span>
+<span class="code-line"><span class="hl-c"> * but instead i do this:</span></span>
+<span class="code-line"><span class="hl-c"> *</span></span>
+<span class="code-line"><span class="hl-c"> * r1 = pcmpltd r0,zero</span></span>
+<span class="code-line"><span class="hl-c"> * r0 = paddd r0,r0</span></span>
+<span class="code-line"><span class="hl-c"> * r0 = psub r0,r1</span></span>
+<span class="code-line"><span class="hl-c"> *</span></span>
+<span class="code-line"><span class="hl-c"> * because pcmpltd and paddd are availabe in both MMX units on</span></span>
+<span class="code-line"><span class="hl-c"> * efficeon, pentium-m, and opteron but shifts are available in</span></span>
+<span class="code-line"><span class="hl-c"> * only one unit.</span></span>
+<span class="code-line"><span class="hl-c"> */</span></span>
+<span class="code-line"><span class="hl-m">#define prep(prep, XW0, XW1, XW2, XW3, K)                                      \</span></span>
+<span class="code-line">  <span class="hl-k">do</span> {                                                                         \</span>
 <span class="code-line">    __m128i r0, r1, r2, r3;                                                    \</span>
 <span class="code-line">                                                                               \</span>
-<span class="code-line">    /* load W[t-4] 16-byte aligned, and shift */                               \</span>
-<span class="code-line">    r3 = _mm_srli_si128((XW3), 4);                                             \</span>
+<span class="code-line">    <span class="hl-c">/* load W[t-4] 16-byte aligned, and shift */</span>                               \</span>
+<span class="code-line">    r3 = <span class="hl-f">_mm_srli_si128</span>((XW3), <span class="hl-s">4</span>);                                             \</span>
 <span class="code-line">    r0 = (XW0);                                                                \</span>
-<span class="code-line">    /* get high 64-bits of XW0 into low 64-bits */                             \</span>
-<span class="code-line">    r1 = _mm_shuffle_epi32((XW0), _MM_SHUFFLE(1, 0, 3, 2));                    \</span>
-<span class="code-line">    /* load high 64-bits of r1 */                                              \</span>
-<span class="code-line">    r1 = _mm_unpacklo_epi64(r1, (XW1));                                        \</span>
+<span class="code-line">    <span class="hl-c">/* get high 64-bits of XW0 into low 64-bits */</span>                             \</span>
+<span class="code-line">    r1 = <span class="hl-f">_mm_shuffle_epi32</span>((XW0), <span class="hl-f">_MM_SHUFFLE</span>(<span class="hl-s">1</span>, <span class="hl-s">0</span>, <span class="hl-s">3</span>, <span class="hl-s">2</span>));                    \</span>
+<span class="code-line">    <span class="hl-c">/* load high 64-bits of r1 */</span>                                              \</span>
+<span class="code-line">    r1 = <span class="hl-f">_mm_unpacklo_epi64</span>(r1, (XW1));                                        \</span>
 <span class="code-line">    r2 = (XW2);                                                                \</span>
 <span class="code-line">                                                                               \</span>
-<span class="code-line">    r0 = _mm_xor_si128(r1, r0);                                                \</span>
-<span class="code-line">    r2 = _mm_xor_si128(r3, r2);                                                \</span>
-<span class="code-line">    r0 = _mm_xor_si128(r2, r0);                                                \</span>
-<span class="code-line">    /* unrotated W[t]..W[t+2] in r0 ... still need W[t+3] */                   \</span>
+<span class="code-line">    r0 = <span class="hl-f">_mm_xor_si128</span>(r1, r0);                                                \</span>
+<span class="code-line">    r2 = <span class="hl-f">_mm_xor_si128</span>(r3, r2);                                                \</span>
+<span class="code-line">    r0 = <span class="hl-f">_mm_xor_si128</span>(r2, r0);                                                \</span>
+<span class="code-line">    <span class="hl-c">/* unrotated W[t]..W[t+2] in r0 ... still need W[t+3] */</span>                   \</span>
 <span class="code-line">                                                                               \</span>
-<span class="code-line">    r2 = _mm_slli_si128(r0, 12);                                               \</span>
-<span class="code-line">    r1 = _mm_cmplt_epi32(r0, _mm_setzero_si128());                             \</span>
-<span class="code-line">    r0 = _mm_add_epi32(r0, r0); /* shift left by 1 */                          \</span>
-<span class="code-line">    r0 = _mm_sub_epi32(r0, r1); /* r0 has W[t]..W[t+2] */                      \</span>
+<span class="code-line">    r2 = <span class="hl-f">_mm_slli_si128</span>(r0, <span class="hl-s">12</span>);                                               \</span>
+<span class="code-line">    r1 = <span class="hl-f">_mm_cmplt_epi32</span>(r0, <span class="hl-f">_mm_setzero_si128</span>());                             \</span>
+<span class="code-line">    r0 = <span class="hl-f">_mm_add_epi32</span>(r0, r0); <span class="hl-c">/* shift left by 1 */</span>                          \</span>
+<span class="code-line">    r0 = <span class="hl-f">_mm_sub_epi32</span>(r0, r1); <span class="hl-c">/* r0 has W[t]..W[t+2] */</span>                      \</span>
 <span class="code-line">                                                                               \</span>
-<span class="code-line">    r3 = _mm_srli_epi32(r2, 30);                                               \</span>
-<span class="code-line">    r2 = _mm_slli_epi32(r2, 2);                                                \</span>
+<span class="code-line">    r3 = <span class="hl-f">_mm_srli_epi32</span>(r2, <span class="hl-s">30</span>);                                               \</span>
+<span class="code-line">    r2 = <span class="hl-f">_mm_slli_epi32</span>(r2, <span class="hl-s">2</span>);                                                \</span>
 <span class="code-line">                                                                               \</span>
-<span class="code-line">    r0 = _mm_xor_si128(r0, r3);                                                \</span>
-<span class="code-line">    r0 = _mm_xor_si128(r0, r2); /* r0 now has W[t+3] */                        \</span>
+<span class="code-line">    r0 = <span class="hl-f">_mm_xor_si128</span>(r0, r3);                                                \</span>
+<span class="code-line">    r0 = <span class="hl-f">_mm_xor_si128</span>(r0, r2); <span class="hl-c">/* r0 now has W[t+3] */</span>                        \</span>
 <span class="code-line">                                                                               \</span>
 <span class="code-line">    (XW0) = r0;                                                                \</span>
-<span class="code-line">    (prep).u128 = _mm_add_epi32(r0, (K).u128);                                 \</span>
-<span class="code-line">  } while (0)</span>
+<span class="code-line">    (prep).u128 = <span class="hl-f">_mm_add_epi32</span>(r0, (K).u128);                                 \</span>
+<span class="code-line">  } <span class="hl-k">while</span> (<span class="hl-s">0</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">static inline uint32_t f00_19(uint32_t x, uint32_t y, uint32_t z) {</span>
-<span class="code-line">  /* FIPS 180-2 says this: (x &amp; y) ^ (~x &amp; z)</span>
-<span class="code-line">   * but we can calculate it in fewer steps.</span>
-<span class="code-line">   */</span>
-<span class="code-line">  return ((y ^ z) &amp; x) ^ z;</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">inline</span> <span class="hl-t">uint32_t</span> <span class="hl-f">f00_19</span>(<span class="hl-t">uint32_t</span> x, <span class="hl-t">uint32_t</span> y, <span class="hl-t">uint32_t</span> z) {</span>
+<span class="code-line">  <span class="hl-c">/* FIPS 180-2 says this: (x &amp; y) ^ (~x &amp; z)</span></span>
+<span class="code-line"><span class="hl-c">   * but we can calculate it in fewer steps.</span></span>
+<span class="code-line"><span class="hl-c">   */</span></span>
+<span class="code-line">  <span class="hl-k">return</span> ((y ^ z) &amp; x) ^ z;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static inline uint32_t f20_39(uint32_t x, uint32_t y, uint32_t z) {</span>
-<span class="code-line">  return (x ^ z) ^ y;</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">inline</span> <span class="hl-t">uint32_t</span> <span class="hl-f">f20_39</span>(<span class="hl-t">uint32_t</span> x, <span class="hl-t">uint32_t</span> y, <span class="hl-t">uint32_t</span> z) {</span>
+<span class="code-line">  <span class="hl-k">return</span> (x ^ z) ^ y;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static inline uint32_t f40_59(uint32_t x, uint32_t y, uint32_t z) {</span>
-<span class="code-line">  /* FIPS 180-2 says this: (x &amp; y) ^ (x &amp; z) ^ (y &amp; z)</span>
-<span class="code-line">   * but we can calculate it in fewer steps.</span>
-<span class="code-line">   */</span>
-<span class="code-line">  return (x &amp; z) | ((x | z) &amp; y);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">inline</span> <span class="hl-t">uint32_t</span> <span class="hl-f">f40_59</span>(<span class="hl-t">uint32_t</span> x, <span class="hl-t">uint32_t</span> y, <span class="hl-t">uint32_t</span> z) {</span>
+<span class="code-line">  <span class="hl-c">/* FIPS 180-2 says this: (x &amp; y) ^ (x &amp; z) ^ (y &amp; z)</span></span>
+<span class="code-line"><span class="hl-c">   * but we can calculate it in fewer steps.</span></span>
+<span class="code-line"><span class="hl-c">   */</span></span>
+<span class="code-line">  <span class="hl-k">return</span> (x &amp; z) | ((x | z) &amp; y);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static inline uint32_t f60_79(uint32_t x, uint32_t y, uint32_t z) {</span>
-<span class="code-line">  return f20_39(x, y, z);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-k">inline</span> <span class="hl-t">uint32_t</span> <span class="hl-f">f60_79</span>(<span class="hl-t">uint32_t</span> x, <span class="hl-t">uint32_t</span> y, <span class="hl-t">uint32_t</span> z) {</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-f">f20_39</span>(x, y, z);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">#define step(nn_mm, xa, xb, xc, xd, xe, xt, input)                             \</span>
-<span class="code-line">  do {                                                                         \</span>
-<span class="code-line">    (xt) = (input) + f##nn_mm((xb), (xc), (xd));                               \</span>
-<span class="code-line">    (xb) = rol((xb), 30);                                                      \</span>
-<span class="code-line">    (xt) += ((xe) + rol((xa), 5));                                             \</span>
-<span class="code-line">  } while (0)</span>
+<span class="code-line"><span class="hl-m">#define step(nn_mm, xa, xb, xc, xd, xe, xt, input)                             \</span></span>
+<span class="code-line">  <span class="hl-k">do</span> {                                                                         \</span>
+<span class="code-line">    (xt) = (input) + f##<span class="hl-f">nn_mm</span>((xb), (xc), (xd));                               \</span>
+<span class="code-line">    (xb) = <span class="hl-f">rol</span>((xb), <span class="hl-s">30</span>);                                                      \</span>
+<span class="code-line">    (xt) += ((xe) + <span class="hl-f">rol</span>((xa), <span class="hl-s">5</span>));                                             \</span>
+<span class="code-line">  } <span class="hl-k">while</span> (<span class="hl-s">0</span>)</span>
 <span class="code-line"></span>
 <span class="code-line">[[maybe_unused]]</span>
-<span class="code-line">static void sha1_sse_step(uint32_t *restrict H, const uint32_t *restrict inputu,</span>
-<span class="code-line">                          size_t num_steps) {</span>
-<span class="code-line">  const __m128i *restrict input = (const __m128i *)inputu;</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> <span class="hl-f">sha1_sse_step</span>(<span class="hl-t">uint32_t</span> *<span class="hl-k">restrict</span> H, <span class="hl-k">const</span> <span class="hl-t">uint32_t</span> *<span class="hl-k">restrict</span> inputu,</span>
+<span class="code-line">                          <span class="hl-t">size_t</span> num_steps) {</span>
+<span class="code-line">  <span class="hl-k">const</span> __m128i *<span class="hl-k">restrict</span> input = (<span class="hl-k">const</span> __m128i *)inputu;</span>
 <span class="code-line">  __m128i W0, W1, W2, W3;</span>
 <span class="code-line">  v4si prep0, prep1, prep2;</span>
-<span class="code-line">  uint32_t a, b, c, d, e, t;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> a, b, c, d, e, t;</span>
 <span class="code-line"></span>
-<span class="code-line">  a = H[0];</span>
-<span class="code-line">  b = H[1];</span>
-<span class="code-line">  c = H[2];</span>
-<span class="code-line">  d = H[3];</span>
-<span class="code-line">  e = H[4];</span>
+<span class="code-line">  a = H[<span class="hl-s">0</span>];</span>
+<span class="code-line">  b = H[<span class="hl-s">1</span>];</span>
+<span class="code-line">  c = H[<span class="hl-s">2</span>];</span>
+<span class="code-line">  d = H[<span class="hl-s">3</span>];</span>
+<span class="code-line">  e = H[<span class="hl-s">4</span>];</span>
 <span class="code-line"></span>
-<span class="code-line">  /* i've tried arranging the SSE2 code to be 4, 8, 12, and 16</span>
-<span class="code-line">   * steps ahead of the integer code.  12 steps ahead seems</span>
-<span class="code-line">   * to produce the best performance. -dean</span>
-<span class="code-line">   */</span>
-<span class="code-line">  W0 = load(&amp;input[0]);</span>
-<span class="code-line">  prep00_15(prep0, W0); /* prepare for 00 through 03 */</span>
-<span class="code-line">  W1 = load(&amp;input[1]);</span>
-<span class="code-line">  prep00_15(prep1, W1); /* prepare for 04 through 07 */</span>
-<span class="code-line">  W2 = load(&amp;input[2]);</span>
-<span class="code-line">  prep00_15(prep2, W2); /* prepare for 08 through 11 */</span>
-<span class="code-line">  for (;;) {</span>
-<span class="code-line">    W3 = load(&amp;input[3]);</span>
-<span class="code-line">    step(00_19, a, b, c, d, e, t, prep0.u32[0]); /* 00 */</span>
-<span class="code-line">    step(00_19, t, a, b, c, d, e, prep0.u32[1]); /* 01 */</span>
-<span class="code-line">    step(00_19, e, t, a, b, c, d, prep0.u32[2]); /* 02 */</span>
-<span class="code-line">    step(00_19, d, e, t, a, b, c, prep0.u32[3]); /* 03 */</span>
-<span class="code-line">    prep00_15(prep0, W3);</span>
-<span class="code-line">    step(00_19, c, d, e, t, a, b, prep1.u32[0]); /* 04 */</span>
-<span class="code-line">    step(00_19, b, c, d, e, t, a, prep1.u32[1]); /* 05 */</span>
-<span class="code-line">    step(00_19, a, b, c, d, e, t, prep1.u32[2]); /* 06 */</span>
-<span class="code-line">    step(00_19, t, a, b, c, d, e, prep1.u32[3]); /* 07 */</span>
-<span class="code-line">    prep(prep1, W0, W1, W2, W3, K00_19);         /* prepare for 16 through 19 */</span>
-<span class="code-line">    step(00_19, e, t, a, b, c, d, prep2.u32[0]); /* 08 */</span>
-<span class="code-line">    step(00_19, d, e, t, a, b, c, prep2.u32[1]); /* 09 */</span>
-<span class="code-line">    step(00_19, c, d, e, t, a, b, prep2.u32[2]); /* 10 */</span>
-<span class="code-line">    step(00_19, b, c, d, e, t, a, prep2.u32[3]); /* 11 */</span>
-<span class="code-line">    prep(prep2, W1, W2, W3, W0, K20_39);         /* prepare for 20 through 23 */</span>
-<span class="code-line">    step(00_19, a, b, c, d, e, t, prep0.u32[0]); /* 12 */</span>
-<span class="code-line">    step(00_19, t, a, b, c, d, e, prep0.u32[1]); /* 13 */</span>
-<span class="code-line">    step(00_19, e, t, a, b, c, d, prep0.u32[2]); /* 14 */</span>
-<span class="code-line">    step(00_19, d, e, t, a, b, c, prep0.u32[3]); /* 15 */</span>
-<span class="code-line">    prep(prep0, W2, W3, W0, W1, K20_39);</span>
-<span class="code-line">    step(00_19, c, d, e, t, a, b, prep1.u32[0]); /* 16 */</span>
-<span class="code-line">    step(00_19, b, c, d, e, t, a, prep1.u32[1]); /* 17 */</span>
-<span class="code-line">    step(00_19, a, b, c, d, e, t, prep1.u32[2]); /* 18 */</span>
-<span class="code-line">    step(00_19, t, a, b, c, d, e, prep1.u32[3]); /* 19 */</span>
+<span class="code-line">  <span class="hl-c">/* i've tried arranging the SSE2 code to be 4, 8, 12, and 16</span></span>
+<span class="code-line"><span class="hl-c">   * steps ahead of the integer code.  12 steps ahead seems</span></span>
+<span class="code-line"><span class="hl-c">   * to produce the best performance. -dean</span></span>
+<span class="code-line"><span class="hl-c">   */</span></span>
+<span class="code-line">  W0 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">0</span>]);</span>
+<span class="code-line">  <span class="hl-f">prep00_15</span>(prep0, W0); <span class="hl-c">/* prepare for 00 through 03 */</span></span>
+<span class="code-line">  W1 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">1</span>]);</span>
+<span class="code-line">  <span class="hl-f">prep00_15</span>(prep1, W1); <span class="hl-c">/* prepare for 04 through 07 */</span></span>
+<span class="code-line">  W2 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">2</span>]);</span>
+<span class="code-line">  <span class="hl-f">prep00_15</span>(prep2, W2); <span class="hl-c">/* prepare for 08 through 11 */</span></span>
+<span class="code-line">  <span class="hl-k">for</span> (;;) {</span>
+<span class="code-line">    W3 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">3</span>]);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 00 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 01 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 02 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 03 */</span></span>
+<span class="code-line">    <span class="hl-f">prep00_15</span>(prep0, W3);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 04 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 05 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 06 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 07 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep1, W0, W1, W2, W3, K00_19);         <span class="hl-c">/* prepare for 16 through 19 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, e, t, a, b, c, d, prep2.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 08 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, d, e, t, a, b, c, prep2.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 09 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, c, d, e, t, a, b, prep2.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 10 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, b, c, d, e, t, a, prep2.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 11 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep2, W1, W2, W3, W0, K20_39);         <span class="hl-c">/* prepare for 20 through 23 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 12 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 13 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 14 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 15 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep0, W2, W3, W0, W1, K20_39);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 16 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 17 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 18 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">00_19</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 19 */</span></span>
 <span class="code-line"></span>
-<span class="code-line">    prep(prep1, W3, W0, W1, W2, K20_39);</span>
-<span class="code-line">    step(20_39, e, t, a, b, c, d, prep2.u32[0]); /* 20 */</span>
-<span class="code-line">    step(20_39, d, e, t, a, b, c, prep2.u32[1]); /* 21 */</span>
-<span class="code-line">    step(20_39, c, d, e, t, a, b, prep2.u32[2]); /* 22 */</span>
-<span class="code-line">    step(20_39, b, c, d, e, t, a, prep2.u32[3]); /* 23 */</span>
-<span class="code-line">    prep(prep2, W0, W1, W2, W3, K20_39);</span>
-<span class="code-line">    step(20_39, a, b, c, d, e, t, prep0.u32[0]); /* 24 */</span>
-<span class="code-line">    step(20_39, t, a, b, c, d, e, prep0.u32[1]); /* 25 */</span>
-<span class="code-line">    step(20_39, e, t, a, b, c, d, prep0.u32[2]); /* 26 */</span>
-<span class="code-line">    step(20_39, d, e, t, a, b, c, prep0.u32[3]); /* 27 */</span>
-<span class="code-line">    prep(prep0, W1, W2, W3, W0, K20_39);</span>
-<span class="code-line">    step(20_39, c, d, e, t, a, b, prep1.u32[0]); /* 28 */</span>
-<span class="code-line">    step(20_39, b, c, d, e, t, a, prep1.u32[1]); /* 29 */</span>
-<span class="code-line">    step(20_39, a, b, c, d, e, t, prep1.u32[2]); /* 30 */</span>
-<span class="code-line">    step(20_39, t, a, b, c, d, e, prep1.u32[3]); /* 31 */</span>
-<span class="code-line">    prep(prep1, W2, W3, W0, W1, K40_59);</span>
-<span class="code-line">    step(20_39, e, t, a, b, c, d, prep2.u32[0]); /* 32 */</span>
-<span class="code-line">    step(20_39, d, e, t, a, b, c, prep2.u32[1]); /* 33 */</span>
-<span class="code-line">    step(20_39, c, d, e, t, a, b, prep2.u32[2]); /* 34 */</span>
-<span class="code-line">    step(20_39, b, c, d, e, t, a, prep2.u32[3]); /* 35 */</span>
-<span class="code-line">    prep(prep2, W3, W0, W1, W2, K40_59);</span>
-<span class="code-line">    step(20_39, a, b, c, d, e, t, prep0.u32[0]); /* 36 */</span>
-<span class="code-line">    step(20_39, t, a, b, c, d, e, prep0.u32[1]); /* 37 */</span>
-<span class="code-line">    step(20_39, e, t, a, b, c, d, prep0.u32[2]); /* 38 */</span>
-<span class="code-line">    step(20_39, d, e, t, a, b, c, prep0.u32[3]); /* 39 */</span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep1, W3, W0, W1, W2, K20_39);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, e, t, a, b, c, d, prep2.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 20 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, d, e, t, a, b, c, prep2.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 21 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, c, d, e, t, a, b, prep2.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 22 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, b, c, d, e, t, a, prep2.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 23 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep2, W0, W1, W2, W3, K20_39);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 24 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 25 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 26 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 27 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep0, W1, W2, W3, W0, K20_39);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 28 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 29 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 30 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 31 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep1, W2, W3, W0, W1, K40_59);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, e, t, a, b, c, d, prep2.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 32 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, d, e, t, a, b, c, prep2.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 33 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, c, d, e, t, a, b, prep2.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 34 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, b, c, d, e, t, a, prep2.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 35 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep2, W3, W0, W1, W2, K40_59);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 36 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 37 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 38 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">20_39</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 39 */</span></span>
 <span class="code-line"></span>
-<span class="code-line">    prep(prep0, W0, W1, W2, W3, K40_59);</span>
-<span class="code-line">    step(40_59, c, d, e, t, a, b, prep1.u32[0]); /* 40 */</span>
-<span class="code-line">    step(40_59, b, c, d, e, t, a, prep1.u32[1]); /* 41 */</span>
-<span class="code-line">    step(40_59, a, b, c, d, e, t, prep1.u32[2]); /* 42 */</span>
-<span class="code-line">    step(40_59, t, a, b, c, d, e, prep1.u32[3]); /* 43 */</span>
-<span class="code-line">    prep(prep1, W1, W2, W3, W0, K40_59);</span>
-<span class="code-line">    step(40_59, e, t, a, b, c, d, prep2.u32[0]); /* 44 */</span>
-<span class="code-line">    step(40_59, d, e, t, a, b, c, prep2.u32[1]); /* 45 */</span>
-<span class="code-line">    step(40_59, c, d, e, t, a, b, prep2.u32[2]); /* 46 */</span>
-<span class="code-line">    step(40_59, b, c, d, e, t, a, prep2.u32[3]); /* 47 */</span>
-<span class="code-line">    prep(prep2, W2, W3, W0, W1, K40_59);</span>
-<span class="code-line">    step(40_59, a, b, c, d, e, t, prep0.u32[0]); /* 48 */</span>
-<span class="code-line">    step(40_59, t, a, b, c, d, e, prep0.u32[1]); /* 49 */</span>
-<span class="code-line">    step(40_59, e, t, a, b, c, d, prep0.u32[2]); /* 50 */</span>
-<span class="code-line">    step(40_59, d, e, t, a, b, c, prep0.u32[3]); /* 51 */</span>
-<span class="code-line">    prep(prep0, W3, W0, W1, W2, K60_79);</span>
-<span class="code-line">    step(40_59, c, d, e, t, a, b, prep1.u32[0]); /* 52 */</span>
-<span class="code-line">    step(40_59, b, c, d, e, t, a, prep1.u32[1]); /* 53 */</span>
-<span class="code-line">    step(40_59, a, b, c, d, e, t, prep1.u32[2]); /* 54 */</span>
-<span class="code-line">    step(40_59, t, a, b, c, d, e, prep1.u32[3]); /* 55 */</span>
-<span class="code-line">    prep(prep1, W0, W1, W2, W3, K60_79);</span>
-<span class="code-line">    step(40_59, e, t, a, b, c, d, prep2.u32[0]); /* 56 */</span>
-<span class="code-line">    step(40_59, d, e, t, a, b, c, prep2.u32[1]); /* 57 */</span>
-<span class="code-line">    step(40_59, c, d, e, t, a, b, prep2.u32[2]); /* 58 */</span>
-<span class="code-line">    step(40_59, b, c, d, e, t, a, prep2.u32[3]); /* 59 */</span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep0, W0, W1, W2, W3, K40_59);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 40 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 41 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 42 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 43 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep1, W1, W2, W3, W0, K40_59);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, e, t, a, b, c, d, prep2.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 44 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, d, e, t, a, b, c, prep2.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 45 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, c, d, e, t, a, b, prep2.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 46 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, b, c, d, e, t, a, prep2.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 47 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep2, W2, W3, W0, W1, K40_59);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 48 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 49 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 50 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 51 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep0, W3, W0, W1, W2, K60_79);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 52 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 53 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 54 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 55 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep1, W0, W1, W2, W3, K60_79);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, e, t, a, b, c, d, prep2.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 56 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, d, e, t, a, b, c, prep2.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 57 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, c, d, e, t, a, b, prep2.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 58 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">40_59</span>, b, c, d, e, t, a, prep2.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 59 */</span></span>
 <span class="code-line"></span>
-<span class="code-line">    prep(prep2, W1, W2, W3, W0, K60_79);</span>
-<span class="code-line">    step(60_79, a, b, c, d, e, t, prep0.u32[0]); /* 60 */</span>
-<span class="code-line">    step(60_79, t, a, b, c, d, e, prep0.u32[1]); /* 61 */</span>
-<span class="code-line">    step(60_79, e, t, a, b, c, d, prep0.u32[2]); /* 62 */</span>
-<span class="code-line">    step(60_79, d, e, t, a, b, c, prep0.u32[3]); /* 63 */</span>
-<span class="code-line">    prep(prep0, W2, W3, W0, W1, K60_79);</span>
-<span class="code-line">    step(60_79, c, d, e, t, a, b, prep1.u32[0]); /* 64 */</span>
-<span class="code-line">    step(60_79, b, c, d, e, t, a, prep1.u32[1]); /* 65 */</span>
-<span class="code-line">    step(60_79, a, b, c, d, e, t, prep1.u32[2]); /* 66 */</span>
-<span class="code-line">    step(60_79, t, a, b, c, d, e, prep1.u32[3]); /* 67 */</span>
-<span class="code-line">    prep(prep1, W3, W0, W1, W2, K60_79);</span>
-<span class="code-line">    step(60_79, e, t, a, b, c, d, prep2.u32[0]); /* 68 */</span>
-<span class="code-line">    step(60_79, d, e, t, a, b, c, prep2.u32[1]); /* 69 */</span>
-<span class="code-line">    step(60_79, c, d, e, t, a, b, prep2.u32[2]); /* 70 */</span>
-<span class="code-line">    step(60_79, b, c, d, e, t, a, prep2.u32[3]); /* 71 */</span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep2, W1, W2, W3, W0, K60_79);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 60 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 61 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 62 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 63 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep0, W2, W3, W0, W1, K60_79);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 64 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 65 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 66 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 67 */</span></span>
+<span class="code-line">    <span class="hl-f">prep</span>(prep1, W3, W0, W1, W2, K60_79);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, e, t, a, b, c, d, prep2.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 68 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, d, e, t, a, b, c, prep2.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 69 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, c, d, e, t, a, b, prep2.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 70 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, b, c, d, e, t, a, prep2.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 71 */</span></span>
 <span class="code-line"></span>
 <span class="code-line">    --num_steps;</span>
-<span class="code-line">    if (num_steps == 0)</span>
-<span class="code-line">      break;</span>
+<span class="code-line">    <span class="hl-k">if</span> (num_steps == <span class="hl-s">0</span>)</span>
+<span class="code-line">      <span class="hl-k">break</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    input += 4;</span>
-<span class="code-line">    W0 = load(&amp;input[0]);</span>
-<span class="code-line">    prep00_15(prep2, W0); /* prepare for next 00 through 03 */</span>
-<span class="code-line">    W1 = load(&amp;input[1]);</span>
-<span class="code-line">    step(60_79, a, b, c, d, e, t, prep0.u32[0]); /* 72 */</span>
-<span class="code-line">    step(60_79, t, a, b, c, d, e, prep0.u32[1]); /* 73 */</span>
-<span class="code-line">    step(60_79, e, t, a, b, c, d, prep0.u32[2]); /* 74 */</span>
-<span class="code-line">    step(60_79, d, e, t, a, b, c, prep0.u32[3]); /* 75 */</span>
-<span class="code-line">    prep0 = prep2;        /* top of loop expects this in prep0 */</span>
-<span class="code-line">    prep00_15(prep2, W1); /* prepare for next 04 through 07 */</span>
-<span class="code-line">    W2 = load(&amp;input[2]);</span>
-<span class="code-line">    step(60_79, c, d, e, t, a, b, prep1.u32[0]); /* 76 */</span>
-<span class="code-line">    step(60_79, b, c, d, e, t, a, prep1.u32[1]); /* 77 */</span>
-<span class="code-line">    step(60_79, a, b, c, d, e, t, prep1.u32[2]); /* 78 */</span>
-<span class="code-line">    step(60_79, t, a, b, c, d, e, prep1.u32[3]); /* 79 */</span>
-<span class="code-line">    prep1 = prep2;        /* top of loop expects this in prep1 */</span>
-<span class="code-line">    prep00_15(prep2, W2); /* prepare for next 08 through 11 */</span>
-<span class="code-line">    /* e, t, a, b, c, d */</span>
-<span class="code-line">    H[0] += e;</span>
-<span class="code-line">    H[1] += t;</span>
-<span class="code-line">    H[2] += a;</span>
-<span class="code-line">    H[3] += b;</span>
-<span class="code-line">    H[4] += c;</span>
+<span class="code-line">    input += <span class="hl-s">4</span>;</span>
+<span class="code-line">    W0 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">0</span>]);</span>
+<span class="code-line">    <span class="hl-f">prep00_15</span>(prep2, W0); <span class="hl-c">/* prepare for next 00 through 03 */</span></span>
+<span class="code-line">    W1 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">1</span>]);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 72 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 73 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 74 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 75 */</span></span>
+<span class="code-line">    prep0 = prep2;        <span class="hl-c">/* top of loop expects this in prep0 */</span></span>
+<span class="code-line">    <span class="hl-f">prep00_15</span>(prep2, W1); <span class="hl-c">/* prepare for next 04 through 07 */</span></span>
+<span class="code-line">    W2 = <span class="hl-f">load</span>(&amp;input[<span class="hl-s">2</span>]);</span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 76 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 77 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 78 */</span></span>
+<span class="code-line">    <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 79 */</span></span>
+<span class="code-line">    prep1 = prep2;        <span class="hl-c">/* top of loop expects this in prep1 */</span></span>
+<span class="code-line">    <span class="hl-f">prep00_15</span>(prep2, W2); <span class="hl-c">/* prepare for next 08 through 11 */</span></span>
+<span class="code-line">    <span class="hl-c">/* e, t, a, b, c, d */</span></span>
+<span class="code-line">    H[<span class="hl-s">0</span>] += e;</span>
+<span class="code-line">    H[<span class="hl-s">1</span>] += t;</span>
+<span class="code-line">    H[<span class="hl-s">2</span>] += a;</span>
+<span class="code-line">    H[<span class="hl-s">3</span>] += b;</span>
+<span class="code-line">    H[<span class="hl-s">4</span>] += c;</span>
 <span class="code-line"></span>
-<span class="code-line">    a = H[0];</span>
-<span class="code-line">    b = H[1];</span>
-<span class="code-line">    c = H[2];</span>
-<span class="code-line">    d = H[3];</span>
-<span class="code-line">    e = H[4];</span>
+<span class="code-line">    a = H[<span class="hl-s">0</span>];</span>
+<span class="code-line">    b = H[<span class="hl-s">1</span>];</span>
+<span class="code-line">    c = H[<span class="hl-s">2</span>];</span>
+<span class="code-line">    d = H[<span class="hl-s">3</span>];</span>
+<span class="code-line">    e = H[<span class="hl-s">4</span>];</span>
 <span class="code-line">  }</span>
-<span class="code-line">  /* no more input to prepare */</span>
-<span class="code-line">  step(60_79, a, b, c, d, e, t, prep0.u32[0]); /* 72 */</span>
-<span class="code-line">  step(60_79, t, a, b, c, d, e, prep0.u32[1]); /* 73 */</span>
-<span class="code-line">  step(60_79, e, t, a, b, c, d, prep0.u32[2]); /* 74 */</span>
-<span class="code-line">  step(60_79, d, e, t, a, b, c, prep0.u32[3]); /* 75 */</span>
-<span class="code-line">  /* no more input to prepare */</span>
-<span class="code-line">  step(60_79, c, d, e, t, a, b, prep1.u32[0]); /* 76 */</span>
-<span class="code-line">  step(60_79, b, c, d, e, t, a, prep1.u32[1]); /* 77 */</span>
-<span class="code-line">  step(60_79, a, b, c, d, e, t, prep1.u32[2]); /* 78 */</span>
-<span class="code-line">  step(60_79, t, a, b, c, d, e, prep1.u32[3]); /* 79 */</span>
-<span class="code-line">  /* e, t, a, b, c, d */</span>
-<span class="code-line">  H[0] += e;</span>
-<span class="code-line">  H[1] += t;</span>
-<span class="code-line">  H[2] += a;</span>
-<span class="code-line">  H[3] += b;</span>
-<span class="code-line">  H[4] += c;</span>
+<span class="code-line">  <span class="hl-c">/* no more input to prepare */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, a, b, c, d, e, t, prep0.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 72 */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, t, a, b, c, d, e, prep0.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 73 */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, e, t, a, b, c, d, prep0.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 74 */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, d, e, t, a, b, c, prep0.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 75 */</span></span>
+<span class="code-line">  <span class="hl-c">/* no more input to prepare */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, c, d, e, t, a, b, prep1.u32[<span class="hl-s">0</span>]); <span class="hl-c">/* 76 */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, b, c, d, e, t, a, prep1.u32[<span class="hl-s">1</span>]); <span class="hl-c">/* 77 */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, a, b, c, d, e, t, prep1.u32[<span class="hl-s">2</span>]); <span class="hl-c">/* 78 */</span></span>
+<span class="code-line">  <span class="hl-f">step</span>(<span class="hl-s">60_79</span>, t, a, b, c, d, e, prep1.u32[<span class="hl-s">3</span>]); <span class="hl-c">/* 79 */</span></span>
+<span class="code-line">  <span class="hl-c">/* e, t, a, b, c, d */</span></span>
+<span class="code-line">  H[<span class="hl-s">0</span>] += e;</span>
+<span class="code-line">  H[<span class="hl-s">1</span>] += t;</span>
+<span class="code-line">  H[<span class="hl-s">2</span>] += a;</span>
+<span class="code-line">  H[<span class="hl-s">3</span>] += b;</span>
+<span class="code-line">  H[<span class="hl-s">4</span>] += c;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>
@@ -1005,27 +1005,27 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static bool is_piece_valid(uint8_t *piece, uint64_t piece_len,</span>
-<span class="code-line">                           uint8_t digest_expected[20]) {</span>
-<span class="code-line">  SHA1_CTX ctx = {0};</span>
-<span class="code-line">  SHA1Init(&amp;ctx);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> <span class="hl-t">bool</span> <span class="hl-f">is_piece_valid</span>(<span class="hl-t">uint8_t</span> *piece, <span class="hl-t">uint64_t</span> piece_len,</span>
+<span class="code-line">                           <span class="hl-t">uint8_t</span> digest_expected[<span class="hl-s">20</span>]) {</span>
+<span class="code-line">  SHA1_CTX ctx = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-f">SHA1Init</span>(&amp;ctx);</span>
 <span class="code-line"></span>
-<span class="code-line">  // Process as many SHA1 64 bytes chunks as possible.</span>
-<span class="code-line">  uint64_t len_rounded_down = (piece_len / 64) * 64;</span>
-<span class="code-line">  uint64_t rem = piece_len % 64;</span>
-<span class="code-line">  uint64_t steps = len_rounded_down / 64;</span>
-<span class="code-line">  sha1_sse_step(ctx.state, piece, steps);</span>
+<span class="code-line">  <span class="hl-c">// Process as many SHA1 64 bytes chunks as possible.</span></span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> len_rounded_down = (piece_len / <span class="hl-s">64</span>) * <span class="hl-s">64</span>;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> rem = piece_len % <span class="hl-s">64</span>;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> steps = len_rounded_down / <span class="hl-s">64</span>;</span>
+<span class="code-line">  <span class="hl-f">sha1_sse_step</span>(ctx.state, piece, steps);</span>
 <span class="code-line"></span>
-<span class="code-line">  // Process the excess.</span>
-<span class="code-line">  memcpy(ctx.buffer, piece + len_rounded_down, rem);</span>
+<span class="code-line">  <span class="hl-c">// Process the excess.</span></span>
+<span class="code-line">  <span class="hl-t">memcpy</span>(ctx.buffer, piece + len_rounded_down, rem);</span>
 <span class="code-line"></span>
-<span class="code-line">  // `count` is in bits: multiple the number of bytes by 8.</span>
-<span class="code-line">  ctx.count = piece_len * 8;</span>
+<span class="code-line">  <span class="hl-c">// `count` is in bits: multiple the number of bytes by 8.</span></span>
+<span class="code-line">  ctx.count = piece_len * <span class="hl-s">8</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t digest_actual[20] = {0};</span>
-<span class="code-line">  SHA1Final(digest_actual, &amp;ctx);</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> digest_actual[<span class="hl-s">20</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-f">SHA1Final</span>(digest_actual, &amp;ctx);</span>
 <span class="code-line"></span>
-<span class="code-line">  return !memcmp(digest_actual, digest_expected, 20);</span>
+<span class="code-line">  <span class="hl-k">return</span> !<span class="hl-t">memcmp</span>(digest_actual, digest_expected, <span class="hl-s">20</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <h3 id="results-1">
@@ -1038,7 +1038,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --warmup 3 './a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --warmup <span class="hl-s">3</span> <span class="hl-s">'./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span></span>
 <span class="code-line">Benchmark 1: ./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent</span>
 <span class="code-line">  Time (mean ± σ):      8.093 s ±  0.272 s    [User: 8.010 s, System: 0.060 s]</span>
 <span class="code-line">  Range (min … max):    7.784 s …  8.684 s    10 runs</span></code></pre>
@@ -1100,218 +1100,218 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// Process as many 64 bytes chunks as possible.</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// Process as many 64 bytes chunks as possible.</span></span>
 <span class="code-line">[[maybe_unused]]</span>
-<span class="code-line">static void sha1_sha_ext(uint32_t state[5], const uint8_t data[],</span>
-<span class="code-line">                         uint32_t length) {</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> <span class="hl-f">sha1_sha_ext</span>(<span class="hl-t">uint32_t</span> state[<span class="hl-s">5</span>], <span class="hl-k">const</span> <span class="hl-t">uint8_t</span> data[],</span>
+<span class="code-line">                         <span class="hl-t">uint32_t</span> length) {</span>
 <span class="code-line">  __m128i ABCD, ABCD_SAVE, E0, E0_SAVE, E1;</span>
 <span class="code-line">  __m128i MSG0, MSG1, MSG2, MSG3;</span>
-<span class="code-line">  const __m128i MASK =</span>
-<span class="code-line">      // As 16 u8: `0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15`.</span>
-<span class="code-line">      _mm_set_epi64x(0x0001020304050607ULL, 0x08090a0b0c0d0e0fULL);</span>
+<span class="code-line">  <span class="hl-k">const</span> __m128i MASK =</span>
+<span class="code-line">      <span class="hl-c">// As 16 u8: `0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15`.</span></span>
+<span class="code-line">      <span class="hl-f">_mm_set_epi64x</span>(<span class="hl-s">0x0001020304050607ULL</span>, <span class="hl-s">0x08090a0b0c0d0e0fULL</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  /* Load initial values */</span>
-<span class="code-line">  ABCD = _mm_loadu_si128((const __m128i *)(void *)state);</span>
-<span class="code-line">  E0 = _mm_set_epi32((int)state[4], 0, 0, 0);</span>
+<span class="code-line">  <span class="hl-c">/* Load initial values */</span></span>
+<span class="code-line">  ABCD = <span class="hl-f">_mm_loadu_si128</span>((<span class="hl-k">const</span> __m128i *)(<span class="hl-t">void</span> *)state);</span>
+<span class="code-line">  E0 = <span class="hl-f">_mm_set_epi32</span>((<span class="hl-t">int</span>)state[<span class="hl-s">4</span>], <span class="hl-s">0</span>, <span class="hl-s">0</span>, <span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  // Transform state to big-endian.</span>
-<span class="code-line">  ABCD = _mm_shuffle_epi32(ABCD, 0x1B);</span>
+<span class="code-line">  <span class="hl-c">// Transform state to big-endian.</span></span>
+<span class="code-line">  ABCD = <span class="hl-f">_mm_shuffle_epi32</span>(ABCD, <span class="hl-s">0x1B</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  while (length &gt;= 64) {</span>
-<span class="code-line">    /* Save current state  */</span>
+<span class="code-line">  <span class="hl-k">while</span> (length &gt;= <span class="hl-s">64</span>) {</span>
+<span class="code-line">    <span class="hl-c">/* Save current state  */</span></span>
 <span class="code-line">    ABCD_SAVE = ABCD;</span>
 <span class="code-line">    E0_SAVE = E0;</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 0-3 */</span>
-<span class="code-line">    // Load `data[0:16]`.</span>
-<span class="code-line">    MSG0 = _mm_loadu_si128((const __m128i *)(void *)(data + 0));</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 0-3 */</span></span>
+<span class="code-line">    <span class="hl-c">// Load `data[0:16]`.</span></span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_loadu_si128</span>((<span class="hl-k">const</span> __m128i *)(<span class="hl-t">void</span> *)(data + <span class="hl-s">0</span>));</span>
 <span class="code-line"></span>
-<span class="code-line">    // Convert MSG0 to big-endian.</span>
-<span class="code-line">    MSG0 = _mm_shuffle_epi8(MSG0, MASK);</span>
-<span class="code-line">    // E0 += MSG0</span>
-<span class="code-line">    E0 = _mm_add_epi32(E0, MSG0);</span>
+<span class="code-line">    <span class="hl-c">// Convert MSG0 to big-endian.</span></span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_shuffle_epi8</span>(MSG0, MASK);</span>
+<span class="code-line">    <span class="hl-c">// E0 += MSG0</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_add_epi32</span>(E0, MSG0);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    //  Perform 4 rounds of SHA1 operation.</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 0);</span>
+<span class="code-line">    <span class="hl-c">//  Perform 4 rounds of SHA1 operation.</span></span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 4-7 */</span>
-<span class="code-line">    // Load `data[16:32]`.</span>
-<span class="code-line">    MSG1 = _mm_loadu_si128((const __m128i *)(void *)(data + 16));</span>
-<span class="code-line">    // Convert to big-endian.</span>
-<span class="code-line">    MSG1 = _mm_shuffle_epi8(MSG1, MASK);</span>
-<span class="code-line">    // Compute the SHA1 state variable E after 4 rounds.</span>
-<span class="code-line">    // It is added to the source operand (`E1`).</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG1);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 4-7 */</span></span>
+<span class="code-line">    <span class="hl-c">// Load `data[16:32]`.</span></span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_loadu_si128</span>((<span class="hl-k">const</span> __m128i *)(<span class="hl-t">void</span> *)(data + <span class="hl-s">16</span>));</span>
+<span class="code-line">    <span class="hl-c">// Convert to big-endian.</span></span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_shuffle_epi8</span>(MSG1, MASK);</span>
+<span class="code-line">    <span class="hl-c">// Compute the SHA1 state variable E after 4 rounds.</span></span>
+<span class="code-line">    <span class="hl-c">// It is added to the source operand (`E1`).</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG1);</span>
 <span class="code-line">    E0 = ABCD;</span>
 <span class="code-line"></span>
-<span class="code-line">    //  Perform 4 rounds of SHA1 operation.</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 0);</span>
-<span class="code-line">    // Perform the intermediate calculation for the next four SHA1 message dwords (128 bits).</span>
-<span class="code-line">    MSG0 = _mm_sha1msg1_epu32(MSG0, MSG1);</span>
+<span class="code-line">    <span class="hl-c">//  Perform 4 rounds of SHA1 operation.</span></span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">0</span>);</span>
+<span class="code-line">    <span class="hl-c">// Perform the intermediate calculation for the next four SHA1 message dwords (128 bits).</span></span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG0, MSG1);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 8-11 */</span>
-<span class="code-line">    // Load `data[32:48]`.</span>
-<span class="code-line">    MSG2 = _mm_loadu_si128((const __m128i *)(void *)(data + 32));</span>
-<span class="code-line">    // Convert to big-endian.</span>
-<span class="code-line">    MSG2 = _mm_shuffle_epi8(MSG2, MASK);</span>
-<span class="code-line">    // Compute the SHA1 state variable E after 4 rounds.</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG2);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 8-11 */</span></span>
+<span class="code-line">    <span class="hl-c">// Load `data[32:48]`.</span></span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_loadu_si128</span>((<span class="hl-k">const</span> __m128i *)(<span class="hl-t">void</span> *)(data + <span class="hl-s">32</span>));</span>
+<span class="code-line">    <span class="hl-c">// Convert to big-endian.</span></span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_shuffle_epi8</span>(MSG2, MASK);</span>
+<span class="code-line">    <span class="hl-c">// Compute the SHA1 state variable E after 4 rounds.</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG2);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 0);</span>
-<span class="code-line">    MSG1 = _mm_sha1msg1_epu32(MSG1, MSG2);</span>
-<span class="code-line">    MSG0 = _mm_xor_si128(MSG0, MSG2);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">0</span>);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG1, MSG2);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_xor_si128</span>(MSG0, MSG2);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 12-15 */</span>
-<span class="code-line">    // Load `data[48:64]`.</span>
-<span class="code-line">    MSG3 = _mm_loadu_si128((const __m128i *)(void *)(data + 48));</span>
-<span class="code-line">    // Convert to big-endian.</span>
-<span class="code-line">    MSG3 = _mm_shuffle_epi8(MSG3, MASK);</span>
-<span class="code-line">    // Compute the SHA1 state variable E after 4 rounds.</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG3);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 12-15 */</span></span>
+<span class="code-line">    <span class="hl-c">// Load `data[48:64]`.</span></span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_loadu_si128</span>((<span class="hl-k">const</span> __m128i *)(<span class="hl-t">void</span> *)(data + <span class="hl-s">48</span>));</span>
+<span class="code-line">    <span class="hl-c">// Convert to big-endian.</span></span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_shuffle_epi8</span>(MSG3, MASK);</span>
+<span class="code-line">    <span class="hl-c">// Compute the SHA1 state variable E after 4 rounds.</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG3);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    // Perform a final calculation for the next four SHA1 message dwords.</span>
-<span class="code-line">    MSG0 = _mm_sha1msg2_epu32(MSG0, MSG3);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 0);</span>
-<span class="code-line">    MSG2 = _mm_sha1msg1_epu32(MSG2, MSG3);</span>
-<span class="code-line">    MSG1 = _mm_xor_si128(MSG1, MSG3);</span>
+<span class="code-line">    <span class="hl-c">// Perform a final calculation for the next four SHA1 message dwords.</span></span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG0, MSG3);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">0</span>);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG2, MSG3);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_xor_si128</span>(MSG1, MSG3);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 16-19 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG0);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 16-19 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG0);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG1 = _mm_sha1msg2_epu32(MSG1, MSG0);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 0);</span>
-<span class="code-line">    MSG3 = _mm_sha1msg1_epu32(MSG3, MSG0);</span>
-<span class="code-line">    MSG2 = _mm_xor_si128(MSG2, MSG0);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG1, MSG0);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">0</span>);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG3, MSG0);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_xor_si128</span>(MSG2, MSG0);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 20-23 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG1);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 20-23 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG1);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG2 = _mm_sha1msg2_epu32(MSG2, MSG1);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 1);</span>
-<span class="code-line">    MSG0 = _mm_sha1msg1_epu32(MSG0, MSG1);</span>
-<span class="code-line">    MSG3 = _mm_xor_si128(MSG3, MSG1);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG2, MSG1);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">1</span>);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG0, MSG1);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_xor_si128</span>(MSG3, MSG1);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 24-27 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG2);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 24-27 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG2);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG3 = _mm_sha1msg2_epu32(MSG3, MSG2);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 1);</span>
-<span class="code-line">    MSG1 = _mm_sha1msg1_epu32(MSG1, MSG2);</span>
-<span class="code-line">    MSG0 = _mm_xor_si128(MSG0, MSG2);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG3, MSG2);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">1</span>);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG1, MSG2);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_xor_si128</span>(MSG0, MSG2);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 28-31 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG3);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 28-31 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG3);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG0 = _mm_sha1msg2_epu32(MSG0, MSG3);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 1);</span>
-<span class="code-line">    MSG2 = _mm_sha1msg1_epu32(MSG2, MSG3);</span>
-<span class="code-line">    MSG1 = _mm_xor_si128(MSG1, MSG3);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG0, MSG3);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">1</span>);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG2, MSG3);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_xor_si128</span>(MSG1, MSG3);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 32-35 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG0);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 32-35 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG0);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG1 = _mm_sha1msg2_epu32(MSG1, MSG0);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 1);</span>
-<span class="code-line">    MSG3 = _mm_sha1msg1_epu32(MSG3, MSG0);</span>
-<span class="code-line">    MSG2 = _mm_xor_si128(MSG2, MSG0);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG1, MSG0);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">1</span>);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG3, MSG0);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_xor_si128</span>(MSG2, MSG0);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 36-39 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG1);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 36-39 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG1);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG2 = _mm_sha1msg2_epu32(MSG2, MSG1);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 1);</span>
-<span class="code-line">    MSG0 = _mm_sha1msg1_epu32(MSG0, MSG1);</span>
-<span class="code-line">    MSG3 = _mm_xor_si128(MSG3, MSG1);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG2, MSG1);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">1</span>);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG0, MSG1);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_xor_si128</span>(MSG3, MSG1);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 40-43 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG2);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 40-43 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG2);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG3 = _mm_sha1msg2_epu32(MSG3, MSG2);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 2);</span>
-<span class="code-line">    MSG1 = _mm_sha1msg1_epu32(MSG1, MSG2);</span>
-<span class="code-line">    MSG0 = _mm_xor_si128(MSG0, MSG2);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG3, MSG2);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">2</span>);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG1, MSG2);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_xor_si128</span>(MSG0, MSG2);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 44-47 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG3);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 44-47 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG3);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG0 = _mm_sha1msg2_epu32(MSG0, MSG3);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 2);</span>
-<span class="code-line">    MSG2 = _mm_sha1msg1_epu32(MSG2, MSG3);</span>
-<span class="code-line">    MSG1 = _mm_xor_si128(MSG1, MSG3);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG0, MSG3);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">2</span>);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG2, MSG3);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_xor_si128</span>(MSG1, MSG3);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 48-51 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG0);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 48-51 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG0);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG1 = _mm_sha1msg2_epu32(MSG1, MSG0);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 2);</span>
-<span class="code-line">    MSG3 = _mm_sha1msg1_epu32(MSG3, MSG0);</span>
-<span class="code-line">    MSG2 = _mm_xor_si128(MSG2, MSG0);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG1, MSG0);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">2</span>);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG3, MSG0);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_xor_si128</span>(MSG2, MSG0);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 52-55 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG1);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 52-55 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG1);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG2 = _mm_sha1msg2_epu32(MSG2, MSG1);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 2);</span>
-<span class="code-line">    MSG0 = _mm_sha1msg1_epu32(MSG0, MSG1);</span>
-<span class="code-line">    MSG3 = _mm_xor_si128(MSG3, MSG1);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG2, MSG1);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">2</span>);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG0, MSG1);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_xor_si128</span>(MSG3, MSG1);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 56-59 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG2);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 56-59 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG2);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG3 = _mm_sha1msg2_epu32(MSG3, MSG2);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 2);</span>
-<span class="code-line">    MSG1 = _mm_sha1msg1_epu32(MSG1, MSG2);</span>
-<span class="code-line">    MSG0 = _mm_xor_si128(MSG0, MSG2);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG3, MSG2);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">2</span>);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG1, MSG2);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_xor_si128</span>(MSG0, MSG2);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 60-63 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG3);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 60-63 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG3);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG0 = _mm_sha1msg2_epu32(MSG0, MSG3);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 3);</span>
-<span class="code-line">    MSG2 = _mm_sha1msg1_epu32(MSG2, MSG3);</span>
-<span class="code-line">    MSG1 = _mm_xor_si128(MSG1, MSG3);</span>
+<span class="code-line">    MSG0 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG0, MSG3);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">3</span>);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG2, MSG3);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_xor_si128</span>(MSG1, MSG3);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 64-67 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG0);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 64-67 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG0);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG1 = _mm_sha1msg2_epu32(MSG1, MSG0);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 3);</span>
-<span class="code-line">    MSG3 = _mm_sha1msg1_epu32(MSG3, MSG0);</span>
-<span class="code-line">    MSG2 = _mm_xor_si128(MSG2, MSG0);</span>
+<span class="code-line">    MSG1 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG1, MSG0);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">3</span>);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg1_epu32</span>(MSG3, MSG0);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_xor_si128</span>(MSG2, MSG0);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 68-71 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG1);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 68-71 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG1);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    MSG2 = _mm_sha1msg2_epu32(MSG2, MSG1);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 3);</span>
-<span class="code-line">    MSG3 = _mm_xor_si128(MSG3, MSG1);</span>
+<span class="code-line">    MSG2 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG2, MSG1);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">3</span>);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_xor_si128</span>(MSG3, MSG1);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 72-75 */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, MSG2);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 72-75 */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, MSG2);</span>
 <span class="code-line">    E1 = ABCD;</span>
-<span class="code-line">    MSG3 = _mm_sha1msg2_epu32(MSG3, MSG2);</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E0, 3);</span>
+<span class="code-line">    MSG3 = <span class="hl-f">_mm_sha1msg2_epu32</span>(MSG3, MSG2);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E0, <span class="hl-s">3</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Rounds 76-79 */</span>
-<span class="code-line">    E1 = _mm_sha1nexte_epu32(E1, MSG3);</span>
+<span class="code-line">    <span class="hl-c">/* Rounds 76-79 */</span></span>
+<span class="code-line">    E1 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E1, MSG3);</span>
 <span class="code-line">    E0 = ABCD;</span>
-<span class="code-line">    ABCD = (__m128i)_mm_sha1rnds4_epu32(ABCD, E1, 3);</span>
+<span class="code-line">    ABCD = (__m128i)<span class="hl-f">_mm_sha1rnds4_epu32</span>(ABCD, E1, <span class="hl-s">3</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    /* Combine state */</span>
-<span class="code-line">    E0 = _mm_sha1nexte_epu32(E0, E0_SAVE);</span>
-<span class="code-line">    // ABCD += ABCD_SAVE</span>
-<span class="code-line">    ABCD = _mm_add_epi32(ABCD, ABCD_SAVE);</span>
+<span class="code-line">    <span class="hl-c">/* Combine state */</span></span>
+<span class="code-line">    E0 = <span class="hl-f">_mm_sha1nexte_epu32</span>(E0, E0_SAVE);</span>
+<span class="code-line">    <span class="hl-c">// ABCD += ABCD_SAVE</span></span>
+<span class="code-line">    ABCD = <span class="hl-f">_mm_add_epi32</span>(ABCD, ABCD_SAVE);</span>
 <span class="code-line"></span>
-<span class="code-line">    data += 64;</span>
-<span class="code-line">    length -= 64;</span>
+<span class="code-line">    data += <span class="hl-s">64</span>;</span>
+<span class="code-line">    length -= <span class="hl-s">64</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  /* Save state */</span>
-<span class="code-line">  // Convert back to little-endian.</span>
-<span class="code-line">  ABCD = _mm_shuffle_epi32(ABCD, 0x1B);</span>
-<span class="code-line">  _mm_storeu_si128((__m128i *)(void *)state, ABCD);</span>
-<span class="code-line">  // Convert back to little-endian.</span>
-<span class="code-line">  state[4] = (uint32_t)_mm_extract_epi32(E0, 3);</span>
+<span class="code-line">  <span class="hl-c">/* Save state */</span></span>
+<span class="code-line">  <span class="hl-c">// Convert back to little-endian.</span></span>
+<span class="code-line">  ABCD = <span class="hl-f">_mm_shuffle_epi32</span>(ABCD, <span class="hl-s">0x1B</span>);</span>
+<span class="code-line">  <span class="hl-f">_mm_storeu_si128</span>((__m128i *)(<span class="hl-t">void</span> *)state, ABCD);</span>
+<span class="code-line">  <span class="hl-c">// Convert back to little-endian.</span></span>
+<span class="code-line">  state[<span class="hl-s">4</span>] = (<span class="hl-t">uint32_t</span>)<span class="hl-f">_mm_extract_epi32</span>(E0, <span class="hl-s">3</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>
@@ -1321,24 +1321,24 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static bool is_piece_valid(uint8_t *piece, uint64_t piece_len,</span>
-<span class="code-line">                           uint8_t digest_expected[20]) {</span>
-<span class="code-line">  SHA1_CTX ctx = {0};</span>
-<span class="code-line">  SHA1Init(&amp;ctx);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> <span class="hl-t">bool</span> <span class="hl-f">is_piece_valid</span>(<span class="hl-t">uint8_t</span> *piece, <span class="hl-t">uint64_t</span> piece_len,</span>
+<span class="code-line">                           <span class="hl-t">uint8_t</span> digest_expected[<span class="hl-s">20</span>]) {</span>
+<span class="code-line">  SHA1_CTX ctx = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-f">SHA1Init</span>(&amp;ctx);</span>
 <span class="code-line"></span>
-<span class="code-line">  // Process as many SHA1 64 bytes chunks as possible.</span>
-<span class="code-line">  uint64_t len_rounded_down = (piece_len / 64) * 64;</span>
-<span class="code-line">  uint64_t rem = piece_len % 64;</span>
-<span class="code-line">  sha1_sha_ext(ctx.state, piece, (uint32_t)len_rounded_down);</span>
+<span class="code-line">  <span class="hl-c">// Process as many SHA1 64 bytes chunks as possible.</span></span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> len_rounded_down = (piece_len / <span class="hl-s">64</span>) * <span class="hl-s">64</span>;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> rem = piece_len % <span class="hl-s">64</span>;</span>
+<span class="code-line">  <span class="hl-f">sha1_sha_ext</span>(ctx.state, piece, (<span class="hl-t">uint32_t</span>)len_rounded_down);</span>
 <span class="code-line"></span>
-<span class="code-line">  memcpy(ctx.buffer, piece + len_rounded_down, rem);</span>
+<span class="code-line">  <span class="hl-t">memcpy</span>(ctx.buffer, piece + len_rounded_down, rem);</span>
 <span class="code-line"></span>
-<span class="code-line">  ctx.count = piece_len * 8;</span>
+<span class="code-line">  ctx.count = piece_len * <span class="hl-s">8</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t digest_actual[20] = {0};</span>
-<span class="code-line">  SHA1Final(digest_actual, &amp;ctx);</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> digest_actual[<span class="hl-s">20</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-f">SHA1Final</span>(digest_actual, &amp;ctx);</span>
 <span class="code-line"></span>
-<span class="code-line">  return !memcmp(digest_actual, digest_expected, 20);</span>
+<span class="code-line">  <span class="hl-k">return</span> !<span class="hl-t">memcmp</span>(digest_actual, digest_expected, <span class="hl-s">20</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <h3 id="results-2">
@@ -1351,10 +1351,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup 3 './a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span>
-<span class="code-line">Benchmark 1: ./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent</span>
-<span class="code-line">  Time (mean ± σ):     866.9 ms ±  17.4 ms    [User: 809.6 ms, System: 54.4 ms]</span>
-<span class="code-line">  Range (min … max):   839.7 ms … 901.4 ms    10 runs</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup <span class="hl-s">3</span> <span class="hl-s">'./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span></span>
+<span class="code-line">Benchmark <span class="hl-s">1</span>: ./a.out ./NetBSD-9.<span class="hl-s">4</span>-amd64.iso ~/Downloads/NetBSD-9.<span class="hl-s">4</span>-amd64.iso.torrent</span>
+<span class="code-line">  Time (mean ± σ):     <span class="hl-s">866.9</span> ms ±  <span class="hl-s">17.4</span> ms    [User: <span class="hl-s">809.6</span> ms, System: <span class="hl-s">54.4</span> ms]</span>
+<span class="code-line">  Range (min … max):   <span class="hl-s">839.7</span> ms … <span class="hl-s">901.4</span> ms    <span class="hl-s">10</span> runs</span></code></pre>
 </div>
 <p>Now that's what I'm talking about, ~ <strong>571 MiB/s</strong>. Around a 10x speed-up compared to the basic SSE implementation! And now we are running under a second. Also the variability is much reduced which is nice.</p>
 <p>What about a release build (without Address Sanitizer), for comparison?</p>
@@ -1364,7 +1364,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --warmup 3 './a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --warmup <span class="hl-s">3</span> <span class="hl-s">'./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span></span>
 <span class="code-line">Benchmark 1: ./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent</span>
 <span class="code-line">  Time (mean ± σ):     617.8 ms ±  20.9 ms    [User: 573.6 ms, System: 42.2 ms]</span>
 <span class="code-line">  Range (min … max):   598.7 ms … 669.1 ms    10 runs</span></code></pre>
@@ -1376,7 +1376,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ hyperfine --warmup 3 './a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> hyperfine --warmup <span class="hl-s">3</span> <span class="hl-s">'./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span></span>
 <span class="code-line">Benchmark 1: ./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent</span>
 <span class="code-line">  Time (mean ± σ):     281.2 ms ±   5.4 ms    [User: 240.6 ms, System: 39.6 ms]</span>
 <span class="code-line">  Range (min … max):   276.1 ms … 294.3 ms    10 runs</span></code></pre>
@@ -1406,10 +1406,10 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup 3 './a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span>
-<span class="code-line">Benchmark 1: ./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent</span>
-<span class="code-line">  Time (mean ± σ):     281.5 ms ±   3.9 ms    [User: 245.7 ms, System: 35.1 ms]</span>
-<span class="code-line">  Range (min … max):   276.3 ms … 288.9 ms    10 runs</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"> $ hyperfine --warmup <span class="hl-s">3</span> <span class="hl-s">'./a.out ./NetBSD-9.4-amd64.iso ~/Downloads/NetBSD-9.4-amd64.iso.torrent'</span></span>
+<span class="code-line">Benchmark <span class="hl-s">1</span>: ./a.out ./NetBSD-9.<span class="hl-s">4</span>-amd64.iso ~/Downloads/NetBSD-9.<span class="hl-s">4</span>-amd64.iso.torrent</span>
+<span class="code-line">  Time (mean ± σ):     <span class="hl-s">281.5</span> ms ±   <span class="hl-s">3.9</span> ms    [User: <span class="hl-s">245.7</span> ms, System: <span class="hl-s">35.1</span> ms]</span>
+<span class="code-line">  Range (min … max):   <span class="hl-s">276.3</span> ms … <span class="hl-s">288.9</span> ms    <span class="hl-s">10</span> runs</span></code></pre>
 </div>
 <p>So, the performance is essentially identical to our version. Pretty good.</p>
 <p>OpenSSL picks at runtime the best code path based on what features the CPU supports. Interestingly on my system, even when compiled with <code>-march=native</code>, it does not decide to use the SHA extension, and instead goes for hand-optimized SIMD. That's mind-blowing that this SIMD code performs as well that dedicated silicon, including the cycles spent on the runtime check. So props to the developers!</p>

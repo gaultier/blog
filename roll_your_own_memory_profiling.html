@@ -220,20 +220,20 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;stdlib.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;stdlib.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">void b(int n) { malloc(n); }</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">b</span>(<span class="hl-t">int</span> n) { <span class="hl-t">malloc</span>(n); }</span>
 <span class="code-line"></span>
-<span class="code-line">void a(int n) {</span>
-<span class="code-line">  malloc(n);</span>
-<span class="code-line">  b(n);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">a</span>(<span class="hl-t">int</span> n) {</span>
+<span class="code-line">  <span class="hl-t">malloc</span>(n);</span>
+<span class="code-line">  <span class="hl-f">b</span>(n);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
-<span class="code-line">  for (int i = 0; i &lt; 2; i++)</span>
-<span class="code-line">    a(2);</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> i = <span class="hl-s">0</span>; i &lt; <span class="hl-s">2</span>; i++)</span>
+<span class="code-line">    <span class="hl-f">a</span>(<span class="hl-s">2</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  b(3);</span>
+<span class="code-line">  <span class="hl-f">b</span>(<span class="hl-s">3</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Leveraging <code>tcmalloc</code>, this program will generate a heap profile:</p>
@@ -242,8 +242,8 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cc /tmp/test_alloc.c -ltcmalloc  -g3</span>
-<span class="code-line">$ HEAPPROFILE=/tmp/heapprof ./a.out</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cc /tmp/test_alloc.c -ltcmalloc  -g3</span>
+<span class="code-line"><span class="hl-m">$</span> HEAPPROFILE=/tmp/heapprof ./a.out</span>
 <span class="code-line">Starting tracking the heap</span>
 <span class="code-line">Dumping heap profile to /tmp/heapprof.0001.heap (Exiting, 11 bytes in use)</span></code></pre>
 </div>
@@ -339,7 +339,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ pprof --text ./a.out ./heapprof.0001.heap</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> pprof --text ./a.out ./heapprof.<span class="hl-s">0001</span>.heap</span>
 <span class="code-line">Using local file ./a.out.</span>
 <span class="code-line">Using local file /tmp/heapprof.0001.heap.</span>
 <span class="code-line">Total: 0.0 MB</span>
@@ -360,42 +360,42 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _GNU_SOURCE</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
-<span class="code-line">#include &lt;stdlib.h&gt;</span>
-<span class="code-line">#include &lt;string.h&gt;</span>
-<span class="code-line">#include &lt;sys/mman.h&gt;</span>
-<span class="code-line">#include &lt;fcntl.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _GNU_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdlib.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;string.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/mman.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;fcntl.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  u8 *start;</span>
 <span class="code-line">  u8 *end;</span>
 <span class="code-line">} arena_t;</span>
 <span class="code-line"></span>
-<span class="code-line">static void * arena_alloc(arena_t *a, size_t size, size_t align, size_t count) {</span>
-<span class="code-line">  pg_assert(a-&gt;start &lt;= a-&gt;end);</span>
-<span class="code-line">  pg_assert(align == 1 || align == 2 || align == 4 || align == 8);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> * <span class="hl-f">arena_alloc</span>(arena_t *a, <span class="hl-t">size_t</span> size, <span class="hl-t">size_t</span> align, <span class="hl-t">size_t</span> count) {</span>
+<span class="code-line">  <span class="hl-f">pg_assert</span>(a-&gt;start &lt;= a-&gt;end);</span>
+<span class="code-line">  <span class="hl-f">pg_assert</span>(align == <span class="hl-s">1</span> || align == <span class="hl-s">2</span> || align == <span class="hl-s">4</span> || align == <span class="hl-s">8</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  size_t available = a-&gt;end - a-&gt;start;</span>
-<span class="code-line">  size_t padding = -(size_t)a-&gt;start &amp; (align - 1);</span>
+<span class="code-line">  <span class="hl-t">size_t</span> available = a-&gt;end - a-&gt;start;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> padding = -(<span class="hl-t">size_t</span>)a-&gt;start &amp; (align - <span class="hl-s">1</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  size_t offset = padding + size * count;</span>
-<span class="code-line">  if (available &lt; offset) {</span>
-<span class="code-line">    fprintf(stderr,</span>
-<span class="code-line">            &quot;Out of memory: available=%lu &quot;</span>
-<span class="code-line">            &quot;allocation_size=%lu\n&quot;,</span>
+<span class="code-line">  <span class="hl-t">size_t</span> offset = padding + size * count;</span>
+<span class="code-line">  <span class="hl-k">if</span> (available &lt; offset) {</span>
+<span class="code-line">    <span class="hl-t">fprintf</span>(<span class="hl-t">stderr</span>,</span>
+<span class="code-line">            <span class="hl-s">&quot;Out of memory: available=%lu &quot;</span></span>
+<span class="code-line">            <span class="hl-s">&quot;allocation_size=%lu\n&quot;</span>,</span>
 <span class="code-line">            available, offset);</span>
-<span class="code-line">    abort();</span>
+<span class="code-line">    <span class="hl-t">abort</span>();</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t *res = a-&gt;start + padding;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *res = a-&gt;start + padding;</span>
 <span class="code-line"></span>
 <span class="code-line">  a-&gt;start += offset;</span>
 <span class="code-line"></span>
-<span class="code-line">  return (void *)res;</span>
+<span class="code-line">  <span class="hl-k">return</span> (<span class="hl-t">void</span> *)res;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Now, we are ready to add memory profiling to our simple allocator.</p>
@@ -405,10 +405,10 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">typedef struct {</span>
-<span class="code-line">  uint64_t in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
-<span class="code-line">  uint64_t *call_stack;</span>
-<span class="code-line">  uint64_t call_stack_len;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> *call_stack;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> call_stack_len;</span>
 <span class="code-line">} mem_record_t;</span></code></pre>
 </div>
 <p>Then, the profile, which contains the 4 counters as a sum and an array of records.</p>
@@ -418,18 +418,18 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">typedef struct mem_profile_t mem_profile_t;</span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uint8_t *start;</span>
-<span class="code-line">  uint8_t *end;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> mem_profile_t mem_profile_t;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *start;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *end;</span>
 <span class="code-line">  mem_profile_t* profile;</span>
 <span class="code-line">} arena_t;</span>
 <span class="code-line"></span>
-<span class="code-line">struct mem_profile_t {</span>
+<span class="code-line"><span class="hl-k">struct</span> mem_profile_t {</span>
 <span class="code-line">  mem_record_t *records;</span>
-<span class="code-line">  uint64_t records_len;</span>
-<span class="code-line">  uint64_t records_cap;</span>
-<span class="code-line">  uint64_t in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> records_len;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> records_cap;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
 <span class="code-line">  arena_t arena;</span>
 <span class="code-line">};</span></code></pre>
 </div>
@@ -445,23 +445,23 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static arena_t arena_new(uint64_t cap, mem_profile_t *profile) {</span>
-<span class="code-line">  uint8_t *mem = mmap(NULL, cap, PROT_READ | PROT_WRITE,</span>
-<span class="code-line">                      MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> arena_t <span class="hl-f">arena_new</span>(<span class="hl-t">uint64_t</span> cap, mem_profile_t *profile) {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *mem = <span class="hl-f">mmap</span>(<span class="hl-s">NULL</span>, cap, PROT_READ | PROT_WRITE,</span>
+<span class="code-line">                      MAP_ANONYMOUS | MAP_PRIVATE, -<span class="hl-s">1</span>, <span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
 <span class="code-line">  arena_t arena = {</span>
 <span class="code-line">      .profile = profile,</span>
 <span class="code-line">      .start = mem,</span>
 <span class="code-line">      .end = mem + cap,</span>
 <span class="code-line">  };</span>
-<span class="code-line">  return arena;</span>
+<span class="code-line">  <span class="hl-k">return</span> arena;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main(){</span>
-<span class="code-line">  arena_t mem_profile_arena = arena_new(1 &lt;&lt; 16, NULL);</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(){</span>
+<span class="code-line">  arena_t mem_profile_arena = <span class="hl-f">arena_new</span>(<span class="hl-s">1</span> &lt;&lt; <span class="hl-s">16</span>, <span class="hl-s">NULL</span>);</span>
 <span class="code-line">  mem_profile_t mem_profile = {.arena = mem_profile_arena};</span>
 <span class="code-line"></span>
-<span class="code-line">  arena_t arena = arena_new(1 &lt;&lt; 22, &amp;mem_profile);</span>
+<span class="code-line">  arena_t arena = <span class="hl-f">arena_new</span>(<span class="hl-s">1</span> &lt;&lt; <span class="hl-s">22</span>, &amp;mem_profile);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Now, in <code>arena_alloc</code>, if there is a non-NULL memory profile, we record the allocation just before returning the freshly allocated pointer:</p>
@@ -470,14 +470,14 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static void *arena_alloc(arena_t *a, size_t size, size_t align, size_t count) {</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> *<span class="hl-f">arena_alloc</span>(arena_t *a, <span class="hl-t">size_t</span> size, <span class="hl-t">size_t</span> align, <span class="hl-t">size_t</span> count) {</span>
 <span class="code-line">  [...]</span>
 <span class="code-line"></span>
-<span class="code-line">  if (a-&gt;profile) {</span>
-<span class="code-line">    mem_profile_record_alloc(a-&gt;profile, count, offset);</span>
+<span class="code-line">  <span class="hl-k">if</span> (a-&gt;profile) {</span>
+<span class="code-line">    <span class="hl-f">mem_profile_record_alloc</span>(a-&gt;profile, count, offset);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return (void *)res;</span>
+<span class="code-line">  <span class="hl-k">return</span> (<span class="hl-t">void</span> *)res;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>We now have to implement <code>mem_profile_record_alloc</code> and exporting the profile to the text format, and we are done.</p>
@@ -488,25 +488,25 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static uint8_t record_call_stack(uint64_t *dst, uint64_t cap) {</span>
-<span class="code-line">  uintptr_t *rbp = __builtin_frame_address(0);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> <span class="hl-t">uint8_t</span> <span class="hl-f">record_call_stack</span>(<span class="hl-t">uint64_t</span> *dst, <span class="hl-t">uint64_t</span> cap) {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> *rbp = <span class="hl-f">__builtin_frame_address</span>(<span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  uint64_t len = 0;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> len = <span class="hl-s">0</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  while (rbp != 0 &amp;&amp; ((uint64_t)rbp &amp; 7) == 0 &amp;&amp; *rbp != 0) {</span>
-<span class="code-line">    const uintptr_t rip = *(rbp + 1);</span>
-<span class="code-line">    rbp = (uintptr_t *)*rbp;</span>
+<span class="code-line">  <span class="hl-k">while</span> (rbp != <span class="hl-s">0</span> &amp;&amp; ((<span class="hl-t">uint64_t</span>)rbp &amp; <span class="hl-s">7</span>) == <span class="hl-s">0</span> &amp;&amp; *rbp != <span class="hl-s">0</span>) {</span>
+<span class="code-line">    <span class="hl-k">const</span> <span class="hl-t">uintptr_t</span> rip = *(rbp + <span class="hl-s">1</span>);</span>
+<span class="code-line">    rbp = (<span class="hl-t">uintptr_t</span> *)*rbp;</span>
 <span class="code-line"></span>
-<span class="code-line">    // `rip` points to the return instruction in the caller, once this call is</span>
-<span class="code-line">    // done. But: We want the location of the call i.e. the `call xxx`</span>
-<span class="code-line">    // instruction, so we subtract one byte to point inside it, which is not</span>
-<span class="code-line">    // quite 'at' it, but good enough.</span>
-<span class="code-line">    dst[len++] = rip - 1;</span>
+<span class="code-line">    <span class="hl-c">// `rip` points to the return instruction in the caller, once this call is</span></span>
+<span class="code-line">    <span class="hl-c">// done. But: We want the location of the call i.e. the `call xxx`</span></span>
+<span class="code-line">    <span class="hl-c">// instruction, so we subtract one byte to point inside it, which is not</span></span>
+<span class="code-line">    <span class="hl-c">// quite 'at' it, but good enough.</span></span>
+<span class="code-line">    dst[len++] = rip - <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    if (len &gt;= cap)</span>
-<span class="code-line">      return len;</span>
+<span class="code-line">    <span class="hl-k">if</span> (len &gt;= cap)</span>
+<span class="code-line">      <span class="hl-k">return</span> len;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return len;</span>
+<span class="code-line">  <span class="hl-k">return</span> len;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Now we can record the allocation proper, upserting the new record into our existing list of records, trying to find an existing record with the same call stack.
@@ -517,55 +517,55 @@ That part is important to avoid having a huge profile and that's why <code>pprof
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static void mem_profile_record_alloc(mem_profile_t *profile,</span>
-<span class="code-line">                                     uint64_t objects_count,</span>
-<span class="code-line">                                     uint64_t bytes_count) {</span>
-<span class="code-line">  // Record the call stack by stack walking.</span>
-<span class="code-line">  uint64_t call_stack[64] = {0};</span>
-<span class="code-line">  uint64_t call_stack_len =</span>
-<span class="code-line">      record_call_stack(call_stack, sizeof(call_stack) / sizeof(call_stack[0]));</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> <span class="hl-f">mem_profile_record_alloc</span>(mem_profile_t *profile,</span>
+<span class="code-line">                                     <span class="hl-t">uint64_t</span> objects_count,</span>
+<span class="code-line">                                     <span class="hl-t">uint64_t</span> bytes_count) {</span>
+<span class="code-line">  <span class="hl-c">// Record the call stack by stack walking.</span></span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> call_stack[<span class="hl-s">64</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> call_stack_len =</span>
+<span class="code-line">      <span class="hl-f">record_call_stack</span>(call_stack, <span class="hl-k">sizeof</span>(call_stack) / <span class="hl-k">sizeof</span>(call_stack[<span class="hl-s">0</span>]));</span>
 <span class="code-line"></span>
-<span class="code-line">  // Update the sums.</span>
+<span class="code-line">  <span class="hl-c">// Update the sums.</span></span>
 <span class="code-line">  profile-&gt;alloc_objects += objects_count;</span>
 <span class="code-line">  profile-&gt;alloc_space += bytes_count;</span>
 <span class="code-line">  profile-&gt;in_use_objects += objects_count;</span>
 <span class="code-line">  profile-&gt;in_use_space += bytes_count;</span>
 <span class="code-line"></span>
-<span class="code-line">  // Upsert the record.</span>
-<span class="code-line">  for (uint64_t i = 0; i &lt; profile-&gt;records_len; i++) {</span>
+<span class="code-line">  <span class="hl-c">// Upsert the record.</span></span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> i = <span class="hl-s">0</span>; i &lt; profile-&gt;records_len; i++) {</span>
 <span class="code-line">    mem_record_t *r = &amp;profile-&gt;records[i];</span>
 <span class="code-line"></span>
-<span class="code-line">    if (r-&gt;call_stack_len == call_stack_len &amp;&amp;</span>
-<span class="code-line">        memcmp(r-&gt;call_stack, call_stack, call_stack_len * sizeof(uint64_t)) ==</span>
-<span class="code-line">            0) {</span>
-<span class="code-line">      // Found an existing record, update it.</span>
+<span class="code-line">    <span class="hl-k">if</span> (r-&gt;call_stack_len == call_stack_len &amp;&amp;</span>
+<span class="code-line">        <span class="hl-t">memcmp</span>(r-&gt;call_stack, call_stack, call_stack_len * <span class="hl-k">sizeof</span>(<span class="hl-t">uint64_t</span>)) ==</span>
+<span class="code-line">            <span class="hl-s">0</span>) {</span>
+<span class="code-line">      <span class="hl-c">// Found an existing record, update it.</span></span>
 <span class="code-line">      r-&gt;alloc_objects += objects_count;</span>
 <span class="code-line">      r-&gt;alloc_space += bytes_count;</span>
 <span class="code-line">      r-&gt;in_use_objects += objects_count;</span>
 <span class="code-line">      r-&gt;in_use_space += bytes_count;</span>
-<span class="code-line">      return;</span>
+<span class="code-line">      <span class="hl-k">return</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  // Not found, insert a new record</span>
+<span class="code-line">  <span class="hl-c">// Not found, insert a new record</span></span>
 <span class="code-line">  mem_record_t record = {</span>
 <span class="code-line">      .alloc_objects = objects_count,</span>
 <span class="code-line">      .alloc_space = bytes_count,</span>
 <span class="code-line">      .in_use_objects = objects_count,</span>
 <span class="code-line">      .in_use_space = bytes_count,</span>
 <span class="code-line">  };</span>
-<span class="code-line">  record.call_stack = arena_alloc(&amp;profile-&gt;arena, sizeof(uint64_t),</span>
-<span class="code-line">                                  _Alignof(uint64_t), call_stack_len);</span>
-<span class="code-line">  memcpy(record.call_stack, call_stack, call_stack_len * sizeof(uint64_t));</span>
+<span class="code-line">  record.call_stack = <span class="hl-f">arena_alloc</span>(&amp;profile-&gt;arena, <span class="hl-k">sizeof</span>(<span class="hl-t">uint64_t</span>),</span>
+<span class="code-line">                                  <span class="hl-k">_Alignof</span>(<span class="hl-t">uint64_t</span>), call_stack_len);</span>
+<span class="code-line">  <span class="hl-t">memcpy</span>(record.call_stack, call_stack, call_stack_len * <span class="hl-k">sizeof</span>(<span class="hl-t">uint64_t</span>));</span>
 <span class="code-line">  record.call_stack_len = call_stack_len;</span>
 <span class="code-line"></span>
-<span class="code-line">  if (profile-&gt;records_len &gt;= profile-&gt;records_cap) {</span>
-<span class="code-line">    uint64_t new_cap = profile-&gt;records_cap * 2;</span>
-<span class="code-line">    // Grow the array.</span>
-<span class="code-line">    mem_record_t *new_records = arena_alloc(</span>
-<span class="code-line">        &amp;profile-&gt;arena, sizeof(mem_record_t), _Alignof(mem_record_t), new_cap);</span>
-<span class="code-line">    memcpy(new_records, profile-&gt;records,</span>
-<span class="code-line">           profile-&gt;records_len * sizeof(mem_record_t));</span>
+<span class="code-line">  <span class="hl-k">if</span> (profile-&gt;records_len &gt;= profile-&gt;records_cap) {</span>
+<span class="code-line">    <span class="hl-t">uint64_t</span> new_cap = profile-&gt;records_cap * <span class="hl-s">2</span>;</span>
+<span class="code-line">    <span class="hl-c">// Grow the array.</span></span>
+<span class="code-line">    mem_record_t *new_records = <span class="hl-f">arena_alloc</span>(</span>
+<span class="code-line">        &amp;profile-&gt;arena, <span class="hl-k">sizeof</span>(mem_record_t), <span class="hl-k">_Alignof</span>(mem_record_t), new_cap);</span>
+<span class="code-line">    <span class="hl-t">memcpy</span>(new_records, profile-&gt;records,</span>
+<span class="code-line">           profile-&gt;records_len * <span class="hl-k">sizeof</span>(mem_record_t));</span>
 <span class="code-line">    profile-&gt;records_cap = new_cap;</span>
 <span class="code-line">    profile-&gt;records = new_records;</span>
 <span class="code-line">  }</span>
@@ -578,35 +578,35 @@ That part is important to avoid having a huge profile and that's why <code>pprof
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">static void mem_profile_write(mem_profile_t *profile, FILE *out) {</span>
-<span class="code-line">  fprintf(out, &quot;heap profile: %lu: %lu [     %lu:    %lu] @ heapprofile\n&quot;,</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> <span class="hl-f">mem_profile_write</span>(mem_profile_t *profile, <span class="hl-t">FILE</span> *out) {</span>
+<span class="code-line">  <span class="hl-t">fprintf</span>(out, <span class="hl-s">&quot;heap profile: %lu: %lu [     %lu:    %lu] @ heapprofile\n&quot;</span>,</span>
 <span class="code-line">          profile-&gt;in_use_objects, profile-&gt;in_use_space,</span>
 <span class="code-line">          profile-&gt;alloc_objects, profile-&gt;alloc_space);</span>
 <span class="code-line"></span>
-<span class="code-line">  for (uint64_t i = 0; i &lt; profile-&gt;records_len; i++) {</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> i = <span class="hl-s">0</span>; i &lt; profile-&gt;records_len; i++) {</span>
 <span class="code-line">    mem_record_t r = profile-&gt;records[i];</span>
 <span class="code-line"></span>
-<span class="code-line">    fprintf(out, &quot;%lu: %lu [%lu: %lu] @ &quot;, r.in_use_objects, r.in_use_space,</span>
+<span class="code-line">    <span class="hl-t">fprintf</span>(out, <span class="hl-s">&quot;%lu: %lu [%lu: %lu] @ &quot;</span>, r.in_use_objects, r.in_use_space,</span>
 <span class="code-line">            r.alloc_objects, r.alloc_space);</span>
 <span class="code-line"></span>
-<span class="code-line">    for (uint64_t j = 0; j &lt; r.call_stack_len; j++) {</span>
-<span class="code-line">      fprintf(out, &quot;%#lx &quot;, r.call_stack[j]);</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> j = <span class="hl-s">0</span>; j &lt; r.call_stack_len; j++) {</span>
+<span class="code-line">      <span class="hl-t">fprintf</span>(out, <span class="hl-s">&quot;%#lx &quot;</span>, r.call_stack[j]);</span>
 <span class="code-line">    }</span>
-<span class="code-line">    fputc('\n', out);</span>
+<span class="code-line">    <span class="hl-f">fputc</span>(<span class="hl-s">'\n'</span>, out);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  fputs(&quot;\nMAPPED_LIBRARIES:\n&quot;, out);</span>
+<span class="code-line">  <span class="hl-t">fputs</span>(<span class="hl-s">&quot;\nMAPPED_LIBRARIES:\n&quot;</span>, out);</span>
 <span class="code-line"></span>
-<span class="code-line">  static uint8_t mem[4096] = {0};</span>
-<span class="code-line">  int fd = open(&quot;/proc/self/maps&quot;, O_RDONLY);</span>
-<span class="code-line">  assert(fd != -1);</span>
-<span class="code-line">  ssize_t read_bytes = read(fd, mem, sizeof(mem));</span>
-<span class="code-line">  assert(read_bytes != -1);</span>
-<span class="code-line">  close(fd);</span>
+<span class="code-line">  <span class="hl-k">static</span> <span class="hl-t">uint8_t</span> mem[<span class="hl-s">4096</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-t">int</span> fd = <span class="hl-f">open</span>(<span class="hl-s">&quot;/proc/self/maps&quot;</span>, O_RDONLY);</span>
+<span class="code-line">  <span class="hl-f">assert</span>(fd != -<span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-t">ssize_t</span> read_bytes = <span class="hl-f">read</span>(fd, mem, <span class="hl-k">sizeof</span>(mem));</span>
+<span class="code-line">  <span class="hl-f">assert</span>(read_bytes != -<span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-f">close</span>(fd);</span>
 <span class="code-line"></span>
-<span class="code-line">  fwrite(mem, 1, read_bytes, out);</span>
+<span class="code-line">  <span class="hl-f">fwrite</span>(mem, <span class="hl-s">1</span>, read_bytes, out);</span>
 <span class="code-line"></span>
-<span class="code-line">  fflush(out);</span>
+<span class="code-line">  <span class="hl-f">fflush</span>(out);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we're done! Let's try it with our initial example (bumping the size of the allocations a bit because <code>pprof</code> ignores tiny allocations for readability - although this is configurable):</p>
@@ -615,26 +615,26 @@ That part is important to avoid having a huge profile and that's why <code>pprof
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">void b(int n, arena_t *arena) {</span>
-<span class="code-line">  arena_alloc(arena, sizeof(int), _Alignof(int), n);</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-t">void</span> <span class="hl-f">b</span>(<span class="hl-t">int</span> n, arena_t *arena) {</span>
+<span class="code-line">  <span class="hl-f">arena_alloc</span>(arena, <span class="hl-k">sizeof</span>(<span class="hl-t">int</span>), <span class="hl-k">_Alignof</span>(<span class="hl-t">int</span>), n);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void a(int n, arena_t *arena) {</span>
-<span class="code-line">  arena_alloc(arena, sizeof(int), _Alignof(int), n);</span>
-<span class="code-line">  b(n, arena);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">a</span>(<span class="hl-t">int</span> n, arena_t *arena) {</span>
+<span class="code-line">  <span class="hl-f">arena_alloc</span>(arena, <span class="hl-k">sizeof</span>(<span class="hl-t">int</span>), <span class="hl-k">_Alignof</span>(<span class="hl-t">int</span>), n);</span>
+<span class="code-line">  <span class="hl-f">b</span>(n, arena);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
 <span class="code-line">  [...]</span>
 <span class="code-line"></span>
-<span class="code-line">  arena_t arena = arena_new(1 &lt;&lt; 28, &amp;mem_profile);</span>
+<span class="code-line">  arena_t arena = <span class="hl-f">arena_new</span>(<span class="hl-s">1</span> &lt;&lt; <span class="hl-s">28</span>, &amp;mem_profile);</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int i = 0; i &lt; 2; i++)</span>
-<span class="code-line">    a(2 * 1024 * 1024, &amp;arena);</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> i = <span class="hl-s">0</span>; i &lt; <span class="hl-s">2</span>; i++)</span>
+<span class="code-line">    <span class="hl-f">a</span>(<span class="hl-s">2</span> * <span class="hl-s">1024</span> * <span class="hl-s">1024</span>, &amp;arena);</span>
 <span class="code-line"></span>
-<span class="code-line">  b(3 * 1024 * 1024, &amp;arena);</span>
+<span class="code-line">  <span class="hl-f">b</span>(<span class="hl-s">3</span> * <span class="hl-s">1024</span> * <span class="hl-s">1024</span>, &amp;arena);</span>
 <span class="code-line"></span>
-<span class="code-line">  mem_profile_write(&amp;mem_profile, stderr);</span>
+<span class="code-line">  <span class="hl-f">mem_profile_write</span>(&amp;mem_profile, <span class="hl-t">stderr</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <div class="code-block">
@@ -642,9 +642,9 @@ That part is important to avoid having a huge profile and that's why <code>pprof
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ cc -g3 example.c</span>
-<span class="code-line">$ ./a.out 2&gt; heap.profile</span>
-<span class="code-line">$ pprof --web ./a.out heap.profile</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> cc -g3 example.c</span>
+<span class="code-line"><span class="hl-m">$</span> ./a.out <span class="hl-s">2</span>&gt; heap.profile</span>
+<span class="code-line"><span class="hl-m">$</span> pprof --web ./a.out heap.profile</span></code></pre>
 </div>
 <p>And we see in our browser:</p>
 <p><img src="mem_prof4.png" alt="Initial profile" width="944" height="687" loading="lazy" decoding="async" /></p>
@@ -654,7 +654,7 @@ That part is important to avoid having a huge profile and that's why <code>pprof
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ pprof --collapsed ./a.out heap.profile | flamegraph.pl &gt; out.svg</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> pprof --collapsed ./a.out heap.profile | flamegraph.pl &gt; out.svg</span></code></pre>
 </div>
 <p><object data="mem_prof_flamegraph.svg" type="image/svg+xml"></object></p>
 <h2 id="variations-and-limitations">
@@ -708,207 +708,207 @@ That part is important to avoid having a huge profile and that's why <code>pprof
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _GNU_SOURCE</span>
-<span class="code-line">#include &lt;assert.h&gt;</span>
-<span class="code-line">#include &lt;fcntl.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
-<span class="code-line">#include &lt;stdlib.h&gt;</span>
-<span class="code-line">#include &lt;string.h&gt;</span>
-<span class="code-line">#include &lt;sys/mman.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _GNU_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;assert.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;fcntl.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdlib.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;string.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/mman.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uint64_t in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
-<span class="code-line">  uint64_t *call_stack;</span>
-<span class="code-line">  uint64_t call_stack_len;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> *call_stack;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> call_stack_len;</span>
 <span class="code-line">} mem_record_t;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct mem_profile mem_profile_t;</span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  uint8_t *start;</span>
-<span class="code-line">  uint8_t *end;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> mem_profile mem_profile_t;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *start;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *end;</span>
 <span class="code-line">  mem_profile_t *profile;</span>
 <span class="code-line">} arena_t;</span>
 <span class="code-line"></span>
-<span class="code-line">struct mem_profile {</span>
+<span class="code-line"><span class="hl-k">struct</span> mem_profile {</span>
 <span class="code-line">  mem_record_t *records;</span>
-<span class="code-line">  uint64_t records_len;</span>
-<span class="code-line">  uint64_t records_cap;</span>
-<span class="code-line">  uint64_t in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> records_len;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> records_cap;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> in_use_space, in_use_objects, alloc_space, alloc_objects;</span>
 <span class="code-line">  arena_t arena;</span>
 <span class="code-line">};</span>
 <span class="code-line"></span>
-<span class="code-line">static void *arena_alloc(arena_t *a, size_t size, size_t align, size_t count);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> *<span class="hl-f">arena_alloc</span>(arena_t *a, <span class="hl-t">size_t</span> size, <span class="hl-t">size_t</span> align, <span class="hl-t">size_t</span> count);</span>
 <span class="code-line"></span>
-<span class="code-line">static uint8_t record_call_stack(uint64_t *dst, uint64_t cap) {</span>
-<span class="code-line">  uintptr_t *rbp = __builtin_frame_address(0);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">uint8_t</span> <span class="hl-f">record_call_stack</span>(<span class="hl-t">uint64_t</span> *dst, <span class="hl-t">uint64_t</span> cap) {</span>
+<span class="code-line">  <span class="hl-t">uintptr_t</span> *rbp = <span class="hl-f">__builtin_frame_address</span>(<span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  uint64_t len = 0;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> len = <span class="hl-s">0</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  while (rbp != 0 &amp;&amp; ((uint64_t)rbp &amp; 7) == 0 &amp;&amp; *rbp != 0) {</span>
-<span class="code-line">    const uintptr_t rip = *(rbp + 1);</span>
-<span class="code-line">    rbp = (uintptr_t *)*rbp;</span>
+<span class="code-line">  <span class="hl-k">while</span> (rbp != <span class="hl-s">0</span> &amp;&amp; ((<span class="hl-t">uint64_t</span>)rbp &amp; <span class="hl-s">7</span>) == <span class="hl-s">0</span> &amp;&amp; *rbp != <span class="hl-s">0</span>) {</span>
+<span class="code-line">    <span class="hl-k">const</span> <span class="hl-t">uintptr_t</span> rip = *(rbp + <span class="hl-s">1</span>);</span>
+<span class="code-line">    rbp = (<span class="hl-t">uintptr_t</span> *)*rbp;</span>
 <span class="code-line"></span>
-<span class="code-line">    // `rip` points to the return instruction in the caller, once this call is</span>
-<span class="code-line">    // done. But: We want the location of the call i.e. the `call xxx`</span>
-<span class="code-line">    // instruction, so we subtract one byte to point inside it, which is not</span>
-<span class="code-line">    // quite 'at' it, but good enough.</span>
-<span class="code-line">    dst[len++] = rip - 1;</span>
+<span class="code-line">    <span class="hl-c">// `rip` points to the return instruction in the caller, once this call is</span></span>
+<span class="code-line">    <span class="hl-c">// done. But: We want the location of the call i.e. the `call xxx`</span></span>
+<span class="code-line">    <span class="hl-c">// instruction, so we subtract one byte to point inside it, which is not</span></span>
+<span class="code-line">    <span class="hl-c">// quite 'at' it, but good enough.</span></span>
+<span class="code-line">    dst[len++] = rip - <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    if (len &gt;= cap)</span>
-<span class="code-line">      return len;</span>
+<span class="code-line">    <span class="hl-k">if</span> (len &gt;= cap)</span>
+<span class="code-line">      <span class="hl-k">return</span> len;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return len;</span>
+<span class="code-line">  <span class="hl-k">return</span> len;</span>
 <span class="code-line">}</span>
-<span class="code-line">static void mem_profile_record_alloc(mem_profile_t *profile,</span>
-<span class="code-line">                                     uint64_t objects_count,</span>
-<span class="code-line">                                     uint64_t bytes_count) {</span>
-<span class="code-line">  // Record the call stack by stack walking.</span>
-<span class="code-line">  uint64_t call_stack[64] = {0};</span>
-<span class="code-line">  uint64_t call_stack_len =</span>
-<span class="code-line">      record_call_stack(call_stack, sizeof(call_stack) / sizeof(call_stack[0]));</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> <span class="hl-f">mem_profile_record_alloc</span>(mem_profile_t *profile,</span>
+<span class="code-line">                                     <span class="hl-t">uint64_t</span> objects_count,</span>
+<span class="code-line">                                     <span class="hl-t">uint64_t</span> bytes_count) {</span>
+<span class="code-line">  <span class="hl-c">// Record the call stack by stack walking.</span></span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> call_stack[<span class="hl-s">64</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> call_stack_len =</span>
+<span class="code-line">      <span class="hl-f">record_call_stack</span>(call_stack, <span class="hl-k">sizeof</span>(call_stack) / <span class="hl-k">sizeof</span>(call_stack[<span class="hl-s">0</span>]));</span>
 <span class="code-line"></span>
-<span class="code-line">  // Update the sums.</span>
+<span class="code-line">  <span class="hl-c">// Update the sums.</span></span>
 <span class="code-line">  profile-&gt;alloc_objects += objects_count;</span>
 <span class="code-line">  profile-&gt;alloc_space += bytes_count;</span>
 <span class="code-line">  profile-&gt;in_use_objects += objects_count;</span>
 <span class="code-line">  profile-&gt;in_use_space += bytes_count;</span>
 <span class="code-line"></span>
-<span class="code-line">  // Upsert the record.</span>
-<span class="code-line">  for (uint64_t i = 0; i &lt; profile-&gt;records_len; i++) {</span>
+<span class="code-line">  <span class="hl-c">// Upsert the record.</span></span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> i = <span class="hl-s">0</span>; i &lt; profile-&gt;records_len; i++) {</span>
 <span class="code-line">    mem_record_t *r = &amp;profile-&gt;records[i];</span>
 <span class="code-line"></span>
-<span class="code-line">    if (r-&gt;call_stack_len == call_stack_len &amp;&amp;</span>
-<span class="code-line">        memcmp(r-&gt;call_stack, call_stack, call_stack_len * sizeof(uint64_t)) ==</span>
-<span class="code-line">            0) {</span>
-<span class="code-line">      // Found an existing record, update it.</span>
+<span class="code-line">    <span class="hl-k">if</span> (r-&gt;call_stack_len == call_stack_len &amp;&amp;</span>
+<span class="code-line">        <span class="hl-t">memcmp</span>(r-&gt;call_stack, call_stack, call_stack_len * <span class="hl-k">sizeof</span>(<span class="hl-t">uint64_t</span>)) ==</span>
+<span class="code-line">            <span class="hl-s">0</span>) {</span>
+<span class="code-line">      <span class="hl-c">// Found an existing record, update it.</span></span>
 <span class="code-line">      r-&gt;alloc_objects += objects_count;</span>
 <span class="code-line">      r-&gt;alloc_space += bytes_count;</span>
 <span class="code-line">      r-&gt;in_use_objects += objects_count;</span>
 <span class="code-line">      r-&gt;in_use_space += bytes_count;</span>
-<span class="code-line">      return;</span>
+<span class="code-line">      <span class="hl-k">return</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  // Not found, insert a new record.</span>
+<span class="code-line">  <span class="hl-c">// Not found, insert a new record.</span></span>
 <span class="code-line">  mem_record_t record = {</span>
 <span class="code-line">      .alloc_objects = objects_count,</span>
 <span class="code-line">      .alloc_space = bytes_count,</span>
 <span class="code-line">      .in_use_objects = objects_count,</span>
 <span class="code-line">      .in_use_space = bytes_count,</span>
 <span class="code-line">  };</span>
-<span class="code-line">  record.call_stack = arena_alloc(&amp;profile-&gt;arena, sizeof(uint64_t),</span>
-<span class="code-line">                                  _Alignof(uint64_t), call_stack_len);</span>
-<span class="code-line">  memcpy(record.call_stack, call_stack, call_stack_len * sizeof(uint64_t));</span>
+<span class="code-line">  record.call_stack = <span class="hl-f">arena_alloc</span>(&amp;profile-&gt;arena, <span class="hl-k">sizeof</span>(<span class="hl-t">uint64_t</span>),</span>
+<span class="code-line">                                  <span class="hl-k">_Alignof</span>(<span class="hl-t">uint64_t</span>), call_stack_len);</span>
+<span class="code-line">  <span class="hl-t">memcpy</span>(record.call_stack, call_stack, call_stack_len * <span class="hl-k">sizeof</span>(<span class="hl-t">uint64_t</span>));</span>
 <span class="code-line">  record.call_stack_len = call_stack_len;</span>
 <span class="code-line"></span>
-<span class="code-line">  if (profile-&gt;records_len &gt;= profile-&gt;records_cap) {</span>
-<span class="code-line">    uint64_t new_cap = profile-&gt;records_cap * 2;</span>
-<span class="code-line">    // Grow the array.</span>
-<span class="code-line">    mem_record_t *new_records = arena_alloc(</span>
-<span class="code-line">        &amp;profile-&gt;arena, sizeof(mem_record_t), _Alignof(mem_record_t), new_cap);</span>
-<span class="code-line">    memcpy(new_records, profile-&gt;records,</span>
-<span class="code-line">           profile-&gt;records_len * sizeof(mem_record_t));</span>
+<span class="code-line">  <span class="hl-k">if</span> (profile-&gt;records_len &gt;= profile-&gt;records_cap) {</span>
+<span class="code-line">    <span class="hl-t">uint64_t</span> new_cap = profile-&gt;records_cap * <span class="hl-s">2</span>;</span>
+<span class="code-line">    <span class="hl-c">// Grow the array.</span></span>
+<span class="code-line">    mem_record_t *new_records = <span class="hl-f">arena_alloc</span>(</span>
+<span class="code-line">        &amp;profile-&gt;arena, <span class="hl-k">sizeof</span>(mem_record_t), <span class="hl-k">_Alignof</span>(mem_record_t), new_cap);</span>
+<span class="code-line">    <span class="hl-t">memcpy</span>(new_records, profile-&gt;records,</span>
+<span class="code-line">           profile-&gt;records_len * <span class="hl-k">sizeof</span>(mem_record_t));</span>
 <span class="code-line">    profile-&gt;records_cap = new_cap;</span>
 <span class="code-line">    profile-&gt;records = new_records;</span>
 <span class="code-line">  }</span>
 <span class="code-line">  profile-&gt;records[profile-&gt;records_len++] = record;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static void mem_profile_write(mem_profile_t *profile, FILE *out) {</span>
-<span class="code-line">  fprintf(out, &quot;heap profile: %lu: %lu [     %lu:    %lu] @ heapprofile\n&quot;,</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> <span class="hl-f">mem_profile_write</span>(mem_profile_t *profile, <span class="hl-t">FILE</span> *out) {</span>
+<span class="code-line">  <span class="hl-t">fprintf</span>(out, <span class="hl-s">&quot;heap profile: %lu: %lu [     %lu:    %lu] @ heapprofile\n&quot;</span>,</span>
 <span class="code-line">          profile-&gt;in_use_objects, profile-&gt;in_use_space,</span>
 <span class="code-line">          profile-&gt;alloc_objects, profile-&gt;alloc_space);</span>
 <span class="code-line"></span>
-<span class="code-line">  for (uint64_t i = 0; i &lt; profile-&gt;records_len; i++) {</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> i = <span class="hl-s">0</span>; i &lt; profile-&gt;records_len; i++) {</span>
 <span class="code-line">    mem_record_t r = profile-&gt;records[i];</span>
 <span class="code-line"></span>
-<span class="code-line">    fprintf(out, &quot;%lu: %lu [%lu: %lu] @ &quot;, r.in_use_objects, r.in_use_space,</span>
+<span class="code-line">    <span class="hl-t">fprintf</span>(out, <span class="hl-s">&quot;%lu: %lu [%lu: %lu] @ &quot;</span>, r.in_use_objects, r.in_use_space,</span>
 <span class="code-line">            r.alloc_objects, r.alloc_space);</span>
 <span class="code-line"></span>
-<span class="code-line">    for (uint64_t j = 0; j &lt; r.call_stack_len; j++) {</span>
-<span class="code-line">      fprintf(out, &quot;%#lx &quot;, r.call_stack[j]);</span>
+<span class="code-line">    <span class="hl-k">for</span> (<span class="hl-t">uint64_t</span> j = <span class="hl-s">0</span>; j &lt; r.call_stack_len; j++) {</span>
+<span class="code-line">      <span class="hl-t">fprintf</span>(out, <span class="hl-s">&quot;%#lx &quot;</span>, r.call_stack[j]);</span>
 <span class="code-line">    }</span>
-<span class="code-line">    fputc('\n', out);</span>
+<span class="code-line">    <span class="hl-f">fputc</span>(<span class="hl-s">'\n'</span>, out);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  fputs(&quot;\nMAPPED_LIBRARIES:\n&quot;, out);</span>
+<span class="code-line">  <span class="hl-t">fputs</span>(<span class="hl-s">&quot;\nMAPPED_LIBRARIES:\n&quot;</span>, out);</span>
 <span class="code-line"></span>
-<span class="code-line">  static uint8_t mem[4096] = {0};</span>
-<span class="code-line">  int fd = open(&quot;/proc/self/maps&quot;, O_RDONLY);</span>
-<span class="code-line">  assert(fd != -1);</span>
-<span class="code-line">  ssize_t read_bytes = read(fd, mem, sizeof(mem));</span>
-<span class="code-line">  assert(read_bytes != -1);</span>
-<span class="code-line">  close(fd);</span>
+<span class="code-line">  <span class="hl-k">static</span> <span class="hl-t">uint8_t</span> mem[<span class="hl-s">4096</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-t">int</span> fd = <span class="hl-f">open</span>(<span class="hl-s">&quot;/proc/self/maps&quot;</span>, O_RDONLY);</span>
+<span class="code-line">  <span class="hl-f">assert</span>(fd != -<span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-t">ssize_t</span> read_bytes = <span class="hl-f">read</span>(fd, mem, <span class="hl-k">sizeof</span>(mem));</span>
+<span class="code-line">  <span class="hl-f">assert</span>(read_bytes != -<span class="hl-s">1</span>);</span>
+<span class="code-line">  <span class="hl-f">close</span>(fd);</span>
 <span class="code-line"></span>
-<span class="code-line">  fwrite(mem, 1, read_bytes, out);</span>
+<span class="code-line">  <span class="hl-f">fwrite</span>(mem, <span class="hl-s">1</span>, read_bytes, out);</span>
 <span class="code-line"></span>
-<span class="code-line">  fflush(out);</span>
+<span class="code-line">  <span class="hl-f">fflush</span>(out);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static void *arena_alloc(arena_t *a, size_t size, size_t align, size_t count) {</span>
-<span class="code-line">  size_t available = a-&gt;end - a-&gt;start;</span>
-<span class="code-line">  size_t padding = -(size_t)a-&gt;start &amp; (align - 1);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">void</span> *<span class="hl-f">arena_alloc</span>(arena_t *a, <span class="hl-t">size_t</span> size, <span class="hl-t">size_t</span> align, <span class="hl-t">size_t</span> count) {</span>
+<span class="code-line">  <span class="hl-t">size_t</span> available = a-&gt;end - a-&gt;start;</span>
+<span class="code-line">  <span class="hl-t">size_t</span> padding = -(<span class="hl-t">size_t</span>)a-&gt;start &amp; (align - <span class="hl-s">1</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">  size_t offset = padding + size * count;</span>
-<span class="code-line">  if (available &lt; offset) {</span>
-<span class="code-line">    fprintf(stderr,</span>
-<span class="code-line">            &quot;Out of memory: available=%lu &quot;</span>
-<span class="code-line">            &quot;allocation_size=%lu\n&quot;,</span>
+<span class="code-line">  <span class="hl-t">size_t</span> offset = padding + size * count;</span>
+<span class="code-line">  <span class="hl-k">if</span> (available &lt; offset) {</span>
+<span class="code-line">    <span class="hl-t">fprintf</span>(<span class="hl-t">stderr</span>,</span>
+<span class="code-line">            <span class="hl-s">&quot;Out of memory: available=%lu &quot;</span></span>
+<span class="code-line">            <span class="hl-s">&quot;allocation_size=%lu\n&quot;</span>,</span>
 <span class="code-line">            available, offset);</span>
-<span class="code-line">    abort();</span>
+<span class="code-line">    <span class="hl-t">abort</span>();</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  uint8_t *res = a-&gt;start + padding;</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *res = a-&gt;start + padding;</span>
 <span class="code-line"></span>
 <span class="code-line">  a-&gt;start += offset;</span>
 <span class="code-line"></span>
-<span class="code-line">  if (a-&gt;profile) {</span>
-<span class="code-line">    mem_profile_record_alloc(a-&gt;profile, count, offset);</span>
+<span class="code-line">  <span class="hl-k">if</span> (a-&gt;profile) {</span>
+<span class="code-line">    <span class="hl-f">mem_profile_record_alloc</span>(a-&gt;profile, count, offset);</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  return (void *)res;</span>
+<span class="code-line">  <span class="hl-k">return</span> (<span class="hl-t">void</span> *)res;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">static arena_t arena_new(uint64_t cap, mem_profile_t *profile) {</span>
-<span class="code-line">  uint8_t *mem = mmap(NULL, cap, PROT_READ | PROT_WRITE,</span>
-<span class="code-line">                      MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);</span>
+<span class="code-line"><span class="hl-k">static</span> arena_t <span class="hl-f">arena_new</span>(<span class="hl-t">uint64_t</span> cap, mem_profile_t *profile) {</span>
+<span class="code-line">  <span class="hl-t">uint8_t</span> *mem = <span class="hl-f">mmap</span>(<span class="hl-s">NULL</span>, cap, PROT_READ | PROT_WRITE,</span>
+<span class="code-line">                      MAP_ANONYMOUS | MAP_PRIVATE, -<span class="hl-s">1</span>, <span class="hl-s">0</span>);</span>
 <span class="code-line"></span>
 <span class="code-line">  arena_t arena = {</span>
 <span class="code-line">      .profile = profile,</span>
 <span class="code-line">      .start = mem,</span>
 <span class="code-line">      .end = mem + cap,</span>
 <span class="code-line">  };</span>
-<span class="code-line">  return arena;</span>
+<span class="code-line">  <span class="hl-k">return</span> arena;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void b(int n, arena_t *arena) {</span>
-<span class="code-line">  arena_alloc(arena, sizeof(int), _Alignof(int), n);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">b</span>(<span class="hl-t">int</span> n, arena_t *arena) {</span>
+<span class="code-line">  <span class="hl-f">arena_alloc</span>(arena, <span class="hl-k">sizeof</span>(<span class="hl-t">int</span>), <span class="hl-k">_Alignof</span>(<span class="hl-t">int</span>), n);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void a(int n, arena_t *arena) {</span>
-<span class="code-line">  arena_alloc(arena, sizeof(int), _Alignof(int), n);</span>
-<span class="code-line">  b(n, arena);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">a</span>(<span class="hl-t">int</span> n, arena_t *arena) {</span>
+<span class="code-line">  <span class="hl-f">arena_alloc</span>(arena, <span class="hl-k">sizeof</span>(<span class="hl-t">int</span>), <span class="hl-k">_Alignof</span>(<span class="hl-t">int</span>), n);</span>
+<span class="code-line">  <span class="hl-f">b</span>(n, arena);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
-<span class="code-line">  arena_t mem_profile_arena = arena_new(1 &lt;&lt; 16, NULL);</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">  arena_t mem_profile_arena = <span class="hl-f">arena_new</span>(<span class="hl-s">1</span> &lt;&lt; <span class="hl-s">16</span>, <span class="hl-s">NULL</span>);</span>
 <span class="code-line">  mem_profile_t mem_profile = {</span>
 <span class="code-line">      .arena = mem_profile_arena,</span>
-<span class="code-line">      .records = arena_alloc(&amp;mem_profile_arena, sizeof(mem_record_t),</span>
-<span class="code-line">                             _Alignof(mem_record_t), 16),</span>
-<span class="code-line">      .records_cap = 16,</span>
+<span class="code-line">      .records = <span class="hl-f">arena_alloc</span>(&amp;mem_profile_arena, <span class="hl-k">sizeof</span>(mem_record_t),</span>
+<span class="code-line">                             <span class="hl-k">_Alignof</span>(mem_record_t), <span class="hl-s">16</span>),</span>
+<span class="code-line">      .records_cap = <span class="hl-s">16</span>,</span>
 <span class="code-line">  };</span>
 <span class="code-line"></span>
-<span class="code-line">  arena_t arena = arena_new(1 &lt;&lt; 28, &amp;mem_profile);</span>
+<span class="code-line">  arena_t arena = <span class="hl-f">arena_new</span>(<span class="hl-s">1</span> &lt;&lt; <span class="hl-s">28</span>, &amp;mem_profile);</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int i = 0; i &lt; 2; i++)</span>
-<span class="code-line">    a(2 * 1024 * 1024, &amp;arena);</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> i = <span class="hl-s">0</span>; i &lt; <span class="hl-s">2</span>; i++)</span>
+<span class="code-line">    <span class="hl-f">a</span>(<span class="hl-s">2</span> * <span class="hl-s">1024</span> * <span class="hl-s">1024</span>, &amp;arena);</span>
 <span class="code-line"></span>
-<span class="code-line">  b(3 * 1024 * 1024, &amp;arena);</span>
+<span class="code-line">  <span class="hl-f">b</span>(<span class="hl-s">3</span> * <span class="hl-s">1024</span> * <span class="hl-s">1024</span>, &amp;arena);</span>
 <span class="code-line"></span>
-<span class="code-line">  mem_profile_write(&amp;mem_profile, stderr);</span>
+<span class="code-line">  <span class="hl-f">mem_profile_write</span>(&amp;mem_profile, <span class="hl-t">stderr</span>);</span>
 <span class="code-line">}</span></code></pre>
 </div>
 </details>

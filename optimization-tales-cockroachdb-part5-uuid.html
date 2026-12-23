@@ -123,7 +123,7 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">INSERT INTO my_table (id, some_column) VALUES ('d32223a5-34fd-468a-ab43-aef455d16e0c', 'foo');</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> my_table (id, some_column) <span class="hl-k">VALUES</span> (<span class="hl-s">'d32223a5-34fd-468a-ab43-aef455d16e0c'</span>, <span class="hl-s">'foo'</span>);</span></code></pre>
 </div>
 <p>is to ask each region (in parallel): do you know this (uu)id already? If all of them reply with 'no', then we are good and we can use it for a new entry.</p>
 <hr />
@@ -155,7 +155,7 @@ So if the Europe region wants to insert the same UUID as the Asia region, the tw
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">INSERT INTO my_table (id, some_column) VALUES (gen_random_uuid(), 'foo') RETURNING id;</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">INSERT</span> <span class="hl-k">INTO</span> my_table (id, some_column) <span class="hl-k">VALUES</span> (<span class="hl-f">gen_random_uuid</span>(), <span class="hl-s">'foo'</span>) <span class="hl-k">RETURNING</span> id;</span></code></pre>
 </div>
 <p>Since the database now picks the id, we need <code>RETURNING id</code> for the application to know it and be able to use it (if necessary).</p>
 <h2 id="the-production-impact">

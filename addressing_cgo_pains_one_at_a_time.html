@@ -174,34 +174,34 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// c/api.h</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// c/api.h</span></span>
 <span class="code-line"></span>
-<span class="code-line">#pragma once</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
+<span class="code-line"><span class="hl-m">#pragma once</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  char *data;</span>
-<span class="code-line">  uint64_t len;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">char</span> *data;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> len;</span>
 <span class="code-line">} String;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef enum {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">enum</span> {</span>
 <span class="code-line">  ANIMAL_KIND_DOG,</span>
 <span class="code-line">  ANIMAL_KIND_CAT,</span>
 <span class="code-line">} AnimalKind;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  AnimalKind kind;</span>
-<span class="code-line">  union {</span>
-<span class="code-line">    String cat_name;   // Only for `ANIMAL_KIND_CAT`.</span>
-<span class="code-line">    uint16_t dog_tail; // Only for `ANIMAL_KIND_DOG`.</span>
+<span class="code-line">  <span class="hl-k">union</span> {</span>
+<span class="code-line">    String cat_name;   <span class="hl-c">// Only for `ANIMAL_KIND_CAT`.</span></span>
+<span class="code-line">    <span class="hl-t">uint16_t</span> dog_tail; <span class="hl-c">// Only for `ANIMAL_KIND_DOG`.</span></span>
 <span class="code-line">  };</span>
 <span class="code-line">} Animal;</span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_dog();</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_dog</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_cat();</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_cat</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">void animal_print(Animal *animal);</span></code></pre>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">animal_print</span>(Animal *animal);</span></code></pre>
 </div>
 <p>The C implementation is straightforward:</p>
 <div class="code-block">
@@ -209,41 +209,41 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// c/api.c</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// c/api.c</span></span>
 <span class="code-line"></span>
-<span class="code-line">#include &quot;api.h&quot;</span>
-<span class="code-line">#include &lt;assert.h&gt;</span>
-<span class="code-line">#include &lt;inttypes.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
+<span class="code-line"><span class="hl-m">#include &quot;api.h&quot;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;assert.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;inttypes.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_dog() {</span>
-<span class="code-line">  return (Animal){</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_dog</span>() {</span>
+<span class="code-line">  <span class="hl-k">return</span> (Animal){</span>
 <span class="code-line">      .kind = ANIMAL_KIND_DOG,</span>
-<span class="code-line">      .dog_tail = 42,</span>
+<span class="code-line">      .dog_tail = <span class="hl-s">42</span>,</span>
 <span class="code-line">  };</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_cat() {</span>
-<span class="code-line">  return (Animal){</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_cat</span>() {</span>
+<span class="code-line">  <span class="hl-k">return</span> (Animal){</span>
 <span class="code-line">      .kind = ANIMAL_KIND_CAT,</span>
 <span class="code-line">      .cat_name =</span>
 <span class="code-line">          {</span>
-<span class="code-line">              .data = &quot;kitty&quot;,</span>
-<span class="code-line">              .len = 5,</span>
+<span class="code-line">              .data = <span class="hl-s">&quot;kitty&quot;</span>,</span>
+<span class="code-line">              .len = <span class="hl-s">5</span>,</span>
 <span class="code-line">          },</span>
 <span class="code-line">  };</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void animal_print(Animal *animal) {</span>
-<span class="code-line">  switch (animal-&gt;kind) {</span>
-<span class="code-line">  case ANIMAL_KIND_DOG:</span>
-<span class="code-line">    printf(&quot;Dog: %&quot; PRIu16 &quot;\n&quot;, animal-&gt;dog_tail);</span>
-<span class="code-line">    break;</span>
-<span class="code-line">  case ANIMAL_KIND_CAT:</span>
-<span class="code-line">    printf(&quot;Cat: %.*s\n&quot;, (int)animal-&gt;cat_name.len, animal-&gt;cat_name.data);</span>
-<span class="code-line">    break;</span>
-<span class="code-line">  default:</span>
-<span class="code-line">    assert(0 &amp;&amp; &quot;unreachable&quot;);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">animal_print</span>(Animal *animal) {</span>
+<span class="code-line">  <span class="hl-k">switch</span> (animal-&gt;kind) {</span>
+<span class="code-line">  <span class="hl-k">case</span> ANIMAL_KIND_DOG:</span>
+<span class="code-line">    <span class="hl-t">printf</span>(<span class="hl-s">&quot;Dog: %&quot;</span> PRIu16 <span class="hl-s">&quot;\n&quot;</span>, animal-&gt;dog_tail);</span>
+<span class="code-line">    <span class="hl-k">break</span>;</span>
+<span class="code-line">  <span class="hl-k">case</span> ANIMAL_KIND_CAT:</span>
+<span class="code-line">    <span class="hl-t">printf</span>(<span class="hl-s">&quot;Cat: %.*s\n&quot;</span>, (<span class="hl-t">int</span>)animal-&gt;cat_name.len, animal-&gt;cat_name.data);</span>
+<span class="code-line">    <span class="hl-k">break</span>;</span>
+<span class="code-line">  <span class="hl-k">default</span>:</span>
+<span class="code-line">    <span class="hl-f">assert</span>(<span class="hl-s">0</span> &amp;&amp; <span class="hl-s">&quot;unreachable&quot;</span>);</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -253,22 +253,22 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
-<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
-<span class="code-line">// #include &lt;api.h&gt;</span>
-<span class="code-line">import &quot;C&quot;</span>
-<span class="code-line">import &quot;fmt&quot;</span>
+<span class="code-line"><span class="hl-c">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span></span>
+<span class="code-line"><span class="hl-c">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span></span>
+<span class="code-line"><span class="hl-c">// #include &lt;api.h&gt;</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;fmt&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func DoStuff() {</span>
-<span class="code-line">	dog := C.animal_make_dog()</span>
-<span class="code-line">	C.animal_print(&amp;dog)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">DoStuff</span>() {</span>
+<span class="code-line">	dog := C.<span class="hl-f">animal_make_dog</span>()</span>
+<span class="code-line">	C.<span class="hl-f">animal_print</span>(&amp;dog)</span>
 <span class="code-line"></span>
-<span class="code-line">	cat := C.animal_make_cat()</span>
-<span class="code-line">	C.animal_print(&amp;cat)</span>
+<span class="code-line">	cat := C.<span class="hl-f">animal_make_cat</span>()</span>
+<span class="code-line">	C.<span class="hl-f">animal_print</span>(&amp;cat)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>So far, so good. Let's run it (our <code>main.go</code> simply calls <code>app.DoStuff()</code>):</p>
@@ -277,7 +277,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go run .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go run .</span>
 <span class="code-line">Dog: 42</span>
 <span class="code-line">Cat: kitty</span></code></pre>
 </div>
@@ -288,10 +288,10 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">type _Ctype_struct___0 struct {</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">type</span> _Ctype_struct___0 <span class="hl-k">struct</span> {</span>
 <span class="code-line">	kind	_Ctype_AnimalKind</span>
-<span class="code-line">	_	[4]byte</span>
-<span class="code-line">	anon0	[16]byte</span>
+<span class="code-line">	_	[<span class="hl-s">4</span>]<span class="hl-t">byte</span></span>
+<span class="code-line">	anon0	[<span class="hl-s">16</span>]<span class="hl-t">byte</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>So it's a struct with a <code>kind</code> field, so far so good. Then comes 4 bytes of padding, as expected (the C struct also has them). But then, we only see 16 opaque bytes. The size is correct: the C union is the size of its largest member which is 16 bytes long (<code>String</code>). But then, how do we access <code>String.len</code>?</p>
@@ -301,14 +301,14 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
-<span class="code-line">func DoStuff() {</span>
-<span class="code-line">    // [...]</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">DoStuff</span>() {</span>
+<span class="code-line">    <span class="hl-c">// [...]</span></span>
 <span class="code-line"></span>
-<span class="code-line">	cat_ptr := unsafe.Pointer(&amp;cat)</span>
-<span class="code-line">	cat_name_ptr := unsafe.Add(cat_ptr, 8)</span>
-<span class="code-line">	cat_name_len_ptr := unsafe.Add(cat_name_ptr, 8)</span>
-<span class="code-line">	fmt.Println(*(*C.uint64_t)(cat_name_len_ptr))</span>
+<span class="code-line">	cat_ptr := unsafe.<span class="hl-f">Pointer</span>(&amp;cat)</span>
+<span class="code-line">	cat_name_ptr := unsafe.<span class="hl-f">Add</span>(cat_ptr, <span class="hl-s">8</span>)</span>
+<span class="code-line">	cat_name_len_ptr := unsafe.<span class="hl-f">Add</span>(cat_name_ptr, <span class="hl-s">8</span>)</span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(*(*C.uint64_t)(cat_name_len_ptr))</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we get:</p>
@@ -317,7 +317,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go run .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go run .</span>
 <span class="code-line">Dog: 42</span>
 <span class="code-line">Cat: kitty</span>
 <span class="code-line">5</span></code></pre>
@@ -330,27 +330,27 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// c/api.h</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// c/api.h</span></span>
 <span class="code-line"></span>
-<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal);</span>
+<span class="code-line"><span class="hl-t">uint16_t</span> <span class="hl-f">animal_dog_get_tail</span>(Animal *animal);</span>
 <span class="code-line"></span>
-<span class="code-line">String animal_cat_get_name(Animal *animal);</span></code></pre>
+<span class="code-line">String <span class="hl-f">animal_cat_get_name</span>(Animal *animal);</span></code></pre>
 </div>
 <div class="code-block">
   <div class="code-header">
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// c/api.c</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// c/api.c</span></span>
 <span class="code-line"></span>
-<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal) {</span>
-<span class="code-line">  assert(ANIMAL_KIND_DOG == animal-&gt;kind);</span>
-<span class="code-line">  return animal-&gt;dog_tail;</span>
+<span class="code-line"><span class="hl-t">uint16_t</span> <span class="hl-f">animal_dog_get_tail</span>(Animal *animal) {</span>
+<span class="code-line">  <span class="hl-f">assert</span>(ANIMAL_KIND_DOG == animal-&gt;kind);</span>
+<span class="code-line">  <span class="hl-k">return</span> animal-&gt;dog_tail;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">String animal_cat_get_name(Animal *animal) {</span>
-<span class="code-line">  assert(ANIMAL_KIND_CAT == animal-&gt;kind);</span>
-<span class="code-line">  return animal-&gt;cat_name;</span>
+<span class="code-line">String <span class="hl-f">animal_cat_get_name</span>(Animal *animal) {</span>
+<span class="code-line">  <span class="hl-f">assert</span>(ANIMAL_KIND_CAT == animal-&gt;kind);</span>
+<span class="code-line">  <span class="hl-k">return</span> animal-&gt;cat_name;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And now we have a sane Go code:</p>
@@ -359,12 +359,12 @@ Do not edit it by hand.
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
-<span class="code-line">func DoStuff() {</span>
-<span class="code-line">    // [...]</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">DoStuff</span>() {</span>
+<span class="code-line">    <span class="hl-c">// [...]</span></span>
 <span class="code-line"></span>
-<span class="code-line">	cat_name := C.animal_cat_get_name(&amp;cat)</span>
-<span class="code-line">	fmt.Println(cat_name.len)</span>
+<span class="code-line">	cat_name := C.<span class="hl-f">animal_cat_get_name</span>(&amp;cat)</span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(cat_name.<span class="hl-t">len</span>)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And as a bonus, whenever the layout of <code>Animal</code> changes, for example the order of fields gets changed, or a new field gets added which changes the alignment and thus the padding (here it's not the case because the alignment is already 8 which is the maximum, but in other cases it could happen), the C code gets recompiled, it does the right thing automatically, and everything works as expected.</p>
@@ -384,16 +384,16 @@ Yes, I might have learned that while writing this article.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
-<span class="code-line">func DoStuff() {</span>
-<span class="code-line">    // [...]</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">DoStuff</span>() {</span>
+<span class="code-line">    <span class="hl-c">// [...]</span></span>
 <span class="code-line"></span>
-<span class="code-line">	cat_name := C.animal_cat_get_name(&amp;cat)</span>
-<span class="code-line">	slice := unsafe.Slice(cat_name.data, cat_name.len)</span>
-<span class="code-line">	str := unsafe.String((*byte)(unsafe.Pointer(cat_name.data)), cat_name.len)</span>
+<span class="code-line">	cat_name := C.<span class="hl-f">animal_cat_get_name</span>(&amp;cat)</span>
+<span class="code-line">	slice := unsafe.<span class="hl-f">Slice</span>(cat_name.data, cat_name.<span class="hl-t">len</span>)</span>
+<span class="code-line">	str := unsafe.<span class="hl-f">String</span>((*<span class="hl-t">byte</span>)(unsafe.<span class="hl-f">Pointer</span>(cat_name.data)), cat_name.<span class="hl-t">len</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">	fmt.Println(slice)</span>
-<span class="code-line">	fmt.Println(str)</span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(slice)</span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(str)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And it does what we expect:</p>
@@ -402,7 +402,7 @@ Yes, I might have learned that while writing this article.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go run .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go run .</span>
 <span class="code-line">Dog: 42</span>
 <span class="code-line">Cat: kitty</span>
 <span class="code-line">[107 105 116 116 121]</span>
@@ -414,15 +414,15 @@ Yes, I might have learned that while writing this article.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">// c/api.c</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-c">// c/api.c</span></span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_cat() {</span>
-<span class="code-line">  return (Animal){</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_cat</span>() {</span>
+<span class="code-line">  <span class="hl-k">return</span> (Animal){</span>
 <span class="code-line">      .kind = ANIMAL_KIND_CAT,</span>
 <span class="code-line">      .cat_name =</span>
 <span class="code-line">          {</span>
-<span class="code-line">              .data = strdup(&quot;kitty&quot;), // &lt;= Heap allocation here.</span>
-<span class="code-line">              .len = 5,</span>
+<span class="code-line">              .data = <span class="hl-f">strdup</span>(<span class="hl-s">&quot;kitty&quot;</span>), <span class="hl-c">// &lt;= Heap allocation here.</span></span>
+<span class="code-line">              .len = <span class="hl-s">5</span>,</span>
 <span class="code-line">          },</span>
 <span class="code-line">  };</span>
 <span class="code-line">}</span></code></pre>
@@ -433,13 +433,13 @@ Yes, I might have learned that while writing this article.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
-<span class="code-line">func DoStuff() {</span>
-<span class="code-line">    // [...]</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">DoStuff</span>() {</span>
+<span class="code-line">    <span class="hl-c">// [...]</span></span>
 <span class="code-line"></span>
-<span class="code-line">	slice[0] -= 32 // Poor man's uppercase.</span>
-<span class="code-line">	fmt.Println(slice)</span>
-<span class="code-line">	fmt.Println(str)</span>
+<span class="code-line">	slice[<span class="hl-s">0</span>] -= <span class="hl-s">32</span> <span class="hl-c">// Poor man's uppercase.</span></span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(slice)</span>
+<span class="code-line">	fmt.<span class="hl-f">Println</span>(str)</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we get the additional output:</p>
@@ -463,13 +463,13 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ GODEBUG=cgocheck=1 go run .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> GODEBUG=cgocheck=<span class="hl-s">1</span> go run .</span>
 <span class="code-line">[...]</span>
 <span class="code-line">[75 105 116 116 121]</span>
 <span class="code-line">Kitty</span>
 <span class="code-line"># Works fine!</span>
 <span class="code-line"></span>
-<span class="code-line">$ GOEXPERIMENT=cgocheck2 go run . </span>
+<span class="code-line"><span class="hl-m">$</span> GOEXPERIMENT=cgocheck2 go run . </span>
 <span class="code-line">[...]</span>
 <span class="code-line">[75 105 116 116 121]</span>
 <span class="code-line">Kitty</span>
@@ -498,15 +498,15 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app_test.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app_test.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">import &quot;testing&quot;</span>
-<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;testing&quot;</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func TestAnimalMakeDog(t *testing.T) {</span>
-<span class="code-line">	dog := C.animal_make_dog()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">TestAnimalMakeDog</span>(t *testing.T) {</span>
+<span class="code-line">	dog := C.<span class="hl-f">animal_make_dog</span>()</span>
 <span class="code-line">	_ = dog</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -516,7 +516,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go test ./app/</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go <span class="hl-t">test</span> ./app/</span>
 <span class="code-line">use of cgo in test app_test.go not supported</span></code></pre>
 </div>
 <p>Ah... yeah this is a <a href="https://go.dev/wiki/cgo">known limitation</a>: <code>_test.go files can't use cgo.</code>.</p>
@@ -526,14 +526,14 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">func AnimalDogKind() int {</span>
-<span class="code-line">	return C.ANIMAL_KIND_DOG</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">AnimalDogKind</span>() <span class="hl-t">int</span> {</span>
+<span class="code-line">	<span class="hl-k">return</span> C.ANIMAL_KIND_DOG</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func AnimalMakeDog() C.Animal {</span>
-<span class="code-line">	return C.animal_make_dog()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">AnimalMakeDog</span>() C.Animal {</span>
+<span class="code-line">	<span class="hl-k">return</span> C.<span class="hl-f">animal_make_dog</span>()</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>And we now have a passing Go test:</p>
@@ -542,16 +542,16 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app_test.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app_test.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">import &quot;testing&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;testing&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func TestAnimalMakeDog(t *testing.T) {</span>
-<span class="code-line">	dog := AnimalMakeDog()</span>
-<span class="code-line">	if int(dog.kind) != AnimalDogKind() {</span>
-<span class="code-line">		panic(&quot;wrong kind&quot;)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">TestAnimalMakeDog</span>(t *testing.T) {</span>
+<span class="code-line">	dog := <span class="hl-f">AnimalMakeDog</span>()</span>
+<span class="code-line">	<span class="hl-k">if</span> <span class="hl-t">int</span>(dog.kind) != <span class="hl-f">AnimalDogKind</span>() {</span>
+<span class="code-line">		<span class="hl-t">panic</span>(<span class="hl-s">&quot;wrong kind&quot;</span>)</span>
 <span class="code-line">	}</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -560,7 +560,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go test ./app/ -count=1 -v</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go <span class="hl-t">test</span> ./app/ -count=<span class="hl-s">1</span> -v</span>
 <span class="code-line">=== RUN   TestAnimalMakeDog</span>
 <span class="code-line">--- PASS: TestAnimalMakeDog (0.00s)</span>
 <span class="code-line">PASS</span>
@@ -590,18 +590,18 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
-<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
-<span class="code-line">// #include &lt;api.h&gt;</span>
-<span class="code-line">// void initial_setup();</span>
-<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"><span class="hl-c">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span></span>
+<span class="code-line"><span class="hl-c">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span></span>
+<span class="code-line"><span class="hl-c">// #include &lt;api.h&gt;</span></span>
+<span class="code-line"><span class="hl-c">// void initial_setup();</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func init() {</span>
-<span class="code-line">	C.initial_setup()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">init</span>() {</span>
+<span class="code-line">	C.<span class="hl-f">initial_setup</span>()</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
 <span class="code-line"></span>
@@ -613,16 +613,16 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/cfuncs.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/cfuncs.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line">void initial_setup(){</span>
-<span class="code-line">    // Do some useful stuff.</span>
-<span class="code-line">}</span>
-<span class="code-line">*/</span>
-<span class="code-line">import &quot;C&quot;</span></code></pre>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c">void initial_setup(){</span></span>
+<span class="code-line"><span class="hl-c">    // Do some useful stuff.</span></span>
+<span class="code-line"><span class="hl-c">}</span></span>
+<span class="code-line"><span class="hl-c">*/</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span></code></pre>
 </div>
 <p>Yes, we can write C code directly in Go files. Inside comments. Not, it's not weird at all.</p>
 <p>We build, everything is fine:</p>
@@ -631,7 +631,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build .</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build .</span></code></pre>
 </div>
 <p>Since we are serious programmers, we want to enable C warnings, right? Let's add <code>-Wall</code> to the <code>CFLAGS</code>:</p>
 <div class="code-block">
@@ -639,10 +639,10 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
 <span class="code-line"></span>
 <span class="code-line">[...]</span>
-<span class="code-line">// #cgo CFLAGS: -Wall -g -O2 -I${SRCDIR}/../c/    &lt;= We add -Wall</span>
+<span class="code-line"><span class="hl-c">// #cgo CFLAGS: -Wall -g -O2 -I${SRCDIR}/../c/    &lt;= We add -Wall</span></span>
 <span class="code-line">[...]</span></code></pre>
 </div>
 <p>We re-build, and get this nice error:</p>
@@ -651,10 +651,10 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">$ go build .</span>
+<pre><code class="language-go"><span class="code-line">$ <span class="hl-k">go</span> build .</span>
 <span class="code-line"># cgo/app</span>
 <span class="code-line">cgo-gcc-prolog: In function ‘_cgo_13d20cc583d0_Cfunc_initial_setup’:</span>
-<span class="code-line">cgo-gcc-prolog:78:49: warning: unused variable ‘_cgo_a’ [-Wunused-variable]</span></code></pre>
+<span class="code-line">cgo-gcc-prolog:<span class="hl-s">78</span>:<span class="hl-s">49</span>: warning: unused variable ‘_cgo_a’ [-Wunused-variable]</span></code></pre>
 </div>
 <p>Wait, we do not have <em>any</em> variable in <code>initial_setup</code>, how come a variable is unused?</p>
 <p>Some searching around turns up this <a href="https://github.com/golang/go/issues/6883#issuecomment-383800123,">Github issue</a> where the official recommendation is: do not use <code>-Wall</code>, it creates false positives. Ok.</p>
@@ -670,12 +670,12 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package app</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line">void initial_setup(){}</span>
-<span class="code-line">*/</span>
-<span class="code-line">import &quot;C&quot;</span></code></pre>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c">void initial_setup(){}</span></span>
+<span class="code-line"><span class="hl-c">*/</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span></code></pre>
 </div>
 <p>Let's add one empty line near the end:</p>
 <div class="code-block">
@@ -683,13 +683,13 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package app</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line">void initial_setup(){}</span>
-<span class="code-line">*/</span>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c">void initial_setup(){}</span></span>
+<span class="code-line"><span class="hl-c">*/</span></span>
 <span class="code-line"></span>
-<span class="code-line">import &quot;C&quot;</span></code></pre>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span></code></pre>
 </div>
 <p>Let's build:</p>
 <div class="code-block">
@@ -697,7 +697,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build .</span>
 <span class="code-line"># cgo</span>
 <span class="code-line">/home/pg/Downloads/go/pkg/tool/linux_amd64/link: running gcc failed: exit status 1</span>
 <span class="code-line">/usr/bin/gcc -m64 -o $WORK/b001/exe/a.out -Wl,--export-dynamic-symbol=_cgo_panic -Wl,--export-dynamic-symbol=_cgo_topofstack -Wl,--export-dynamic-symbol=crosscall2 -Wl,--compress-debug-sections=zlib /tmp/go-link-2748897775/go.o /tmp/go-link-2748897775/000000.o /tmp/go-link-2748897775/000001.o /tmp/go-link-2748897775/000002.o /tmp/go-link-2748897775/000003.o /tmp/go-link-2748897775/000004.o /tmp/go-link-2748897775/000005.o /tmp/go-link-2748897775/000006.o /tmp/go-link-2748897775/000007.o /tmp/go-link-2748897775/000008.o /tmp/go-link-2748897775/000009.o /tmp/go-link-2748897775/000010.o /tmp/go-link-2748897775/000011.o /tmp/go-link-2748897775/000012.o /tmp/go-link-2748897775/000013.o /tmp/go-link-2748897775/000014.o /tmp/go-link-2748897775/000015.o /tmp/go-link-2748897775/000016.o -O2 -g /home/pg/scratch/cgo/app/../c/libapi.a -O2 -g -lpthread -no-pie</span>
@@ -712,16 +712,16 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">// NOTE: Do not use -Wall.</span>
-<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
-<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
-<span class="code-line">// #include &lt;api.h&gt;</span>
-<span class="code-line">// void initial_setup();</span>
-<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"><span class="hl-c">// NOTE: Do not use -Wall.</span></span>
+<span class="code-line"><span class="hl-c">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span></span>
+<span class="code-line"><span class="hl-c">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span></span>
+<span class="code-line"><span class="hl-c">// #include &lt;api.h&gt;</span></span>
+<span class="code-line"><span class="hl-c">// void initial_setup();</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span>
 <span class="code-line"></span>
 <span class="code-line">[...]</span></code></pre>
 </div>
@@ -731,7 +731,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build .</span>
 <span class="code-line"># cgo/app</span>
 <span class="code-line">app/app.go:3:6: error: expected '=', ',', ';', 'asm' or '__attribute__' before ':' token</span>
 <span class="code-line">    3 | // NOTE: Do not use -Wall.</span>
@@ -744,17 +744,17 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">// app/app.go</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-c">// app/app.go</span></span>
 <span class="code-line"></span>
-<span class="code-line">package app</span>
+<span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">// NOTE: Do not use -Wall.</span>
+<span class="code-line"><span class="hl-c">// NOTE: Do not use -Wall.</span></span>
 <span class="code-line"></span>
-<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
-<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
-<span class="code-line">// #include &lt;api.h&gt;</span>
-<span class="code-line">// void initial_setup();</span>
-<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"><span class="hl-c">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span></span>
+<span class="code-line"><span class="hl-c">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span></span>
+<span class="code-line"><span class="hl-c">// #include &lt;api.h&gt;</span></span>
+<span class="code-line"><span class="hl-c">// void initial_setup();</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span>
 <span class="code-line"></span>
 <span class="code-line">[...]</span></code></pre>
 </div>
@@ -775,7 +775,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ gdb ./cgo</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> gdb ./cgo</span>
 <span class="code-line">(gdb) break animal_print</span>
 <span class="code-line">Breakpoint 1 at 0x469b6c</span>
 <span class="code-line">(gdb) run</span>
@@ -805,8 +805,8 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build   -gcflags=all=&quot;-N -l&quot;</span>
-<span class="code-line">$ dlv exec ./cgo</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build   -gcflags=all=<span class="hl-s">&quot;-N -l&quot;</span></span>
+<span class="code-line"><span class="hl-m">$</span> dlv <span class="hl-t">exec</span> ./cgo</span>
 <span class="code-line">(dlv) b animal_print</span>
 <span class="code-line">Command failed: could not find function C.animal_print</span>
 <span class="code-line"></span>
@@ -915,7 +915,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ strace -k -e write ./cgo</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> strace -k -e write ./cgo</span>
 <span class="code-line">--- SIGURG {si_signo=SIGURG, si_code=SI_TKILL, si_pid=438876, si_uid=1000} ---</span>
 <span class="code-line"> &gt; /usr/lib64/libc.so.6(pthread_sigmask@GLIBC_2.2.5+0x48) [0x783b8]</span>
 <span class="code-line"> &gt; /home/pg/scratch/cgo/cgo(_cgo_sys_thread_start+0x7e) [0x4727ee]</span>
@@ -945,7 +945,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ sudo bpftrace -e 'uprobe:./cgo:animal_print {print(ustack(perf, 64))}' -c ./cgo</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> bpftrace -e <span class="hl-s">'uprobe:./cgo:animal_print {print(ustack(perf, 64))}'</span> -c ./cgo</span>
 <span class="code-line">Attaching 1 probe...</span>
 <span class="code-line">Dog: 42</span>
 <span class="code-line"></span>
@@ -970,7 +970,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ time docker build [...]</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> <span class="hl-k">time</span> docker build [...]</span>
 <span class="code-line">[...]</span>
 <span class="code-line">Total execution time 101.664413146</span></code></pre>
 </div>
@@ -984,13 +984,13 @@ must not be modified as long as the returned string value exists.</p>
     <span>Dockerfile</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dockerfile"><span class="code-line">FROM gcr.io/distroless/static:nonroot</span>
-<span class="code-line">USER nonroot</span>
-<span class="code-line">WORKDIR /home/nonroot</span>
+<pre><code class="language-dockerfile"><span class="code-line"><span class="hl-k">FROM</span> gcr.io/distroless/static:nonroot</span>
+<span class="code-line"><span class="hl-k">USER</span> nonroot</span>
+<span class="code-line"><span class="hl-k">WORKDIR</span> /home/nonroot</span>
 <span class="code-line"></span>
-<span class="code-line">COPY --chown=nonroot:nonroot app.exe .</span>
+<span class="code-line"><span class="hl-k">COPY</span> --chown=nonroot:nonroot app.exe .</span>
 <span class="code-line"></span>
-<span class="code-line">CMD [&quot;/home/nonroot/app.exe&quot;]</span></code></pre>
+<span class="code-line"><span class="hl-k">CMD</span> [<span class="hl-s">&quot;/home/nonroot/app.exe&quot;</span>]</span></code></pre>
 </div>
 <p>It's fast, simple, secure. But, to make it work, regardless of the host, we need to cross-compile.</p>
 <p>Go is praised for its uncomplicated cross-compiling support. But this goes out of the window when Cgo is enabled. Let's try:</p>
@@ -999,7 +999,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ GOOS=linux GOARCH=arm go build  .</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> GOOS=linux GOARCH=arm go build  .</span>
 <span class="code-line">cgo/app: build constraints exclude all Go files in /home/pg/scratch/cgo/app</span></code></pre>
 </div>
 <p>It fails. But fortunately, Go still supports cross-compiling with Cgo as long as we provide it with a cross-compiler.</p>
@@ -1013,7 +1013,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ CC=&quot;zig cc --target=x86_64-linux-musl&quot; make -C ./c</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> CC=<span class="hl-s">&quot;zig cc --target=x86_64-linux-musl&quot;</span> make -C ./c</span></code></pre>
 </div>
 <p>Or, bring your own cross-compiler, you don't have to use Zig:</p>
 <div class="code-block">
@@ -1021,7 +1021,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ CC=musl-gcc make -C ./c</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> CC=musl-gcc make -C ./c</span></code></pre>
 </div>
 <p>If we have Rust code, we do instead:</p>
 <div class="code-block">
@@ -1029,8 +1029,8 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ rustup target add x86_64-unknown-linux-musl</span>
-<span class="code-line">$ cargo build --release --all-features --target=x86_64-unknown-linux-musl</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> rustup target add x86_64-unknown-linux-musl</span>
+<span class="code-line"><span class="hl-m">$</span> cargo build --release --all-features --target=x86_64-unknown-linux-musl</span></code></pre>
 </div>
 <p>Then we build our Go code using the Zig C compiler. I put the non cross-compiling build commands just before for comparison:</p>
 <div class="code-block">
@@ -1038,12 +1038,12 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ go build .</span>
-<span class="code-line">$ file cgo</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> go build .</span>
+<span class="code-line"><span class="hl-m">$</span> file cgo</span>
 <span class="code-line">cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=9d5da9b6a211c5635a83e4a8a346ff605f7b6e3b, for GNU/Linux 3.2.0, with debug_info, not stripped</span>
 <span class="code-line"></span>
-<span class="code-line">$ CGO_ENABLED=1 CC='zig cc --target=x86_64-linux-musl -static' GOOS=linux GOARCH=amd64 go build .</span>
-<span class="code-line">$ file cgo</span>
+<span class="code-line"><span class="hl-m">$</span> CGO_ENABLED=<span class="hl-s">1</span> CC=<span class="hl-s">'zig cc --target=x86_64-linux-musl -static'</span> GOOS=linux GOARCH=amd64 go build .</span>
+<span class="code-line"><span class="hl-m">$</span> file cgo</span>
 <span class="code-line">cgo: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go BuildID=gTeiH1YL9FSvJJ2euuGd/P0s07MkwoQlcaBA6EXDD/NOYPaeKuxUZ0cnLxfpC9/YeAu_C7s53nGjPEKZDYI, with debug_info, not stripped</span></code></pre>
 </div>
 <p>Ta dam!</p>
@@ -1053,9 +1053,9 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ CC=&quot;zig cc --target=aarch64-linux-musl&quot; make -C ./c</span>
-<span class="code-line">$ CGO_ENABLED=1 CC='zig cc --target=aarch64-linux-musl -static' GOOS=linux GOARCH=arm64 go build .</span>
-<span class="code-line">$ file ./cgo</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> CC=<span class="hl-s">&quot;zig cc --target=aarch64-linux-musl&quot;</span> make -C ./c</span>
+<span class="code-line"><span class="hl-m">$</span> CGO_ENABLED=<span class="hl-s">1</span> CC=<span class="hl-s">'zig cc --target=aarch64-linux-musl -static'</span> GOOS=linux GOARCH=arm64 go build .</span>
+<span class="code-line"><span class="hl-m">$</span> file ./cgo</span>
 <span class="code-line">./cgo: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, Go BuildID=QRDa72MrAj44K3mt54PK/_aJwgCwTO37mKpnfElWN/0TEmGFNLMEZCx3Zv_PKs/lgDlIHFQ6-LxhCOsdhQI, with debug_info, not stripped</span></code></pre>
 </div>
 <p>If you've done <em>any</em> work with cross-compilation, you know that this is magic. It's supposed to take weeks to make it work, dammit!</p>
@@ -1068,7 +1068,7 @@ must not be modified as long as the returned string value exists.</p>
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ make docker-build</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> make docker-build</span>
 <span class="code-line">Executed in    1.47 secs</span></code></pre>
 </div>
 <p>That time includes <code>cargo build --release</code>, <code>go build</code>, and <code>docker build</code>. Most of the time is spent copying the giant executable (around 72 MiB!) into the Docker image since neither Rust nor Go are particularly good at producing small executables.</p>
@@ -1092,10 +1092,10 @@ must not be modified as long as the returned string value exists.</p>
     <span>Makefile</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-makefile"><span class="code-line">libapi.a: api.o</span>
+<pre><code class="language-makefile"><span class="code-line"><span class="hl-m">libapi.a:</span> api.o</span>
 <span class="code-line">	$(AR) -rcs libapi.a api.o</span>
 <span class="code-line"></span>
-<span class="code-line">api.o: api.c</span>
+<span class="code-line"><span class="hl-m">api.o:</span> api.c</span>
 <span class="code-line">	$(CC) $(CFLAGS) api.c -c</span></code></pre>
 </div>
 <p><code>c/api.c:</code></p>
@@ -1104,51 +1104,51 @@ must not be modified as long as the returned string value exists.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &quot;api.h&quot;</span>
-<span class="code-line">#include &lt;assert.h&gt;</span>
-<span class="code-line">#include &lt;inttypes.h&gt;</span>
-<span class="code-line">#include &lt;stdio.h&gt;</span>
-<span class="code-line">#include &lt;string.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &quot;api.h&quot;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;assert.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;inttypes.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdio.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;string.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_dog() {</span>
-<span class="code-line">  return (Animal){</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_dog</span>() {</span>
+<span class="code-line">  <span class="hl-k">return</span> (Animal){</span>
 <span class="code-line">      .kind = ANIMAL_KIND_DOG,</span>
-<span class="code-line">      .dog_tail = 42,</span>
+<span class="code-line">      .dog_tail = <span class="hl-s">42</span>,</span>
 <span class="code-line">  };</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_cat() {</span>
-<span class="code-line">  return (Animal){</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_cat</span>() {</span>
+<span class="code-line">  <span class="hl-k">return</span> (Animal){</span>
 <span class="code-line">      .kind = ANIMAL_KIND_CAT,</span>
 <span class="code-line">      .cat_name =</span>
 <span class="code-line">          {</span>
-<span class="code-line">              .data = strdup(&quot;kitty&quot;),</span>
-<span class="code-line">              .len = 5,</span>
+<span class="code-line">              .data = <span class="hl-f">strdup</span>(<span class="hl-s">&quot;kitty&quot;</span>),</span>
+<span class="code-line">              .len = <span class="hl-s">5</span>,</span>
 <span class="code-line">          },</span>
 <span class="code-line">  };</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">void animal_print(Animal *animal) {</span>
-<span class="code-line">  switch (animal-&gt;kind) {</span>
-<span class="code-line">  case ANIMAL_KIND_DOG:</span>
-<span class="code-line">    printf(&quot;Dog: %&quot; PRIu16 &quot;\n&quot;, animal-&gt;dog_tail);</span>
-<span class="code-line">    break;</span>
-<span class="code-line">  case ANIMAL_KIND_CAT:</span>
-<span class="code-line">    printf(&quot;Cat: %.*s\n&quot;, (int)animal-&gt;cat_name.len, animal-&gt;cat_name.data);</span>
-<span class="code-line">    break;</span>
-<span class="code-line">  default:</span>
-<span class="code-line">    assert(0 &amp;&amp; &quot;unreachable&quot;);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">animal_print</span>(Animal *animal) {</span>
+<span class="code-line">  <span class="hl-k">switch</span> (animal-&gt;kind) {</span>
+<span class="code-line">  <span class="hl-k">case</span> ANIMAL_KIND_DOG:</span>
+<span class="code-line">    <span class="hl-t">printf</span>(<span class="hl-s">&quot;Dog: %&quot;</span> PRIu16 <span class="hl-s">&quot;\n&quot;</span>, animal-&gt;dog_tail);</span>
+<span class="code-line">    <span class="hl-k">break</span>;</span>
+<span class="code-line">  <span class="hl-k">case</span> ANIMAL_KIND_CAT:</span>
+<span class="code-line">    <span class="hl-t">printf</span>(<span class="hl-s">&quot;Cat: %.*s\n&quot;</span>, (<span class="hl-t">int</span>)animal-&gt;cat_name.len, animal-&gt;cat_name.data);</span>
+<span class="code-line">    <span class="hl-k">break</span>;</span>
+<span class="code-line">  <span class="hl-k">default</span>:</span>
+<span class="code-line">    <span class="hl-f">assert</span>(<span class="hl-s">0</span> &amp;&amp; <span class="hl-s">&quot;unreachable&quot;</span>);</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal) {</span>
-<span class="code-line">  assert(ANIMAL_KIND_DOG == animal-&gt;kind);</span>
-<span class="code-line">  return animal-&gt;dog_tail;</span>
+<span class="code-line"><span class="hl-t">uint16_t</span> <span class="hl-f">animal_dog_get_tail</span>(Animal *animal) {</span>
+<span class="code-line">  <span class="hl-f">assert</span>(ANIMAL_KIND_DOG == animal-&gt;kind);</span>
+<span class="code-line">  <span class="hl-k">return</span> animal-&gt;dog_tail;</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">String animal_cat_get_name(Animal *animal) {</span>
-<span class="code-line">  assert(ANIMAL_KIND_CAT == animal-&gt;kind);</span>
-<span class="code-line">  return animal-&gt;cat_name;</span>
+<span class="code-line">String <span class="hl-f">animal_cat_get_name</span>(Animal *animal) {</span>
+<span class="code-line">  <span class="hl-f">assert</span>(ANIMAL_KIND_CAT == animal-&gt;kind);</span>
+<span class="code-line">  <span class="hl-k">return</span> animal-&gt;cat_name;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p><code>c/api.h:</code></p>
@@ -1157,36 +1157,36 @@ must not be modified as long as the returned string value exists.</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#pragma once</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#pragma once</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
-<span class="code-line">  char *data;</span>
-<span class="code-line">  uint64_t len;</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
+<span class="code-line">  <span class="hl-t">char</span> *data;</span>
+<span class="code-line">  <span class="hl-t">uint64_t</span> len;</span>
 <span class="code-line">} String;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef enum {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">enum</span> {</span>
 <span class="code-line">  ANIMAL_KIND_DOG,</span>
 <span class="code-line">  ANIMAL_KIND_CAT,</span>
 <span class="code-line">} AnimalKind;</span>
 <span class="code-line"></span>
-<span class="code-line">typedef struct {</span>
+<span class="code-line"><span class="hl-k">typedef</span> <span class="hl-k">struct</span> {</span>
 <span class="code-line">  AnimalKind kind;</span>
-<span class="code-line">  union {</span>
-<span class="code-line">    String cat_name;   // Only for `ANIMAL_KIND_CAT`.</span>
-<span class="code-line">    uint16_t dog_tail; // Only for `ANIMAL_KIND_DOG`.</span>
+<span class="code-line">  <span class="hl-k">union</span> {</span>
+<span class="code-line">    String cat_name;   <span class="hl-c">// Only for `ANIMAL_KIND_CAT`.</span></span>
+<span class="code-line">    <span class="hl-t">uint16_t</span> dog_tail; <span class="hl-c">// Only for `ANIMAL_KIND_DOG`.</span></span>
 <span class="code-line">  };</span>
 <span class="code-line">} Animal;</span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_dog();</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_dog</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">Animal animal_make_cat();</span>
+<span class="code-line">Animal <span class="hl-f">animal_make_cat</span>();</span>
 <span class="code-line"></span>
-<span class="code-line">void animal_print(Animal *animal);</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">animal_print</span>(Animal *animal);</span>
 <span class="code-line"></span>
-<span class="code-line">uint16_t animal_dog_get_tail(Animal *animal);</span>
+<span class="code-line"><span class="hl-t">uint16_t</span> <span class="hl-f">animal_dog_get_tail</span>(Animal *animal);</span>
 <span class="code-line"></span>
-<span class="code-line">String animal_cat_get_name(Animal *animal);</span></code></pre>
+<span class="code-line">String <span class="hl-f">animal_cat_get_name</span>(Animal *animal);</span></code></pre>
 </div>
 <p><code>app/app.go:</code></p>
 <div class="code-block">
@@ -1194,31 +1194,31 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package app</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">// NOTE: Do not use -Wall.</span>
+<span class="code-line"><span class="hl-c">// NOTE: Do not use -Wall.</span></span>
 <span class="code-line"></span>
-<span class="code-line">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span>
-<span class="code-line">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span>
-<span class="code-line">// #include &lt;api.h&gt;</span>
-<span class="code-line">// void initial_setup();</span>
-<span class="code-line">import &quot;C&quot;</span>
+<span class="code-line"><span class="hl-c">// #cgo CFLAGS: -g -O2 -I${SRCDIR}/../c/</span></span>
+<span class="code-line"><span class="hl-c">// #cgo LDFLAGS: ${SRCDIR}/../c/libapi.a</span></span>
+<span class="code-line"><span class="hl-c">// #include &lt;api.h&gt;</span></span>
+<span class="code-line"><span class="hl-c">// void initial_setup();</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func init() {</span>
-<span class="code-line">	C.initial_setup()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">init</span>() {</span>
+<span class="code-line">	C.<span class="hl-f">initial_setup</span>()</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func AnimalDogKind() int {</span>
-<span class="code-line">	return C.ANIMAL_KIND_DOG</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">AnimalDogKind</span>() <span class="hl-t">int</span> {</span>
+<span class="code-line">	<span class="hl-k">return</span> C.ANIMAL_KIND_DOG</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func AnimalMakeDog() C.Animal {</span>
-<span class="code-line">	return C.animal_make_dog()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">AnimalMakeDog</span>() C.Animal {</span>
+<span class="code-line">	<span class="hl-k">return</span> C.<span class="hl-f">animal_make_dog</span>()</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">func DoStuff() {</span>
-<span class="code-line">	dog := C.animal_make_dog()</span>
-<span class="code-line">	C.animal_print(&amp;dog)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">DoStuff</span>() {</span>
+<span class="code-line">	dog := C.<span class="hl-f">animal_make_dog</span>()</span>
+<span class="code-line">	C.<span class="hl-f">animal_print</span>(&amp;dog)</span>
 <span class="code-line"></span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -1228,14 +1228,14 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package app</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">import &quot;testing&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;testing&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func TestAnimalMakeDog(t *testing.T) {</span>
-<span class="code-line">	dog := AnimalMakeDog()</span>
-<span class="code-line">	if int(dog.kind) != AnimalDogKind() {</span>
-<span class="code-line">		panic(&quot;wrong kind&quot;)</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">TestAnimalMakeDog</span>(t *testing.T) {</span>
+<span class="code-line">	dog := <span class="hl-f">AnimalMakeDog</span>()</span>
+<span class="code-line">	<span class="hl-k">if</span> <span class="hl-t">int</span>(dog.kind) != <span class="hl-f">AnimalDogKind</span>() {</span>
+<span class="code-line">		<span class="hl-t">panic</span>(<span class="hl-s">&quot;wrong kind&quot;</span>)</span>
 <span class="code-line">	}</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -1245,12 +1245,12 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package app</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> app</span>
 <span class="code-line"></span>
-<span class="code-line">/*</span>
-<span class="code-line">void initial_setup(){}</span>
-<span class="code-line">*/</span>
-<span class="code-line">import &quot;C&quot;</span></code></pre>
+<span class="code-line"><span class="hl-c">/*</span></span>
+<span class="code-line"><span class="hl-c">void initial_setup(){}</span></span>
+<span class="code-line"><span class="hl-c">*/</span></span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;C&quot;</span></span></code></pre>
 </div>
 <p><code>main.go:</code></p>
 <div class="code-block">
@@ -1258,12 +1258,12 @@ must not be modified as long as the returned string value exists.</p>
     <span>Go</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-go"><span class="code-line">package main</span>
+<pre><code class="language-go"><span class="code-line"><span class="hl-k">package</span> main</span>
 <span class="code-line"></span>
-<span class="code-line">import &quot;cgo/app&quot;</span>
+<span class="code-line"><span class="hl-k">import</span> <span class="hl-s">&quot;cgo/app&quot;</span></span>
 <span class="code-line"></span>
-<span class="code-line">func main() {</span>
-<span class="code-line">	app.DoStuff()</span>
+<span class="code-line"><span class="hl-k">func</span> <span class="hl-f">main</span>() {</span>
+<span class="code-line">	app.<span class="hl-f">DoStuff</span>()</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p><code>go.mod:</code></p>
@@ -1274,7 +1274,7 @@ must not be modified as long as the returned string value exists.</p>
   </div>
 <pre><code class="language-go"><span class="code-line">module cgo</span>
 <span class="code-line"></span>
-<span class="code-line">go 1.23.1</span></code></pre>
+<span class="code-line"><span class="hl-k">go</span> <span class="hl-s">1.23.1</span></span></code></pre>
 </div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

@@ -194,17 +194,17 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-shell"><span class="code-line"># This returns immediately since it succeeds on the first try.</span>
-<span class="code-line">$ ueb true</span>
+<span class="code-line"><span class="hl-m">$</span> ueb <span class="hl-s">true</span></span>
 <span class="code-line"></span>
 <span class="code-line"># This retries 10 times since the command always fails, waiting more and more time between each try, and finally returns the last exit code of the command (1).</span>
-<span class="code-line">$ ueb false</span>
+<span class="code-line"><span class="hl-m">$</span> ueb <span class="hl-s">false</span></span>
 <span class="code-line"></span>
 <span class="code-line"># This retries a few times (~ 4 times), until the waiting time exceeds the duration of the sub-program. It exits with `0` since from the POV of our program, the sub-program finally finished in its allotted time.</span>
-<span class="code-line">$ ueb sleep 1</span>
+<span class="code-line"><span class="hl-m">$</span> ueb <span class="hl-t">sleep</span> <span class="hl-s">1</span></span>
 <span class="code-line"></span>
 <span class="code-line"></span>
 <span class="code-line"># Run a program that prints the date and time, and exits with a random status code, to see how it works.</span>
-<span class="code-line">$ ueb sh -c 'date --iso-8601=ns; export R=$(($RANDOM % 5)); echo $R; exit $R'</span>
+<span class="code-line"><span class="hl-m">$</span> ueb sh -c <span class="hl-s">'date --iso-8601=ns; export R=$(($RANDOM % 5)); echo $R; exit $R'</span></span>
 <span class="code-line">2024-11-10T15:48:49,499172093+01:00</span>
 <span class="code-line">4</span>
 <span class="code-line">2024-11-10T15:48:49,628818472+01:00</span>
@@ -223,8 +223,8 @@ Do not edit it by hand.
 <span class="code-line">0</span>
 <span class="code-line"></span>
 <span class="code-line"># Some more practical examples.</span>
-<span class="code-line">$ ueb ssh &lt;some_ip&gt;</span>
-<span class="code-line">$ ueb createdb my_great_database -h 0.0.0.0 -U postgres</span></code></pre>
+<span class="code-line"><span class="hl-m">$</span> ueb ssh &lt;some_ip&gt;</span>
+<span class="code-line"><span class="hl-m">$</span> ueb createdb my_great_database -h <span class="hl-s">0.0.0.0</span> -U postgres</span></code></pre>
 </div>
 <p>If you want to monitor the retries and the sleeps, you can use <code>strace</code> or <code>dtrace</code>:</p>
 <div class="code-block">
@@ -232,7 +232,7 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ strace ueb sleep 1</span></code></pre>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> strace ueb <span class="hl-t">sleep</span> <span class="hl-s">1</span></span></code></pre>
 </div>
 <p>Note that the sub-command should be idempotent, otherwise we might create a given resource twice, or the command might have succeeded right after our timeout triggered but also right before we killed it, so our program thinks it timed out and thus needs to be retried. There is this small data race window, which is completely fine if the command is idempotent but will erroneously retry the command to the bitter end otherwise. There is also the case where the sub-command does stuff over the network for example creating a resource, it succeeds, but the ACK is never received due to network issues. The sub-command will think it failed and retry. Again, fairly standard stuff in distributed systems but I thought it was worth mentioning.</p>
 <p>So how do we implement it?</p>
@@ -309,68 +309,68 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _GNU_SOURCE</span>
-<span class="code-line">#include &lt;errno.h&gt;</span>
-<span class="code-line">#include &lt;signal.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;sys/wait.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _GNU_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;errno.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;signal.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/wait.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">void on_sigchld(int sig) { (void)sig; }</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">on_sigchld</span>(<span class="hl-t">int</span> sig) { (<span class="hl-t">void</span>)sig; }</span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  (void)argc;</span>
-<span class="code-line">  signal(SIGCHLD, on_sigchld);</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)argc;</span>
+<span class="code-line">  <span class="hl-f">signal</span>(SIGCHLD, on_sigchld);</span>
 <span class="code-line"></span>
-<span class="code-line">  uint32_t wait_ms = 128;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> wait_ms = <span class="hl-s">128</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int retry = 0; retry &lt; 10; retry += 1) {</span>
-<span class="code-line">    int child_pid = fork();</span>
-<span class="code-line">    if (-1 == child_pid) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> retry = <span class="hl-s">0</span>; retry &lt; <span class="hl-s">10</span>; retry += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_pid) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (0 == child_pid) { // Child</span>
-<span class="code-line">      argv += 1;</span>
-<span class="code-line">      if (-1 == execvp(argv[0], argv)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">0</span> == child_pid) { <span class="hl-c">// Child</span></span>
+<span class="code-line">      argv += <span class="hl-s">1</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">execvp</span>(argv[<span class="hl-s">0</span>], argv)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      __builtin_unreachable();</span>
+<span class="code-line">      <span class="hl-f">__builtin_unreachable</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    sigset_t sigset = {0};</span>
-<span class="code-line">    sigemptyset(&amp;sigset);</span>
-<span class="code-line">    sigaddset(&amp;sigset, SIGCHLD);</span>
+<span class="code-line">    sigset_t sigset = {<span class="hl-s">0</span>};</span>
+<span class="code-line">    <span class="hl-f">sigemptyset</span>(&amp;sigset);</span>
+<span class="code-line">    <span class="hl-f">sigaddset</span>(&amp;sigset, SIGCHLD);</span>
 <span class="code-line"></span>
-<span class="code-line">    siginfo_t siginfo = {0};</span>
+<span class="code-line">    siginfo_t siginfo = {<span class="hl-s">0</span>};</span>
 <span class="code-line"></span>
-<span class="code-line">    struct timespec timeout = {</span>
-<span class="code-line">        .tv_sec = wait_ms / 1000,</span>
-<span class="code-line">        .tv_nsec = (wait_ms % 1000) * 1000 * 1000,</span>
+<span class="code-line">    <span class="hl-k">struct</span> timespec timeout = {</span>
+<span class="code-line">        .tv_sec = wait_ms / <span class="hl-s">1000</span>,</span>
+<span class="code-line">        .tv_nsec = (wait_ms % <span class="hl-s">1000</span>) * <span class="hl-s">1000</span> * <span class="hl-s">1000</span>,</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    int sig = sigtimedwait(&amp;sigset, &amp;siginfo, &amp;timeout);</span>
-<span class="code-line">    if (-1 == sig &amp;&amp; EAGAIN != errno) { // Error</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-t">int</span> sig = <span class="hl-f">sigtimedwait</span>(&amp;sigset, &amp;siginfo, &amp;timeout);</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == sig &amp;&amp; EAGAIN != errno) { <span class="hl-c">// Error</span></span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
-<span class="code-line">    if (-1 != sig) { // Child finished.</span>
-<span class="code-line">      if (WIFEXITED(siginfo.si_status) &amp;&amp; 0 == WEXITSTATUS(siginfo.si_status)) {</span>
-<span class="code-line">        return 0;</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> != sig) { <span class="hl-c">// Child finished.</span></span>
+<span class="code-line">      <span class="hl-k">if</span> (<span class="hl-f">WIFEXITED</span>(siginfo.si_status) &amp;&amp; <span class="hl-s">0</span> == <span class="hl-f">WEXITSTATUS</span>(siginfo.si_status)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> <span class="hl-s">0</span>;</span>
 <span class="code-line">      }</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (-1 == kill(child_pid, SIGKILL)) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">kill</span>(child_pid, SIGKILL)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (-1 == wait(NULL)) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">wait</span>(<span class="hl-s">NULL</span>)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    usleep(wait_ms * 1000);</span>
-<span class="code-line">    wait_ms *= 2;</span>
+<span class="code-line">    <span class="hl-f">usleep</span>(wait_ms * <span class="hl-s">1000</span>);</span>
+<span class="code-line">    wait_ms *= <span class="hl-s">2</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>I like this implementation. It's pretty easy to convince ourselves looking at the code that it is obviously correct, and that's a very important factor for me.</p>
@@ -387,68 +387,68 @@ Do not edit it by hand.
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _GNU_SOURCE</span>
-<span class="code-line">#include &lt;errno.h&gt;</span>
-<span class="code-line">#include &lt;poll.h&gt;</span>
-<span class="code-line">#include &lt;signal.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;sys/wait.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _GNU_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;errno.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;poll.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;signal.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/wait.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">static int pipe_fd[2] = {0};</span>
-<span class="code-line">void on_sigchld(int sig) {</span>
-<span class="code-line">  (void)sig;</span>
-<span class="code-line">  char dummy = 0;</span>
-<span class="code-line">  write(pipe_fd[1], &amp;dummy, 1);</span>
+<span class="code-line"><span class="hl-k">static</span> <span class="hl-t">int</span> pipe_fd[<span class="hl-s">2</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">on_sigchld</span>(<span class="hl-t">int</span> sig) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)sig;</span>
+<span class="code-line">  <span class="hl-t">char</span> dummy = <span class="hl-s">0</span>;</span>
+<span class="code-line">  <span class="hl-f">write</span>(pipe_fd[<span class="hl-s">1</span>], &amp;dummy, <span class="hl-s">1</span>);</span>
 <span class="code-line">}</span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  (void)argc;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)argc;</span>
 <span class="code-line"></span>
-<span class="code-line">  if (-1 == pipe(pipe_fd)) {</span>
-<span class="code-line">    return errno;</span>
+<span class="code-line">  <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">pipe</span>(pipe_fd)) {</span>
+<span class="code-line">    <span class="hl-k">return</span> errno;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  signal(SIGCHLD, on_sigchld);</span>
+<span class="code-line">  <span class="hl-f">signal</span>(SIGCHLD, on_sigchld);</span>
 <span class="code-line"></span>
-<span class="code-line">  uint32_t wait_ms = 128;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> wait_ms = <span class="hl-s">128</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int retry = 0; retry &lt; 10; retry += 1) {</span>
-<span class="code-line">    int child_pid = fork();</span>
-<span class="code-line">    if (-1 == child_pid) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> retry = <span class="hl-s">0</span>; retry &lt; <span class="hl-s">10</span>; retry += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_pid) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (0 == child_pid) { // Child</span>
-<span class="code-line">      argv += 1;</span>
-<span class="code-line">      if (-1 == execvp(argv[0], argv)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">0</span> == child_pid) { <span class="hl-c">// Child</span></span>
+<span class="code-line">      argv += <span class="hl-s">1</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">execvp</span>(argv[<span class="hl-s">0</span>], argv)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      __builtin_unreachable();</span>
+<span class="code-line">      <span class="hl-f">__builtin_unreachable</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    struct pollfd poll_fd = {</span>
-<span class="code-line">        .fd = pipe_fd[0],</span>
+<span class="code-line">    <span class="hl-k">struct</span> pollfd poll_fd = {</span>
+<span class="code-line">        .fd = pipe_fd[<span class="hl-s">0</span>],</span>
 <span class="code-line">        .events = POLLIN,</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    // Wait for the child to finish with a timeout.</span>
-<span class="code-line">    poll(&amp;poll_fd, 1, (int)wait_ms);</span>
+<span class="code-line">    <span class="hl-c">// Wait for the child to finish with a timeout.</span></span>
+<span class="code-line">    <span class="hl-f">poll</span>(&amp;poll_fd, <span class="hl-s">1</span>, (<span class="hl-t">int</span>)wait_ms);</span>
 <span class="code-line"></span>
-<span class="code-line">    kill(child_pid, SIGKILL);</span>
-<span class="code-line">    int status = 0;</span>
-<span class="code-line">    wait(&amp;status);</span>
-<span class="code-line">    if (WIFEXITED(status) &amp;&amp; 0 == WEXITSTATUS(status)) {</span>
-<span class="code-line">      return 0;</span>
+<span class="code-line">    <span class="hl-f">kill</span>(child_pid, SIGKILL);</span>
+<span class="code-line">    <span class="hl-t">int</span> status = <span class="hl-s">0</span>;</span>
+<span class="code-line">    <span class="hl-f">wait</span>(&amp;status);</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-f">WIFEXITED</span>(status) &amp;&amp; <span class="hl-s">0</span> == <span class="hl-f">WEXITSTATUS</span>(status)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">0</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    char dummy = 0;</span>
-<span class="code-line">    read(pipe_fd[0], &amp;dummy, 1);</span>
+<span class="code-line">    <span class="hl-t">char</span> dummy = <span class="hl-s">0</span>;</span>
+<span class="code-line">    <span class="hl-f">read</span>(pipe_fd[<span class="hl-s">0</span>], &amp;dummy, <span class="hl-s">1</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    usleep(wait_ms * 1000);</span>
-<span class="code-line">    wait_ms *= 2;</span>
+<span class="code-line">    <span class="hl-f">usleep</span>(wait_ms * <span class="hl-s">1000</span>);</span>
+<span class="code-line">    wait_ms *= <span class="hl-s">2</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>So we still have one signal handler but the rest of our program does not deal with signals in any way (well, except to kill the child when the timeout triggers, but that's invisible).</p>
@@ -495,64 +495,64 @@ with the desired sigmask, avoiding the race.)</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _GNU_SOURCE</span>
-<span class="code-line">#include &lt;errno.h&gt;</span>
-<span class="code-line">#include &lt;poll.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;sys/wait.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _GNU_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;errno.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;poll.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/wait.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  (void)argc;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)argc;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint32_t wait_ms = 128;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> wait_ms = <span class="hl-s">128</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int retry = 0; retry &lt; 10; retry += 1) {</span>
-<span class="code-line">    int pipe_fd[2] = {0};</span>
-<span class="code-line">    if (-1 == pipe(pipe_fd)) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> retry = <span class="hl-s">0</span>; retry &lt; <span class="hl-s">10</span>; retry += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-t">int</span> pipe_fd[<span class="hl-s">2</span>] = {<span class="hl-s">0</span>};</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">pipe</span>(pipe_fd)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    int child_pid = fork();</span>
-<span class="code-line">    if (-1 == child_pid) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_pid) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (0 == child_pid) { // Child</span>
-<span class="code-line">      // Close the read end of the pipe.</span>
-<span class="code-line">      close(pipe_fd[0]);</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">0</span> == child_pid) { <span class="hl-c">// Child</span></span>
+<span class="code-line">      <span class="hl-c">// Close the read end of the pipe.</span></span>
+<span class="code-line">      <span class="hl-f">close</span>(pipe_fd[<span class="hl-s">0</span>]);</span>
 <span class="code-line"></span>
-<span class="code-line">      argv += 1;</span>
-<span class="code-line">      if (-1 == execvp(argv[0], argv)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">      argv += <span class="hl-s">1</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">execvp</span>(argv[<span class="hl-s">0</span>], argv)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      __builtin_unreachable();</span>
+<span class="code-line">      <span class="hl-f">__builtin_unreachable</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    // Close the write end of the pipe.</span>
-<span class="code-line">    close(pipe_fd[1]);</span>
+<span class="code-line">    <span class="hl-c">// Close the write end of the pipe.</span></span>
+<span class="code-line">    <span class="hl-f">close</span>(pipe_fd[<span class="hl-s">1</span>]);</span>
 <span class="code-line"></span>
-<span class="code-line">    struct pollfd poll_fd = {</span>
-<span class="code-line">        .fd = pipe_fd[0],</span>
+<span class="code-line">    <span class="hl-k">struct</span> pollfd poll_fd = {</span>
+<span class="code-line">        .fd = pipe_fd[<span class="hl-s">0</span>],</span>
 <span class="code-line">        .events = POLLHUP | POLLIN,</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    // Wait for the child to finish with a timeout.</span>
-<span class="code-line">    poll(&amp;poll_fd, 1, (int)wait_ms);</span>
+<span class="code-line">    <span class="hl-c">// Wait for the child to finish with a timeout.</span></span>
+<span class="code-line">    <span class="hl-f">poll</span>(&amp;poll_fd, <span class="hl-s">1</span>, (<span class="hl-t">int</span>)wait_ms);</span>
 <span class="code-line"></span>
-<span class="code-line">    kill(child_pid, SIGKILL);</span>
-<span class="code-line">    int status = 0;</span>
-<span class="code-line">    wait(&amp;status);</span>
-<span class="code-line">    if (WIFEXITED(status) &amp;&amp; 0 == WEXITSTATUS(status)) {</span>
-<span class="code-line">      return 0;</span>
+<span class="code-line">    <span class="hl-f">kill</span>(child_pid, SIGKILL);</span>
+<span class="code-line">    <span class="hl-t">int</span> status = <span class="hl-s">0</span>;</span>
+<span class="code-line">    <span class="hl-f">wait</span>(&amp;status);</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-f">WIFEXITED</span>(status) &amp;&amp; <span class="hl-s">0</span> == <span class="hl-f">WEXITSTATUS</span>(status)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">0</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    close(pipe_fd[0]);</span>
+<span class="code-line">    <span class="hl-f">close</span>(pipe_fd[<span class="hl-s">0</span>]);</span>
 <span class="code-line"></span>
-<span class="code-line">    usleep(wait_ms * 1000);</span>
-<span class="code-line">    wait_ms *= 2;</span>
+<span class="code-line">    <span class="hl-f">usleep</span>(wait_ms * <span class="hl-s">1000</span>);</span>
+<span class="code-line">    wait_ms *= <span class="hl-s">2</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Voila, no signals and no global state!</p>
@@ -579,9 +579,9 @@ with the desired sigmask, avoiding the race.)</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">int child_pid = fork();  // This fork fails and returns -1.</span>
-<span class="code-line">... // (do not check that fork succeeded);</span>
-<span class="code-line">kill(child_pid, SIGKILL); // Effectively: kill(-1, SIGKILL)</span></code></pre>
+<pre><code class="language-c"><span class="code-line"><span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();  <span class="hl-c">// This fork fails and returns -1.</span></span>
+<span class="code-line">... <span class="hl-c">// (do not check that fork succeeded);</span></span>
+<span class="code-line"><span class="hl-f">kill</span>(child_pid, SIGKILL); <span class="hl-c">// Effectively: kill(-1, SIGKILL)</span></span></code></pre>
 </div>
 </li>
 </ul>
@@ -600,67 +600,67 @@ with the desired sigmask, avoiding the race.)</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _GNU_SOURCE</span>
-<span class="code-line">#include &lt;errno.h&gt;</span>
-<span class="code-line">#include &lt;poll.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;sys/syscall.h&gt;</span>
-<span class="code-line">#include &lt;sys/wait.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _GNU_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;errno.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;poll.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/syscall.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/wait.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  (void)argc;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)argc;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint32_t wait_ms = 128;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> wait_ms = <span class="hl-s">128</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int retry = 0; retry &lt; 10; retry += 1) {</span>
-<span class="code-line">    int child_pid = fork();</span>
-<span class="code-line">    if (-1 == child_pid) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> retry = <span class="hl-s">0</span>; retry &lt; <span class="hl-s">10</span>; retry += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_pid) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (0 == child_pid) { // Child</span>
-<span class="code-line">      argv += 1;</span>
-<span class="code-line">      if (-1 == execvp(argv[0], argv)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">0</span> == child_pid) { <span class="hl-c">// Child</span></span>
+<span class="code-line">      argv += <span class="hl-s">1</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">execvp</span>(argv[<span class="hl-s">0</span>], argv)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      __builtin_unreachable();</span>
+<span class="code-line">      <span class="hl-f">__builtin_unreachable</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    // Parent.</span>
+<span class="code-line">    <span class="hl-c">// Parent.</span></span>
 <span class="code-line"></span>
-<span class="code-line">    int child_fd = (int)syscall(SYS_pidfd_open, child_pid, 0);</span>
-<span class="code-line">    if (-1 == child_fd) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-t">int</span> child_fd = (<span class="hl-t">int</span>)<span class="hl-f">syscall</span>(SYS_pidfd_open, child_pid, <span class="hl-s">0</span>);</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_fd) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    struct pollfd poll_fd = {</span>
+<span class="code-line">    <span class="hl-k">struct</span> pollfd poll_fd = {</span>
 <span class="code-line">        .fd = child_fd,</span>
 <span class="code-line">        .events = POLLHUP | POLLIN,</span>
 <span class="code-line">    };</span>
-<span class="code-line">    // Wait for the child to finish with a timeout.</span>
-<span class="code-line">    if (-1 == poll(&amp;poll_fd, 1, (int)wait_ms)) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-c">// Wait for the child to finish with a timeout.</span></span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">poll</span>(&amp;poll_fd, <span class="hl-s">1</span>, (<span class="hl-t">int</span>)wait_ms)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (-1 == syscall(SYS_pidfd_send_signal, child_fd, SIGKILL, NULL, 0)) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">syscall</span>(SYS_pidfd_send_signal, child_fd, SIGKILL, <span class="hl-s">NULL</span>, <span class="hl-s">0</span>)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    siginfo_t siginfo = {0};</span>
-<span class="code-line">    // Get exit status of child &amp; reap zombie.</span>
-<span class="code-line">    if (-1 == waitid(P_PIDFD, (id_t)child_fd, &amp;siginfo, WEXITED)) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    siginfo_t siginfo = {<span class="hl-s">0</span>};</span>
+<span class="code-line">    <span class="hl-c">// Get exit status of child &amp; reap zombie.</span></span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">waitid</span>(P_PIDFD, (id_t)child_fd, &amp;siginfo, WEXITED)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (WIFEXITED(siginfo.si_status) &amp;&amp; 0 == WEXITSTATUS(siginfo.si_status)) {</span>
-<span class="code-line">      return 0;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-f">WIFEXITED</span>(siginfo.si_status) &amp;&amp; <span class="hl-s">0</span> == <span class="hl-f">WEXITSTATUS</span>(siginfo.si_status)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">0</span>;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    wait_ms *= 2;</span>
-<span class="code-line">    usleep(wait_ms * 1000);</span>
+<span class="code-line">    wait_ms *= <span class="hl-s">2</span>;</span>
+<span class="code-line">    <span class="hl-f">usleep</span>(wait_ms * <span class="hl-s">1000</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    close(child_fd);</span>
+<span class="code-line">    <span class="hl-f">close</span>(child_fd);</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -676,76 +676,76 @@ with the desired sigmask, avoiding the race.)</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#include &lt;errno.h&gt;</span>
-<span class="code-line">#include &lt;signal.h&gt;</span>
-<span class="code-line">#include &lt;stdint.h&gt;</span>
-<span class="code-line">#include &lt;sys/event.h&gt;</span>
-<span class="code-line">#include &lt;sys/wait.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#include &lt;errno.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;signal.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;stdint.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/event.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/wait.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  (void)argc;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)argc;</span>
 <span class="code-line"></span>
-<span class="code-line">  uint32_t wait_ms = 128;</span>
-<span class="code-line">  int queue = kqueuex(KQUEUE_CLOEXEC);</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> wait_ms = <span class="hl-s">128</span>;</span>
+<span class="code-line">  <span class="hl-t">int</span> <span class="hl-t">queue</span> = <span class="hl-f">kqueuex</span>(KQUEUE_CLOEXEC);</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int retry = 0; retry &lt; 10; retry += 1) {</span>
-<span class="code-line">    int child_pid = fork();</span>
-<span class="code-line">    if (-1 == child_pid) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> retry = <span class="hl-s">0</span>; retry &lt; <span class="hl-s">10</span>; retry += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_pid) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (0 == child_pid) { // Child</span>
-<span class="code-line">      argv += 1;</span>
-<span class="code-line">      if (-1 == execvp(argv[0], argv)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">0</span> == child_pid) { <span class="hl-c">// Child</span></span>
+<span class="code-line">      argv += <span class="hl-s">1</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">execvp</span>(argv[<span class="hl-s">0</span>], argv)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      __builtin_unreachable();</span>
+<span class="code-line">      <span class="hl-f">__builtin_unreachable</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    struct kevent change_list = {</span>
+<span class="code-line">    <span class="hl-k">struct</span> kevent change_list = {</span>
 <span class="code-line">        .ident = child_pid,</span>
 <span class="code-line">        .filter = EVFILT_PROC,</span>
 <span class="code-line">        .fflags = NOTE_EXIT,</span>
 <span class="code-line">        .flags = EV_ADD | EV_CLEAR,</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    struct kevent event_list = {0};</span>
+<span class="code-line">    <span class="hl-k">struct</span> kevent event_list = {<span class="hl-s">0</span>};</span>
 <span class="code-line"></span>
-<span class="code-line">    struct timespec timeout = {</span>
-<span class="code-line">        .tv_sec = wait_ms / 1000,</span>
-<span class="code-line">        .tv_nsec = (wait_ms % 1000) * 1000 * 1000,</span>
+<span class="code-line">    <span class="hl-k">struct</span> timespec timeout = {</span>
+<span class="code-line">        .tv_sec = wait_ms / <span class="hl-s">1000</span>,</span>
+<span class="code-line">        .tv_nsec = (wait_ms % <span class="hl-s">1000</span>) * <span class="hl-s">1000</span> * <span class="hl-s">1000</span>,</span>
 <span class="code-line">    };</span>
 <span class="code-line"></span>
-<span class="code-line">    int ret = kevent(queue, &amp;change_list, 1, &amp;event_list, 1, &amp;timeout);</span>
-<span class="code-line">    if (-1 == ret) { // Error</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">    <span class="hl-t">int</span> ret = <span class="hl-f">kevent</span>(<span class="hl-t">queue</span>, &amp;change_list, <span class="hl-s">1</span>, &amp;event_list, <span class="hl-s">1</span>, &amp;timeout);</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == ret) { <span class="hl-c">// Error</span></span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
-<span class="code-line">    if (1 == ret) { // Child finished.</span>
-<span class="code-line">      int status = 0;</span>
-<span class="code-line">      if (-1 == wait(&amp;status)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">1</span> == ret) { <span class="hl-c">// Child finished.</span></span>
+<span class="code-line">      <span class="hl-t">int</span> status = <span class="hl-s">0</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">wait</span>(&amp;status)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      if (WIFEXITED(status) &amp;&amp; 0 == WEXITSTATUS(status)) {</span>
-<span class="code-line">        return 0;</span>
+<span class="code-line">      <span class="hl-k">if</span> (<span class="hl-f">WIFEXITED</span>(status) &amp;&amp; <span class="hl-s">0</span> == <span class="hl-f">WEXITSTATUS</span>(status)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> <span class="hl-s">0</span>;</span>
 <span class="code-line">      }</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    kill(child_pid, SIGKILL);</span>
-<span class="code-line">    wait(NULL);</span>
+<span class="code-line">    <span class="hl-f">kill</span>(child_pid, SIGKILL);</span>
+<span class="code-line">    <span class="hl-f">wait</span>(<span class="hl-s">NULL</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    change_list = (struct kevent){</span>
+<span class="code-line">    change_list = (<span class="hl-k">struct</span> kevent){</span>
 <span class="code-line">        .ident = child_pid,</span>
 <span class="code-line">        .filter = EVFILT_PROC,</span>
 <span class="code-line">        .fflags = NOTE_EXIT,</span>
 <span class="code-line">        .flags = EV_DELETE,</span>
 <span class="code-line">    };</span>
-<span class="code-line">    kevent(queue, &amp;change_list, 1, NULL, 0, NULL);</span>
+<span class="code-line">    <span class="hl-f">kevent</span>(<span class="hl-t">queue</span>, &amp;change_list, <span class="hl-s">1</span>, <span class="hl-s">NULL</span>, <span class="hl-s">0</span>, <span class="hl-s">NULL</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    usleep(wait_ms * 1000);</span>
-<span class="code-line">    wait_ms *= 2;</span>
+<span class="code-line">    <span class="hl-f">usleep</span>(wait_ms * <span class="hl-s">1000</span>);</span>
+<span class="code-line">    wait_ms *= <span class="hl-s">2</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The only surprising thing, perhaps, is that a <code>kqueue</code> is stateful, so once the child process exited by itself or was killed, we have to remove the watcher on its PID, since the next time we spawn a child process, the PID will very likely be different. <code>kqueue</code> offers the flag <code>EV_ONESHOT</code>, which automatically deletes the event from the queue once it has been consumed by us. However, it would not help in all cases: if the timeout triggers, no event was consumed, and we have to kill the child process, which creates an event in the queue! So we have to always consume/delete the event from the queue right before we retry, with a second <code>kevent</code> call. That's the same situation as with the self-pipe approach where we unconditionally <code>read</code> from the pipe to 'clear' it before retrying.</p>
@@ -784,75 +784,75 @@ with the desired sigmask, avoiding the race.)</p>
     <span>C</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-c"><span class="code-line">#define _DEFAULT_SOURCE</span>
-<span class="code-line">#include &lt;liburing.h&gt;</span>
-<span class="code-line">#include &lt;sys/wait.h&gt;</span>
-<span class="code-line">#include &lt;unistd.h&gt;</span>
+<pre><code class="language-c"><span class="code-line"><span class="hl-m">#define _DEFAULT_SOURCE</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;liburing.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;sys/wait.h&gt;</span></span>
+<span class="code-line"><span class="hl-m">#include &lt;unistd.h&gt;</span></span>
 <span class="code-line"></span>
-<span class="code-line">int main(int argc, char *argv[]) {</span>
-<span class="code-line">  (void)argc;</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>(<span class="hl-t">int</span> argc, <span class="hl-t">char</span> *argv[]) {</span>
+<span class="code-line">  (<span class="hl-t">void</span>)argc;</span>
 <span class="code-line"></span>
-<span class="code-line">  struct io_uring ring = {0};</span>
-<span class="code-line">  if (io_uring_queue_init(2, &amp;ring,</span>
+<span class="code-line">  <span class="hl-k">struct</span> io_uring ring = {<span class="hl-s">0</span>};</span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">io_uring_queue_init</span>(<span class="hl-s">2</span>, &amp;ring,</span>
 <span class="code-line">                          IORING_SETUP_SINGLE_ISSUER |</span>
-<span class="code-line">                              IORING_SETUP_DEFER_TASKRUN) &lt; 0) {</span>
-<span class="code-line">    return 1;</span>
+<span class="code-line">                              IORING_SETUP_DEFER_TASKRUN) &lt; <span class="hl-s">0</span>) {</span>
+<span class="code-line">    <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">  }</span>
 <span class="code-line"></span>
-<span class="code-line">  uint32_t wait_ms = 128;</span>
+<span class="code-line">  <span class="hl-t">uint32_t</span> wait_ms = <span class="hl-s">128</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  for (int retry = 0; retry &lt; 10; retry += 1) {</span>
-<span class="code-line">    int child_pid = fork();</span>
-<span class="code-line">    if (-1 == child_pid) {</span>
-<span class="code-line">      return errno;</span>
+<span class="code-line">  <span class="hl-k">for</span> (<span class="hl-t">int</span> retry = <span class="hl-s">0</span>; retry &lt; <span class="hl-s">10</span>; retry += <span class="hl-s">1</span>) {</span>
+<span class="code-line">    <span class="hl-t">int</span> child_pid = <span class="hl-f">fork</span>();</span>
+<span class="code-line">    <span class="hl-k">if</span> (-<span class="hl-s">1</span> == child_pid) {</span>
+<span class="code-line">      <span class="hl-k">return</span> errno;</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    if (0 == child_pid) { // Child</span>
-<span class="code-line">      argv += 1;</span>
-<span class="code-line">      if (-1 == execvp(argv[0], argv)) {</span>
-<span class="code-line">        return errno;</span>
+<span class="code-line">    <span class="hl-k">if</span> (<span class="hl-s">0</span> == child_pid) { <span class="hl-c">// Child</span></span>
+<span class="code-line">      argv += <span class="hl-s">1</span>;</span>
+<span class="code-line">      <span class="hl-k">if</span> (-<span class="hl-s">1</span> == <span class="hl-f">execvp</span>(argv[<span class="hl-s">0</span>], argv)) {</span>
+<span class="code-line">        <span class="hl-k">return</span> errno;</span>
 <span class="code-line">      }</span>
-<span class="code-line">      __builtin_unreachable();</span>
+<span class="code-line">      <span class="hl-f">__builtin_unreachable</span>();</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    struct io_uring_sqe *sqe = NULL;</span>
+<span class="code-line">    <span class="hl-k">struct</span> io_uring_sqe *sqe = <span class="hl-s">NULL</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    // Queue `waitid`.</span>
-<span class="code-line">    sqe = io_uring_get_sqe(&amp;ring);</span>
-<span class="code-line">    siginfo_t si = {0};</span>
-<span class="code-line">    io_uring_prep_waitid(sqe, P_PID, (id_t)child_pid, &amp;si, WEXITED, 0);</span>
-<span class="code-line">    sqe-&gt;user_data = 1;</span>
+<span class="code-line">    <span class="hl-c">// Queue `waitid`.</span></span>
+<span class="code-line">    sqe = <span class="hl-f">io_uring_get_sqe</span>(&amp;ring);</span>
+<span class="code-line">    siginfo_t si = {<span class="hl-s">0</span>};</span>
+<span class="code-line">    <span class="hl-f">io_uring_prep_waitid</span>(sqe, P_PID, (id_t)child_pid, &amp;si, WEXITED, <span class="hl-s">0</span>);</span>
+<span class="code-line">    sqe-&gt;user_data = <span class="hl-s">1</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    io_uring_submit(&amp;ring);</span>
+<span class="code-line">    <span class="hl-f">io_uring_submit</span>(&amp;ring);</span>
 <span class="code-line"></span>
-<span class="code-line">    struct __kernel_timespec ts = {</span>
-<span class="code-line">        .tv_sec = wait_ms / 1000,</span>
-<span class="code-line">        .tv_nsec = (wait_ms % 1000) * 1000 * 1000,</span>
+<span class="code-line">    <span class="hl-k">struct</span> __kernel_timespec ts = {</span>
+<span class="code-line">        .tv_sec = wait_ms / <span class="hl-s">1000</span>,</span>
+<span class="code-line">        .tv_nsec = (wait_ms % <span class="hl-s">1000</span>) * <span class="hl-s">1000</span> * <span class="hl-s">1000</span>,</span>
 <span class="code-line">    };</span>
-<span class="code-line">    struct io_uring_cqe *cqe = NULL;</span>
+<span class="code-line">    <span class="hl-k">struct</span> io_uring_cqe *cqe = <span class="hl-s">NULL</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">    int ret = io_uring_wait_cqe_timeout(&amp;ring, &amp;cqe, &amp;ts);</span>
+<span class="code-line">    <span class="hl-t">int</span> ret = <span class="hl-f">io_uring_wait_cqe_timeout</span>(&amp;ring, &amp;cqe, &amp;ts);</span>
 <span class="code-line"></span>
-<span class="code-line">    // If child exited successfully: the end.</span>
-<span class="code-line">    if (ret == 0 &amp;&amp; cqe-&gt;res &gt;= 0 &amp;&amp; cqe-&gt;user_data == 1 &amp;&amp;</span>
-<span class="code-line">        WIFEXITED(si.si_status) &amp;&amp; 0 == WEXITSTATUS(si.si_status)) {</span>
-<span class="code-line">      return 0;</span>
+<span class="code-line">    <span class="hl-c">// If child exited successfully: the end.</span></span>
+<span class="code-line">    <span class="hl-k">if</span> (ret == <span class="hl-s">0</span> &amp;&amp; cqe-&gt;res &gt;= <span class="hl-s">0</span> &amp;&amp; cqe-&gt;user_data == <span class="hl-s">1</span> &amp;&amp;</span>
+<span class="code-line">        <span class="hl-f">WIFEXITED</span>(si.si_status) &amp;&amp; <span class="hl-s">0</span> == <span class="hl-f">WEXITSTATUS</span>(si.si_status)) {</span>
+<span class="code-line">      <span class="hl-k">return</span> <span class="hl-s">0</span>;</span>
 <span class="code-line">    }</span>
-<span class="code-line">    if (ret == 0) {</span>
-<span class="code-line">      io_uring_cqe_seen(&amp;ring, cqe);</span>
-<span class="code-line">    } else {</span>
-<span class="code-line">      kill(child_pid, SIGKILL);</span>
-<span class="code-line">      // Drain the CQE.</span>
-<span class="code-line">      ret = io_uring_wait_cqe(&amp;ring, &amp;cqe);</span>
-<span class="code-line">      io_uring_cqe_seen(&amp;ring, cqe);</span>
+<span class="code-line">    <span class="hl-k">if</span> (ret == <span class="hl-s">0</span>) {</span>
+<span class="code-line">      <span class="hl-f">io_uring_cqe_seen</span>(&amp;ring, cqe);</span>
+<span class="code-line">    } <span class="hl-k">else</span> {</span>
+<span class="code-line">      <span class="hl-f">kill</span>(child_pid, SIGKILL);</span>
+<span class="code-line">      <span class="hl-c">// Drain the CQE.</span></span>
+<span class="code-line">      ret = <span class="hl-f">io_uring_wait_cqe</span>(&amp;ring, &amp;cqe);</span>
+<span class="code-line">      <span class="hl-f">io_uring_cqe_seen</span>(&amp;ring, cqe);</span>
 <span class="code-line">    }</span>
 <span class="code-line"></span>
-<span class="code-line">    wait(NULL);</span>
+<span class="code-line">    <span class="hl-f">wait</span>(<span class="hl-s">NULL</span>);</span>
 <span class="code-line"></span>
-<span class="code-line">    wait_ms *= 2;</span>
-<span class="code-line">    usleep(wait_ms * 1000);</span>
+<span class="code-line">    wait_ms *= <span class="hl-s">2</span>;</span>
+<span class="code-line">    <span class="hl-f">usleep</span>(wait_ms * <span class="hl-s">1000</span>);</span>
 <span class="code-line">  }</span>
-<span class="code-line">  return 1;</span>
+<span class="code-line">  <span class="hl-k">return</span> <span class="hl-s">1</span>;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>The only difficulty here is in case of timeout: we kill the child directly, and we need to consume and discard the <code>waitid</code> entry in the completion queue. Just like <code>kqueue</code>.</p>

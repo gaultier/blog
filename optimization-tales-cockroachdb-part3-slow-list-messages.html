@@ -128,14 +128,14 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">CREATE TABLE courier_messages (</span>
-<span class="code-line">  id UUID NOT NULL,</span>
-<span class="code-line">  created_at TIMESTAMP NOT NULL,</span>
-<span class="code-line">  nid UUID NULL,</span>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">CREATE</span> <span class="hl-k">TABLE</span> courier_messages (</span>
+<span class="code-line">  id UUID <span class="hl-k">NOT</span> <span class="hl-k">NULL</span>,</span>
+<span class="code-line">  created_at <span class="hl-k">TIMESTAMP</span> <span class="hl-k">NOT</span> <span class="hl-k">NULL</span>,</span>
+<span class="code-line">  nid UUID <span class="hl-k">NULL</span>,</span>
 <span class="code-line"></span>
-<span class="code-line">  -- [...]</span>
+<span class="code-line">  <span class="hl-c">-- [...]</span></span>
 <span class="code-line"></span>
-<span class="code-line">  INDEX courier_messages_nid_recipient_created_at_id_idx (nid ASC, recipient ASC, created_at DESC)</span>
+<span class="code-line">  <span class="hl-k">INDEX</span> courier_messages_nid_recipient_created_at_id_idx (nid <span class="hl-k">ASC</span>, recipient <span class="hl-k">ASC</span>, created_at <span class="hl-k">DESC</span>)</span>
 <span class="code-line">)</span></code></pre>
 </div>
 <p><code>nid</code> is the tenant id, because <a href="https://github.com/ory/kratos">Kratos</a> in its enterprise edition supports multi-tenancy, and each row stores the tenant id. Since it is a constant here, we can ignore it.</p>
@@ -145,13 +145,13 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">SELECT * </span>
-<span class="code-line">FROM courier_messages</span>
-<span class="code-line">WHERE nid = ? </span>
-<span class="code-line">    AND (created_at &lt; ? OR created_at = ?)</span>
-<span class="code-line">    AND id &gt; ?</span>
-<span class="code-line">ORDER BY created_at DESC, id ASC</span>
-<span class="code-line">LIMIT 100;</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">SELECT</span> * </span>
+<span class="code-line"><span class="hl-k">FROM</span> courier_messages</span>
+<span class="code-line"><span class="hl-k">WHERE</span> nid = ? </span>
+<span class="code-line">    <span class="hl-k">AND</span> (created_at &lt; ? <span class="hl-k">OR</span> created_at = ?)</span>
+<span class="code-line">    <span class="hl-k">AND</span> id &gt; ?</span>
+<span class="code-line"><span class="hl-k">ORDER</span> <span class="hl-k">BY</span> created_at <span class="hl-k">DESC</span>, id <span class="hl-k">ASC</span></span>
+<span class="code-line"><span class="hl-k">LIMIT</span> <span class="hl-s">100</span>;</span></code></pre>
 </div>
 <p>This is basic pagination by <code>(created_at, id)</code>. The query gets generated from a pagination library so it looks a bit funky and perhaps slightly suboptimal but it works correctly.</p>
 <p>So why is it so goddamn slow?</p>
@@ -215,8 +215,8 @@ Do not edit it by hand.
     <span>Sql</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-sql"><span class="code-line">CREATE INDEX courier_messages_nid_created_at_id_idx</span>
-<span class="code-line">  ON courier_messages (nid ASC, created_at DESC, id ASC);</span></code></pre>
+<pre><code class="language-sql"><span class="code-line"><span class="hl-k">CREATE</span> <span class="hl-k">INDEX</span> courier_messages_nid_created_at_id_idx</span>
+<span class="code-line">  <span class="hl-k">ON</span> courier_messages (nid <span class="hl-k">ASC</span>, created_at <span class="hl-k">DESC</span>, id <span class="hl-k">ASC</span>);</span></code></pre>
 </div>
 <p>CockroachDB has a cool feature where you can add an index in production as <code>NOT VISIBLE</code>, which means no queries use it, and then when testing, you can force your query to see the index and use it. I did that, and I confirmed the same query used the new index. Since indexes are added in a background job (and we can even lower the load with <code>LOW PRIORITY</code>), we have the luxury to experiment in production safely.</p>
 <p>Since <code>Kratos</code> supports 4 databases (SQLite, PostgreSQL, MySQL, CockroachDB), and this fix works on all databases, every single user benefits from it!</p>

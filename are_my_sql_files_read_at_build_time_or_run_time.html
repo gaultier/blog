@@ -136,12 +136,12 @@ And files can also be read at runtime of course.</p>
     <span>Dtrace</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-dtrace"><span class="code-line">io:::start // Listen to I/O requests.</span>
-<span class="code-line">/ execname == &quot;go&quot; || execname == &quot;migratest.test&quot; / // Filter by executable name.</span>
+<pre><code class="language-dtrace"><span class="code-line">io:::start <span class="hl-c">// Listen to I/O requests.</span></span>
+<span class="code-line">/ execname == <span class="hl-s">&quot;go&quot;</span> || execname == <span class="hl-s">&quot;migratest.test&quot;</span> / <span class="hl-c">// Filter by executable name.</span></span>
 <span class="code-line">{</span>
-<span class="code-line">  this-&gt;p = args[2]-&gt;fi_pathname; // Get the file name.</span>
-<span class="code-line">  if (rindex(this-&gt;p, &quot;.sql&quot;) == strlen(this-&gt;p) - 4) { // Only consider files with a `.sql` extension.</span>
-<span class="code-line">    printf(&quot;%s %s\n&quot;, execname, this-&gt;p);</span>
+<span class="code-line">  <span class="hl-k">this</span>-&gt;p = args[<span class="hl-s">2</span>]-&gt;fi_pathname; <span class="hl-c">// Get the file name.</span></span>
+<span class="code-line">  <span class="hl-k">if</span> (<span class="hl-f">rindex</span>(<span class="hl-k">this</span>-&gt;p, <span class="hl-s">&quot;.sql&quot;</span>) == <span class="hl-f">strlen</span>(<span class="hl-k">this</span>-&gt;p) - <span class="hl-s">4</span>) { <span class="hl-c">// Only consider files with a `.sql` extension.</span></span>
+<span class="code-line">    <span class="hl-f">printf</span>(<span class="hl-s">&quot;%s %s\n&quot;</span>, execname, <span class="hl-k">this</span>-&gt;p);</span>
 <span class="code-line">  }</span>
 <span class="code-line">}</span></code></pre>
 </div>
@@ -156,10 +156,10 @@ And files can also be read at runtime of course.</p>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-shell"><span class="code-line"># In one terminal.</span>
-<span class="code-line">$ go test .</span>
+<span class="code-line"><span class="hl-m">$</span> go <span class="hl-t">test</span> .</span>
 <span class="code-line"></span>
 <span class="code-line"># In another terminal.</span>
-<span class="code-line">$ sudo dtrace -s ~/scratch/io.d -q</span>
+<span class="code-line"><span class="hl-m">$</span> <span class="hl-t">sudo</span> dtrace -s ~/scratch/io.d -q</span>
 <span class="code-line"></span>
 <span class="code-line">go ??/sql/20250623113513000000_hydra_secret_pagination.down.sql</span>
 <span class="code-line">go ??/sql/20250623113513000000_hydra_secret_pagination.up.sql</span>

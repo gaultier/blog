@@ -112,9 +112,9 @@ It works for any code, be it existing code on the main branch, or experimental c
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">vim.api.nvim_create_user_command('GitWebUiUrlCopy', function(arg)</span>
-<span class="code-line">end,</span>
-<span class="code-line">{force=true, range=true, nargs=0, desc='Copy to clipboard a URL to a git webui for the current line'})</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">vim.api.<span class="hl-f">nvim_create_user_command</span>(<span class="hl-s">'GitWebUiUrlCopy'</span>, <span class="hl-k">function</span>(<span class="hl-t">arg</span>)</span>
+<span class="code-line"><span class="hl-k">end</span>,</span>
+<span class="code-line">{force=<span class="hl-s">true</span>, range=<span class="hl-s">true</span>, nargs=<span class="hl-s">0</span>, desc=<span class="hl-s">'Copy to clipboard a URL to a git webui for the current line'</span>})</span></code></pre>
 </div>
 <ul>
 <li><code>force=true</code> overrides any previous definition which is handy when iterating over the implementation</li>
@@ -128,8 +128,8 @@ It works for any code, be it existing code on the main branch, or experimental c
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  local line_start = arg.line1</span>
-<span class="code-line">  local line_end = arg.line2</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">local</span> line_start = <span class="hl-t">arg</span>.line1</span>
+<span class="code-line">  <span class="hl-k">local</span> line_end = <span class="hl-t">arg</span>.line2</span></code></pre>
 </div>
 <p>And we also need to get the absolute path to the current file:</p>
 <div class="code-block">
@@ -137,7 +137,7 @@ It works for any code, be it existing code on the main branch, or experimental c
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  local file_path_abs = vim.fn.expand('%:p')</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">local</span> file_path_abs = vim.fn.<span class="hl-f">expand</span>(<span class="hl-s">'%:p'</span>)</span></code></pre>
 </div>
 <p><em>From this point on explanations are git specific, but I'm sure other VCSes have similar features.</em></p>
 <p>Note that since the current directory might be one or several directories deep relative to the root of the git repository, we need to fix this path, because the git web UI expects a path from the root of the git repository.</p>
@@ -148,10 +148,10 @@ It works for any code, be it existing code on the main branch, or experimental c
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  local file_path_abs = vim.fn.expand('%:p')</span>
-<span class="code-line">  local file_path_rel_cmd = io.popen('git ls-files --full-name &quot;' .. file_path_abs .. '&quot;')</span>
-<span class="code-line">  local file_path_relative_to_git_root = file_path_rel_cmd:read('*a')</span>
-<span class="code-line">  file_path_rel_cmd.close()</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">local</span> file_path_abs = vim.fn.<span class="hl-f">expand</span>(<span class="hl-s">'%:p'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> file_path_rel_cmd = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">'git ls-files --full-name &quot;'</span> .. file_path_abs .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> file_path_relative_to_git_root = file_path_rel_cmd:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  file_path_rel_cmd.<span class="hl-t">close</span>()</span></code></pre>
 </div>
 <p>We also need to get the git URL of the remote (assuming there is only one, but it's easy to expand the logic to handle multiple):</p>
 <div class="code-block">
@@ -159,10 +159,10 @@ It works for any code, be it existing code on the main branch, or experimental c
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  local cmd_handle = io.popen('git remote get-url origin')</span>
-<span class="code-line">  local git_origin = cmd_handle:read('*a')</span>
-<span class="code-line">  cmd_handle.close()</span>
-<span class="code-line">  git_origin = string.gsub(git_origin, &quot;%s+$&quot;, &quot;&quot;)</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">local</span> cmd_handle = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">'git remote get-url origin'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> git_origin = cmd_handle:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  cmd_handle.<span class="hl-t">close</span>()</span>
+<span class="code-line">  git_origin = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(git_origin, <span class="hl-s">&quot;%s+$&quot;</span>, <span class="hl-s">&quot;&quot;</span>)</span></code></pre>
 </div>
 <p>And the last bit of information we need is to get the current commit.
 In the past, I just used the current branch name, however since this is a moving target, it meant that when opening the link, the code might be completely different than what it was when giving out the link. Using a fixed commit is thus better (assuming no one force pushes and messes with the history):</p>
@@ -171,10 +171,10 @@ In the past, I just used the current branch name, however since this is a moving
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  local cmd_handle = io.popen('git rev-parse HEAD')</span>
-<span class="code-line">  local git_commit = cmd_handle:read('*a')</span>
-<span class="code-line">  cmd_handle.close()</span>
-<span class="code-line">  git_commit = string.gsub(git_commit, &quot;%s+$&quot;, &quot;&quot;)</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">local</span> cmd_handle = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">'git rev-parse HEAD'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> git_commit = cmd_handle:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  cmd_handle.<span class="hl-t">close</span>()</span>
+<span class="code-line">  git_commit = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(git_commit, <span class="hl-s">&quot;%s+$&quot;</span>, <span class="hl-s">&quot;&quot;</span>)</span></code></pre>
 </div>
 <p>Now, we can craft the URL by first extracting the interesting parts of the git remote URL and then tacking on at the end all the URL parameters precising the location.
 I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to tweak to also handle <code>https</code> URL. Also note that this is the part that's hosting provider specific.</p>
@@ -216,17 +216,17 @@ I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to t
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  local url = ''</span>
-<span class="code-line">  if string.match(git_origin, 'github') then</span>
-<span class="code-line">    -- Handle Github</span>
-<span class="code-line">  elseif string.match(git_origin, 'azure.com') then</span>
-<span class="code-line">    -- End is exclusive in that case hence the `+ 1`.</span>
-<span class="code-line">    line_end = line_end + 1</span>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">local</span> url = <span class="hl-s">''</span></span>
+<span class="code-line">  <span class="hl-k">if</span> <span class="hl-t">string</span>.<span class="hl-t">match</span>(git_origin, <span class="hl-s">'github'</span>) <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-c">-- Handle Github</span></span>
+<span class="code-line">  <span class="hl-k">elseif</span> <span class="hl-t">string</span>.<span class="hl-t">match</span>(git_origin, <span class="hl-s">'azure.com'</span>) <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-c">-- End is exclusive in that case hence the `+ 1`.</span></span>
+<span class="code-line">    line_end = line_end + <span class="hl-s">1</span></span>
 <span class="code-line"></span>
-<span class="code-line">    -- Handle ADO</span>
-<span class="code-line">  else</span>
-<span class="code-line">    print('hosting provider not supported')</span>
-<span class="code-line">  end</span></code></pre>
+<span class="code-line">    <span class="hl-c">-- Handle ADO</span></span>
+<span class="code-line">  <span class="hl-k">else</span></span>
+<span class="code-line">    <span class="hl-t">print</span>(<span class="hl-s">'hosting provider not supported'</span>)</span>
+<span class="code-line">  <span class="hl-k">end</span></span></code></pre>
 </div>
 <p>We use a Lua pattern to extract the components from the git remote URL using <code>string.gmatch</code>. It weirdly returns an iterator yielding only one result containing our matches, we use a <code>for</code> loop to do so (perhaps there is an easier way in Lua?):</p>
 <p>Here's for Github:</p>
@@ -235,10 +235,10 @@ I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to t
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">    for host, user, project in string.gmatch(git_origin, 'git@([^:]+):([^/]+)/([^/]+)%.git') do</span>
-<span class="code-line">      url = 'https://' .. host .. '/' .. user .. '/' .. project .. '/blob/' .. git_commit .. '/' .. file_path_relative_to_git_root .. '#l' .. line_start .. '-l' .. line_end</span>
-<span class="code-line">      break</span>
-<span class="code-line">    end</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">    <span class="hl-k">for</span> host, user, project <span class="hl-k">in</span> <span class="hl-t">string</span>.<span class="hl-t">gmatch</span>(git_origin, <span class="hl-s">'git@([^:]+):([^/]+)/([^/]+)%.git'</span>) <span class="hl-k">do</span></span>
+<span class="code-line">      url = <span class="hl-s">'https://'</span> .. host .. <span class="hl-s">'/'</span> .. user .. <span class="hl-s">'/'</span> .. project .. <span class="hl-s">'/blob/'</span> .. git_commit .. <span class="hl-s">'/'</span> .. file_path_relative_to_git_root .. <span class="hl-s">'#l'</span> .. line_start .. <span class="hl-s">'-l'</span> .. line_end</span>
+<span class="code-line">      <span class="hl-k">break</span></span>
+<span class="code-line">    <span class="hl-k">end</span></span></code></pre>
 </div>
 <p>And here's for ADO:</p>
 <div class="code-block">
@@ -246,10 +246,10 @@ I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to t
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  for host, org, dir, project in string.gmatch(git_origin, 'git@ssh%.([^:]+):v3/([^/]+)/([^/]+)/([^\n]+)') do</span>
-<span class="code-line">    url = 'https://' .. host .. '/' .. org .. '/' .. dir .. '/_git/' .. project .. '?lineStartColumn=1&amp;lineStyle=plain&amp;_a=contents&amp;version=GC' .. git_commit .. '&amp;path=' .. file_path_relative_to_git_root .. '&amp;line=' .. line_start .. '&amp;lineEnd=' .. line_end</span>
-<span class="code-line">    break</span>
-<span class="code-line">  end</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-k">for</span> host, org, dir, project <span class="hl-k">in</span> <span class="hl-t">string</span>.<span class="hl-t">gmatch</span>(git_origin, <span class="hl-s">'git@ssh%.([^:]+):v3/([^/]+)/([^/]+)/([^\n]+)'</span>) <span class="hl-k">do</span></span>
+<span class="code-line">    url = <span class="hl-s">'https://'</span> .. host .. <span class="hl-s">'/'</span> .. org .. <span class="hl-s">'/'</span> .. dir .. <span class="hl-s">'/_git/'</span> .. project .. <span class="hl-s">'?lineStartColumn=1&amp;lineStyle=plain&amp;_a=contents&amp;version=GC'</span> .. git_commit .. <span class="hl-s">'&amp;path='</span> .. file_path_relative_to_git_root .. <span class="hl-s">'&amp;line='</span> .. line_start .. <span class="hl-s">'&amp;lineEnd='</span> .. line_end</span>
+<span class="code-line">    <span class="hl-k">break</span></span>
+<span class="code-line">  <span class="hl-k">end</span></span></code></pre>
 </div>
 <p>Finally we stick the result in the system clipboard, and we can even open the url in the default browser (I have only tested that logic on Linux but it <em>should</em> work on other OSes):</p>
 <div class="code-block">
@@ -257,20 +257,20 @@ I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to t
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">  -- Copy to clipboard.</span>
-<span class="code-line">  vim.fn.setreg('+', url)</span>
+<pre><code class="language-lua"><span class="code-line">  <span class="hl-c">-- Copy to clipboard.</span></span>
+<span class="code-line">  vim.fn.<span class="hl-f">setreg</span>(<span class="hl-s">'+'</span>, url)</span>
 <span class="code-line"></span>
-<span class="code-line">  -- Open URL in the default browser.</span>
-<span class="code-line">  local os_name = vim.loop.os_uname().sysname</span>
-<span class="code-line">  if os_name == 'Linux' or os_name == 'FreeBSD' or os_name == 'OpenBSD' or os_name == 'NetBSD' then</span>
-<span class="code-line">    os.execute('xdg-open &quot;' .. url .. '&quot;')</span>
-<span class="code-line">  elseif os_name == 'Darwin' then</span>
-<span class="code-line">    os.execute('open &quot;' .. url .. '&quot;')</span>
-<span class="code-line">  elseif os_name == 'Windows' then</span>
-<span class="code-line">    os.execute('start &quot;' .. url .. '&quot;')</span>
-<span class="code-line">  else</span>
-<span class="code-line">    print('Unknown os: ' .. os_name)</span>
-<span class="code-line">  end</span></code></pre>
+<span class="code-line">  <span class="hl-c">-- Open URL in the default browser.</span></span>
+<span class="code-line">  <span class="hl-k">local</span> os_name = vim.loop.<span class="hl-f">os_uname</span>().sysname</span>
+<span class="code-line">  <span class="hl-k">if</span> os_name == <span class="hl-s">'Linux'</span> <span class="hl-k">or</span> os_name == <span class="hl-s">'FreeBSD'</span> <span class="hl-k">or</span> os_name == <span class="hl-s">'OpenBSD'</span> <span class="hl-k">or</span> os_name == <span class="hl-s">'NetBSD'</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">'xdg-open &quot;'</span> .. url .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">elseif</span> os_name == <span class="hl-s">'Darwin'</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">'open &quot;'</span> .. url .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">elseif</span> os_name == <span class="hl-s">'Windows'</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">'start &quot;'</span> .. url .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">else</span></span>
+<span class="code-line">    <span class="hl-t">print</span>(<span class="hl-s">'Unknown os: '</span> .. os_name)</span>
+<span class="code-line">  <span class="hl-k">end</span></span></code></pre>
 </div>
 <p>We can now map the command to our favorite keystroke, for me space + x, for both normal mode (<code>n</code>) and visual mode (<code>v</code>):</p>
 <div class="code-block">
@@ -278,7 +278,7 @@ I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to t
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">vim.keymap.set({'v', 'n'}, '&lt;leader&gt;x', ':GitWebUiUrlCopy&lt;CR&gt;')</span></code></pre>
+<pre><code class="language-lua"><span class="code-line">vim.keymap.<span class="hl-f">set</span>({<span class="hl-s">'v'</span>, <span class="hl-s">'n'</span>}, <span class="hl-s">'&lt;leader&gt;x'</span>, <span class="hl-s">':GitWebUiUrlCopy&lt;CR&gt;'</span>)</span></code></pre>
 </div>
 <p>And that's it, just 60 lines of Lua, and easy to extend to support even more hosting providers.</p>
 <h2 id="addendum-the-full-code">
@@ -292,60 +292,60 @@ I assume the git remote URL is a <code>ssh</code> URL here, again it's easy to t
     <span>Lua</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-lua"><span class="code-line">vim.keymap.set({'v', 'n'}, '&lt;leader&gt;x', ':GitWebUiUrlCopy&lt;CR&gt;')</span>
-<span class="code-line">vim.api.nvim_create_user_command('GitWebUiUrlCopy', function(arg)</span>
-<span class="code-line">  local file_path_abs = vim.fn.expand('%:p')</span>
-<span class="code-line">  local file_path_rel_cmd = io.popen('git ls-files --full-name &quot;' .. file_path_abs .. '&quot;')</span>
-<span class="code-line">  local file_path_relative_to_git_root = file_path_rel_cmd:read('*a')</span>
-<span class="code-line">  file_path_rel_cmd.close()</span>
+<pre><code class="language-lua"><span class="code-line">vim.keymap.<span class="hl-f">set</span>({<span class="hl-s">'v'</span>, <span class="hl-s">'n'</span>}, <span class="hl-s">'&lt;leader&gt;x'</span>, <span class="hl-s">':GitWebUiUrlCopy&lt;CR&gt;'</span>)</span>
+<span class="code-line">vim.api.<span class="hl-f">nvim_create_user_command</span>(<span class="hl-s">'GitWebUiUrlCopy'</span>, <span class="hl-k">function</span>(<span class="hl-t">arg</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> file_path_abs = vim.fn.<span class="hl-f">expand</span>(<span class="hl-s">'%:p'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> file_path_rel_cmd = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">'git ls-files --full-name &quot;'</span> .. file_path_abs .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> file_path_relative_to_git_root = file_path_rel_cmd:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  file_path_rel_cmd.<span class="hl-t">close</span>()</span>
 <span class="code-line"></span>
-<span class="code-line">  local line_start = arg.line1</span>
-<span class="code-line">  local line_end = arg.line2</span>
+<span class="code-line">  <span class="hl-k">local</span> line_start = <span class="hl-t">arg</span>.line1</span>
+<span class="code-line">  <span class="hl-k">local</span> line_end = <span class="hl-t">arg</span>.line2</span>
 <span class="code-line"></span>
-<span class="code-line">  local cmd_handle = io.popen('git remote get-url origin')</span>
-<span class="code-line">  local git_origin = cmd_handle:read('*a')</span>
-<span class="code-line">  cmd_handle.close()</span>
-<span class="code-line">  git_origin = string.gsub(git_origin, &quot;%s+$&quot;, &quot;&quot;)</span>
+<span class="code-line">  <span class="hl-k">local</span> cmd_handle = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">'git remote get-url origin'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> git_origin = cmd_handle:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  cmd_handle.<span class="hl-t">close</span>()</span>
+<span class="code-line">  git_origin = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(git_origin, <span class="hl-s">&quot;%s+$&quot;</span>, <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">  local cmd_handle = io.popen('git rev-parse HEAD')</span>
-<span class="code-line">  local git_commit = cmd_handle:read('*a')</span>
-<span class="code-line">  cmd_handle.close()</span>
-<span class="code-line">  git_commit = string.gsub(git_commit, &quot;%s+$&quot;, &quot;&quot;)</span>
+<span class="code-line">  <span class="hl-k">local</span> cmd_handle = <span class="hl-t">io</span>.<span class="hl-t">popen</span>(<span class="hl-s">'git rev-parse HEAD'</span>)</span>
+<span class="code-line">  <span class="hl-k">local</span> git_commit = cmd_handle:<span class="hl-t">read</span>(<span class="hl-s">'*a'</span>)</span>
+<span class="code-line">  cmd_handle.<span class="hl-t">close</span>()</span>
+<span class="code-line">  git_commit = <span class="hl-t">string</span>.<span class="hl-t">gsub</span>(git_commit, <span class="hl-s">&quot;%s+$&quot;</span>, <span class="hl-s">&quot;&quot;</span>)</span>
 <span class="code-line"></span>
-<span class="code-line">  local url = ''</span>
-<span class="code-line">  if string.match(git_origin, 'github') then</span>
-<span class="code-line">    for host, user, project in string.gmatch(git_origin, 'git@([^:]+):([^/]+)/([^/]+)%.git') do</span>
-<span class="code-line">      url = 'https://' .. host .. '/' .. user .. '/' .. project .. '/blob/' .. git_commit .. '/' .. file_path_relative_to_git_root .. '#L' .. line_start .. '-L' .. line_end</span>
-<span class="code-line">      break</span>
-<span class="code-line">    end</span>
-<span class="code-line">  elseif string.match(git_origin, 'azure.com') then</span>
-<span class="code-line">    -- End is exclusive in that case hence the `+ 1`.</span>
-<span class="code-line">    line_end = line_end + 1</span>
+<span class="code-line">  <span class="hl-k">local</span> url = <span class="hl-s">''</span></span>
+<span class="code-line">  <span class="hl-k">if</span> <span class="hl-t">string</span>.<span class="hl-t">match</span>(git_origin, <span class="hl-s">'github'</span>) <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-k">for</span> host, user, project <span class="hl-k">in</span> <span class="hl-t">string</span>.<span class="hl-t">gmatch</span>(git_origin, <span class="hl-s">'git@([^:]+):([^/]+)/([^/]+)%.git'</span>) <span class="hl-k">do</span></span>
+<span class="code-line">      url = <span class="hl-s">'https://'</span> .. host .. <span class="hl-s">'/'</span> .. user .. <span class="hl-s">'/'</span> .. project .. <span class="hl-s">'/blob/'</span> .. git_commit .. <span class="hl-s">'/'</span> .. file_path_relative_to_git_root .. <span class="hl-s">'#L'</span> .. line_start .. <span class="hl-s">'-L'</span> .. line_end</span>
+<span class="code-line">      <span class="hl-k">break</span></span>
+<span class="code-line">    <span class="hl-k">end</span></span>
+<span class="code-line">  <span class="hl-k">elseif</span> <span class="hl-t">string</span>.<span class="hl-t">match</span>(git_origin, <span class="hl-s">'azure.com'</span>) <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-c">-- End is exclusive in that case hence the `+ 1`.</span></span>
+<span class="code-line">    line_end = line_end + <span class="hl-s">1</span></span>
 <span class="code-line"></span>
-<span class="code-line">    for host, org, dir, project in string.gmatch(git_origin, 'git@ssh%.([^:]+):v3/([^/]+)/([^/]+)/([^\n]+)') do</span>
-<span class="code-line">      url = 'https://' .. host .. '/' .. org .. '/' .. dir .. '/_git/' .. project .. '?lineStartColumn=1&amp;lineStyle=plain&amp;_a=contents&amp;version=GC' .. git_commit .. '&amp;path=' .. file_path_relative_to_git_root .. '&amp;line=' .. line_start .. '&amp;lineEnd=' .. line_end</span>
-<span class="code-line">      break</span>
-<span class="code-line">    end</span>
-<span class="code-line">  else</span>
-<span class="code-line">    print('Hosting provider not supported')</span>
-<span class="code-line">  end</span>
+<span class="code-line">    <span class="hl-k">for</span> host, org, dir, project <span class="hl-k">in</span> <span class="hl-t">string</span>.<span class="hl-t">gmatch</span>(git_origin, <span class="hl-s">'git@ssh%.([^:]+):v3/([^/]+)/([^/]+)/([^\n]+)'</span>) <span class="hl-k">do</span></span>
+<span class="code-line">      url = <span class="hl-s">'https://'</span> .. host .. <span class="hl-s">'/'</span> .. org .. <span class="hl-s">'/'</span> .. dir .. <span class="hl-s">'/_git/'</span> .. project .. <span class="hl-s">'?lineStartColumn=1&amp;lineStyle=plain&amp;_a=contents&amp;version=GC'</span> .. git_commit .. <span class="hl-s">'&amp;path='</span> .. file_path_relative_to_git_root .. <span class="hl-s">'&amp;line='</span> .. line_start .. <span class="hl-s">'&amp;lineEnd='</span> .. line_end</span>
+<span class="code-line">      <span class="hl-k">break</span></span>
+<span class="code-line">    <span class="hl-k">end</span></span>
+<span class="code-line">  <span class="hl-k">else</span></span>
+<span class="code-line">    <span class="hl-t">print</span>(<span class="hl-s">'Hosting provider not supported'</span>)</span>
+<span class="code-line">  <span class="hl-k">end</span></span>
 <span class="code-line"></span>
-<span class="code-line">  -- Copy to clipboard.</span>
-<span class="code-line">  vim.fn.setreg('+', url)</span>
+<span class="code-line">  <span class="hl-c">-- Copy to clipboard.</span></span>
+<span class="code-line">  vim.fn.<span class="hl-f">setreg</span>(<span class="hl-s">'+'</span>, url)</span>
 <span class="code-line"></span>
-<span class="code-line">  -- Open URL in the default browser.</span>
-<span class="code-line">  local os_name = vim.loop.os_uname().sysname</span>
-<span class="code-line">  if os_name == 'Linux' or os_name == 'FreeBSD' or os_name == 'OpenBSD' or os_name == 'NetBSD' then</span>
-<span class="code-line">    os.execute('xdg-open &quot;' .. url .. '&quot;')</span>
-<span class="code-line">  elseif os_name == 'Darwin' then</span>
-<span class="code-line">    os.execute('open &quot;' .. url .. '&quot;')</span>
-<span class="code-line">  elseif os_name == 'Windows' then</span>
-<span class="code-line">    os.execute('start &quot;' .. url .. '&quot;')</span>
-<span class="code-line">  else</span>
-<span class="code-line">    print('Unknown os: ' .. os_name)</span>
-<span class="code-line">  end</span>
-<span class="code-line">end,</span>
-<span class="code-line">{force=true, range=true, nargs=0, desc='Copy to clipboard a URL to a git webui for the current line'})</span></code></pre>
+<span class="code-line">  <span class="hl-c">-- Open URL in the default browser.</span></span>
+<span class="code-line">  <span class="hl-k">local</span> os_name = vim.loop.<span class="hl-f">os_uname</span>().sysname</span>
+<span class="code-line">  <span class="hl-k">if</span> os_name == <span class="hl-s">'Linux'</span> <span class="hl-k">or</span> os_name == <span class="hl-s">'FreeBSD'</span> <span class="hl-k">or</span> os_name == <span class="hl-s">'OpenBSD'</span> <span class="hl-k">or</span> os_name == <span class="hl-s">'NetBSD'</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">'xdg-open &quot;'</span> .. url .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">elseif</span> os_name == <span class="hl-s">'Darwin'</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">'open &quot;'</span> .. url .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">elseif</span> os_name == <span class="hl-s">'Windows'</span> <span class="hl-k">then</span></span>
+<span class="code-line">    <span class="hl-t">os</span>.<span class="hl-t">execute</span>(<span class="hl-s">'start &quot;'</span> .. url .. <span class="hl-s">'&quot;'</span>)</span>
+<span class="code-line">  <span class="hl-k">else</span></span>
+<span class="code-line">    <span class="hl-t">print</span>(<span class="hl-s">'Unknown os: '</span> .. os_name)</span>
+<span class="code-line">  <span class="hl-k">end</span></span>
+<span class="code-line"><span class="hl-k">end</span>,</span>
+<span class="code-line">{force=<span class="hl-s">true</span>, range=<span class="hl-s">true</span>, nargs=<span class="hl-s">0</span>, desc=<span class="hl-s">'Copy to clipboard a URL to a git webui for the current line'</span>})</span></code></pre>
 </div>
 </details>
 <p><a href="/blog"> ⏴ Back to all articles</a></p>

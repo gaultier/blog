@@ -154,8 +154,8 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-json"><span class="code-line">{</span>
-<span class="code-line">  &quot;error&quot;: false,</span>
-<span class="code-line">  &quot;succeeded&quot;: true,</span>
+<span class="code-line">  <span class="hl-s">&quot;error&quot;</span>: <span class="hl-s">false</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;succeeded&quot;</span>: <span class="hl-s">true</span>,</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>or</p>
@@ -165,8 +165,8 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-json"><span class="code-line">{</span>
-<span class="code-line">  &quot;error&quot;: true,</span>
-<span class="code-line">  &quot;succeeded&quot;: false,</span>
+<span class="code-line">  <span class="hl-s">&quot;error&quot;</span>: <span class="hl-s">true</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;succeeded&quot;</span>: <span class="hl-s">false</span>,</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p><em>The actual format was probably not JSON, it was probably form encoded, I cannot exactly remember, but that does not matter for this bug.</em></p>
@@ -178,8 +178,8 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-json"><span class="code-line">{</span>
-<span class="code-line">  &quot;error&quot;: true,</span>
-<span class="code-line">  &quot;succeeded&quot;: true</span>
+<span class="code-line">  <span class="hl-s">&quot;error&quot;</span>: <span class="hl-s">true</span>,</span>
+<span class="code-line">  <span class="hl-s">&quot;succeeded&quot;</span>: <span class="hl-s">true</span></span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>Hmm ok. That should not be possible, it's a bug indeed.</p>
@@ -193,24 +193,24 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">struct Response {</span>
-<span class="code-line">  bool error;</span>
-<span class="code-line">  bool succeeded;</span>
+<pre><code class="language-cpp"><span class="code-line"><span class="hl-k">struct</span> Response {</span>
+<span class="code-line">  <span class="hl-t">bool</span> error;</span>
+<span class="code-line">  <span class="hl-t">bool</span> succeeded;</span>
 <span class="code-line"></span>
-<span class="code-line">  std::string data;</span>
+<span class="code-line">  <span class="hl-t">std</span>::<span class="hl-t">string</span> data;</span>
 <span class="code-line">};</span>
 <span class="code-line"></span>
-<span class="code-line">void handle() {</span>
+<span class="code-line"><span class="hl-t">void</span> <span class="hl-f">handle</span>() {</span>
 <span class="code-line">  Response response;</span>
 <span class="code-line">  </span>
-<span class="code-line">  try {</span>
-<span class="code-line">    // [..] Lots of database operations *not* touching `response`.</span>
+<span class="code-line">  <span class="hl-k">try</span> {</span>
+<span class="code-line">    <span class="hl-c">// [..] Lots of database operations *not* touching `response`.</span></span>
 <span class="code-line"></span>
-<span class="code-line">    response.succeeded = true;</span>
-<span class="code-line">  } catch(...) {</span>
-<span class="code-line">    response.error = true;</span>
+<span class="code-line">    response.succeeded = <span class="hl-k">true</span>;</span>
+<span class="code-line">  } <span class="hl-k">catch</span>(...) {</span>
+<span class="code-line">    response.error = <span class="hl-k">true</span>;</span>
 <span class="code-line">  }</span>
-<span class="code-line">  response.write();</span>
+<span class="code-line">  response.<span class="hl-f">write</span>();</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p><em>Here is a <a href="https://godbolt.org/z/5Wbbq3P7a">godbolt</a> link with roughly this code.</em></p>
@@ -283,13 +283,13 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">struct Response {</span>
-<span class="code-line">  bool error;</span>
-<span class="code-line">  bool succeeded;</span>
+<pre><code class="language-cpp"><span class="code-line"><span class="hl-k">struct</span> Response {</span>
+<span class="code-line">  <span class="hl-t">bool</span> error;</span>
+<span class="code-line">  <span class="hl-t">bool</span> succeeded;</span>
 <span class="code-line"></span>
-<span class="code-line">  std::string data;</span>
+<span class="code-line">  <span class="hl-t">std</span>::<span class="hl-t">string</span> data;</span>
 <span class="code-line"></span>
-<span class="code-line">  Response(): error{false}, succeeded{false}, data{} </span>
+<span class="code-line">  <span class="hl-f">Response</span>(): error{<span class="hl-k">false</span>}, succeeded{<span class="hl-k">false</span>}, data{} </span>
 <span class="code-line">  {</span>
 <span class="code-line">  }</span>
 <span class="code-line">};</span></code></pre>
@@ -302,11 +302,11 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">struct Response {</span>
-<span class="code-line">  bool error = false;</span>
-<span class="code-line">  bool succeeded = false;</span>
+<pre><code class="language-cpp"><span class="code-line"><span class="hl-k">struct</span> Response {</span>
+<span class="code-line">  <span class="hl-t">bool</span> error = <span class="hl-k">false</span>;</span>
+<span class="code-line">  <span class="hl-t">bool</span> succeeded = <span class="hl-k">false</span>;</span>
 <span class="code-line"></span>
-<span class="code-line">  std::string data;</span>
+<span class="code-line">  <span class="hl-t">std</span>::<span class="hl-t">string</span> data;</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>This way, the default constructor generated by the compiler will initialize all the fields.</p>
@@ -338,17 +338,17 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">struct Bar {</span>
-<span class="code-line">  std::string s;</span>
-<span class="code-line">  std::vector&lt;std::string&gt; vec;</span>
+<pre><code class="language-cpp"><span class="code-line"><span class="hl-k">struct</span> Bar {</span>
+<span class="code-line">  <span class="hl-t">std</span>::<span class="hl-t">string</span> s;</span>
+<span class="code-line">  <span class="hl-t">std</span>::<span class="hl-t">vector</span>&lt;<span class="hl-t">std</span>::<span class="hl-t">string</span>&gt; vec;</span>
 <span class="code-line">};</span>
 <span class="code-line"></span>
-<span class="code-line">int main() {</span>
+<span class="code-line"><span class="hl-t">int</span> <span class="hl-f">main</span>() {</span>
 <span class="code-line">  Bar bar;</span>
 <span class="code-line"></span>
-<span class="code-line">  // Prints: s=`` v.len=0</span>
-<span class="code-line">  // No undefined behavior.</span>
-<span class="code-line">  printf(&quot;s=%s v.len=%zu\n&quot;, bar.s.c_str(), bar.vec.size());</span>
+<span class="code-line">  <span class="hl-c">// Prints: s=`` v.len=0</span></span>
+<span class="code-line">  <span class="hl-c">// No undefined behavior.</span></span>
+<span class="code-line">  <span class="hl-f">printf</span>(<span class="hl-s">&quot;s=%s v.len=%zu\n&quot;</span>, bar.s.<span class="hl-f">c_str</span>(), bar.vec.<span class="hl-f">size</span>());</span>
 <span class="code-line">}</span></code></pre>
 </div>
 <p>But to know that, you need to inspect each field (recursively) of the struct, or assume that every default constructor initializes each field.</p>
@@ -375,8 +375,8 @@ Do not edit it by hand.
     <span>Shell</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-shell"><span class="code-line">$ clang++ main.cpp -Weverything -std=c++11 -g -fsanitize=address,undefined -Wno-padded</span>
-<span class="code-line">$ ./a.out</span>
+<pre><code class="language-shell"><span class="code-line"><span class="hl-m">$</span> clang++ main.cpp -Weverything -std=c++<span class="hl-s">11</span> -g -fsanitize=address,undefined -Wno-padded</span>
+<span class="code-line"><span class="hl-m">$</span> ./a.out</span>
 <span class="code-line">a.out(46953,0x1f7f4a0c0) malloc: nano zone abandoned due to inability to reserve vm space.</span>
 <span class="code-line">main.cpp:21:41: runtime error: load of value 8, which is not a valid value for type 'bool'</span>
 <span class="code-line">SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.cpp:21:41 </span>
@@ -406,8 +406,8 @@ Do not edit it by hand.
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
 <pre><code class="language-cpp"><span class="code-line">Response response;</span>
-<span class="code-line">response.error = false;</span>
-<span class="code-line">response.success = true;</span></code></pre>
+<span class="code-line">response.error = <span class="hl-k">false</span>;</span>
+<span class="code-line">response.success = <span class="hl-k">true</span>;</span></code></pre>
 </div>
 <p>I have no idea if this <code>libclang</code> plugin still works today because I have heard that the <code>libclang</code> API often has breaking changes.</p>
 <h2 id="some-bonus-cplusplus-rules-for-you">
@@ -427,13 +427,13 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">    unsigned char c;     // “c” has an indeterminate/erroneous value</span>
+<pre><code class="language-cpp"><span class="code-line">    <span class="hl-t">unsigned</span> <span class="hl-t">char</span> c;     <span class="hl-c">// “c” has an indeterminate/erroneous value</span></span>
 <span class="code-line"> </span>
-<span class="code-line">    unsigned char d = c; // no undefined/erroneous behavior,</span>
-<span class="code-line">                         // but “d” has an indeterminate/erroneous value</span>
+<span class="code-line">    <span class="hl-t">unsigned</span> <span class="hl-t">char</span> d = c; <span class="hl-c">// no undefined/erroneous behavior,</span></span>
+<span class="code-line">                         <span class="hl-c">// but “d” has an indeterminate/erroneous value</span></span>
 <span class="code-line"> </span>
-<span class="code-line">    assert(c == d);  // holds, but both integral promotions have</span>
-<span class="code-line">                         // undefined/erroneous behavior</span></code></pre>
+<span class="code-line">    <span class="hl-f">assert</span>(c == d);  <span class="hl-c">// holds, but both integral promotions have</span></span>
+<span class="code-line">                         <span class="hl-c">// undefined/erroneous behavior</span></span></code></pre>
 </div>
 <p>And this runs perfectly fine under ASan. Clang throws some warnings but compiles fine, and this is valid (in terms of the C++ standard) code.</p>
 <p>Now, if we use <code>bool</code> (for example) instead:</p>
@@ -442,9 +442,9 @@ Do not edit it by hand.
     <span>Cpp</span>
     <button class="copy-code" type="button" aria-label="Copy code"></button>
   </div>
-<pre><code class="language-cpp"><span class="code-line">  bool c; </span>
-<span class="code-line">  bool d = c;</span>
-<span class="code-line">  assert(c == d);</span></code></pre>
+<pre><code class="language-cpp"><span class="code-line">  <span class="hl-t">bool</span> c; </span>
+<span class="code-line">  <span class="hl-t">bool</span> d = c;</span>
+<span class="code-line">  <span class="hl-f">assert</span>(c == d);</span></code></pre>
 </div>
 <p>This is undefined behavior and immediately triggers ASan errors! Even if the code is the same in terms of type sizes and stack layout!</p>
 <p>I do not know why the C++ standard felt the need to muddy the water even more, but they surely had a reason. Right?</p>
