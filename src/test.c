@@ -891,6 +891,86 @@ static void test_code_block_renders_lines(void) {
               "class=\"code-line\">c</span></code></pre>\n</div>\n")));
 }
 
+static Bytes test_highlight(Bytes lang_name, Bytes code) {
+  const HlLang *const lang = hl_lang_find(lang_name);
+  assert(lang);
+  Sb sb = sb_make(test_arena, 1024);
+  hl_render(&sb, code, hl_lex(lang, code, test_scratch));
+  return sb_bytes(&sb);
+}
+
+#define HL_LINE(s) "<span class=\"code-line\">" s "</span>"
+#define HL(kind, s) "<span class=\"hl-" kind "\">" s "</span>"
+
+static void test_code_is_highlighted(void) {
+  static const struct {
+    Bytes lang;
+    Bytes code;
+    Bytes html;
+  } cases[] = {
+      // A token across lines is closed and opened again.
+      {S_INIT("c"), S_INIT("/* a\nb */ int x = 1;"),
+       S_INIT(HL_LINE(HL("c", "/* a")) "\n" HL_LINE(
+           HL("c", "b */") " " HL("t", "int") " x = " HL("s", "1") ";"))},
+      {S_INIT("c"), S_INIT("#include <a.h>\nf(\"x\\\"y\"); // z\r\n"),
+       S_INIT(HL_LINE(HL("m", "#include &lt;a.h&gt;")) "\n" HL_LINE(
+           HL("f", "f") "(" HL("s", "&quot;x\\&quot;y&quot;") "); " HL(
+               "c", "// z")))},
+      // Unclosed: to the end of the line, or of the block for a backtick.
+      {S_INIT("c"), S_INIT("\"ab\nc"),
+       S_INIT(HL_LINE(HL("s", "&quot;ab")) "\n" HL_LINE("c"))},
+      {S_INIT("go"), S_INIT("`a\nb"),
+       S_INIT(HL_LINE(HL("s", "`a")) "\n" HL_LINE(HL("s", "b")))},
+      {S_INIT("rust"), S_INIT("r#\"a\"b\"# 'c' &'a Vec<u8> m!(1..2)"),
+       S_INIT(HL_LINE(
+           HL("s", "r#&quot;a&quot;b&quot;#") " " HL("s", "'c'") " &amp;'a " HL(
+               "t",
+               "Vec") "&lt;" HL("t",
+                                "u8") "&gt; " HL("f",
+                                                 "m") "!(" HL("s",
+                                                              "1") ".." HL("s",
+                                                                           "2") ")"))},
+      {S_INIT("rust"), S_INIT("#[derive(Debug)] /* a /* b */ c */ x"),
+       S_INIT(HL_LINE(
+           HL("m", "#[derive(Debug)]") " " HL("c", "/* a /* b */ c */") " x"))},
+      {S_INIT("scheme"), S_INIT("(define (f x) (g #t)) ; c"),
+       S_INIT(HL_LINE("(" HL("k", "define") " (" HL("f", "f") " x) (" HL(
+           "f", "g") " " HL("s", "#t") ")) " HL("c", "; c")))},
+      {S_INIT("sql"), S_INIT("SELECT x FROM t -- c"),
+       S_INIT(HL_LINE(
+           HL("k", "SELECT") " x " HL("k", "FROM") " t " HL("c", "-- c")))},
+      {S_INIT("x86asm"), S_INIT("start:\n  mov rax, 60 ; exit"),
+       S_INIT(
+           HL_LINE(HL("m", "start:")) "\n" HL_LINE("  " HL("k", "mov") " " HL(
+               "t", "rax") ", " HL("s", "60") " " HL("c", "; exit")))},
+      {S_INIT("diff"), S_INIT("@@ -1 +1 @@\n-a\n+b\n c"),
+       S_INIT(HL_LINE(HL("m", "@@ -1 +1 @@")) "\n" HL_LINE(
+           HL("d", "-a")) "\n" HL_LINE(HL("a", "+b")) "\n" HL_LINE(" c"))},
+      // A session: commands after a prompt, output as it is.
+      {S_INIT("shell"), S_INIT("$ echo \"hi\" a#b # c\nif x"),
+       S_INIT(HL_LINE(HL("m", "$") " " HL("t", "echo") " " HL(
+           "s", "&quot;hi&quot;") " a#b " HL("c",
+                                             "# c")) "\n" HL_LINE("if x"))},
+      // A script: all of it is commands.
+      {S_INIT("shell"), S_INIT("if x; then\n  y\nfi"),
+       S_INIT(HL_LINE(HL("k", "if") " x; " HL("k", "then")) "\n" HL_LINE(
+           "  y") "\n" HL_LINE(HL("k", "fi")))},
+      {S_INIT("plaintext"), S_INIT("int x"), S_INIT(HL_LINE("int x"))},
+      {S_INIT("c"), S_INIT(""), S_INIT("")},
+  };
+  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
+    const Bytes html = test_highlight(cases[i].lang, cases[i].code);
+    if (!bytes_eq(html, cases[i].html)) {
+      fprintf(stderr, "case %zu:\n%.*s\n%.*s\n", i, BYTES_FMT(html),
+              BYTES_FMT(cases[i].html));
+    }
+    assert(bytes_eq(html, cases[i].html));
+  }
+}
+
+#undef HL_LINE
+#undef HL
+
 static void test_anchors_are_deduplicated_on_the_slug(void) {
   MdDoc doc = {0};
   assert(ErrKindNone ==
@@ -1721,6 +1801,7 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
        test_the_spelling_lint_matches_whole_words},
       {S_INIT("link_and_code_lint"), test_link_and_code_lint},
       {S_INIT("code_block_renders_lines"), test_code_block_renders_lines},
+      {S_INIT("code_is_highlighted"), test_code_is_highlighted},
       {S_INIT("anchors_are_deduplicated_on_the_slug"),
        test_anchors_are_deduplicated_on_the_slug},
       {S_INIT("malformed_git_log_is_an_error_not_a_panic"),

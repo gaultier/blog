@@ -24,6 +24,8 @@
 #include "http.c"
 #include "uuid.c"
 
+#include "highlight.c"
+
 #include <dirent.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -54,19 +56,6 @@ static const Uuid FEED_UUID = {{0x9c, 0x06, 0x5c, 0x53, 0x31, 0xbc, 0x40, 0x49,
                                 0xa7, 0x95, 0x93, 0x68, 0x02, 0xa6, 0xb1,
                                 0xdf}};
 
-// Kept sorted and disjoint from `CUSTOM_LANGS`; `check_langs` asserts both.
-static const Bytes STANDARD_LANGS[] = {
-    S_INIT("c"),        S_INIT("cmake"),    S_INIT("cpp"),
-    S_INIT("css"),      S_INIT("diff"),     S_INIT("dockerfile"),
-    S_INIT("go"),       S_INIT("html"),     S_INIT("javascript"),
-    S_INIT("json"),     S_INIT("kotlin"),   S_INIT("lua"),
-    S_INIT("makefile"), S_INIT("markdown"), S_INIT("plaintext"),
-    S_INIT("rust"),     S_INIT("scheme"),   S_INIT("shell"),
-    S_INIT("sql"),      S_INIT("x86asm"),   S_INIT("yaml"),
-};
-static const Bytes CUSTOM_LANGS[] = {S_INIT("awk"), S_INIT("dtrace"),
-                                     S_INIT("gnuplot"), S_INIT("odin"),
-                                     S_INIT("toml")};
 static const Bytes IGNORED_MARKDOWN_FILES[] = {
     S_INIT("README.md"), S_INIT("todo.md"), S_INIT("index.md"),
     S_INIT("CLAUDE.md")};
@@ -285,21 +274,6 @@ __attribute__((warn_unused_result)) static Bytes md_lint_spelling(Bytes text) {
   }
   assert(pos <= text.len);
   return (Bytes){0};
-}
-
-__attribute__((warn_unused_result)) static bool lang_is_known(Bytes lang) {
-  bool res = false;
-  for (usize i = 0; i < ARRAY_LEN(STANDARD_LANGS); i++) {
-    res = res || bytes_eq(lang, STANDARD_LANGS[i]);
-  }
-  for (usize i = 0; i < ARRAY_LEN(CUSTOM_LANGS); i++) {
-    res = res || bytes_eq(lang, CUSTOM_LANGS[i]);
-  }
-
-  // Every known language is a non-empty ASCII word.
-  assert(!res || lang.len > 0);
-  assert(!res || lang.data[0] < 0x80);
-  return res;
 }
 
 // ---------- Git ----------
@@ -1513,7 +1487,7 @@ md_scan(cmark_node *root, Bytes md_path, bool lint, Titles *titles,
             "missing language for code block: file=%.*s position=%d:%d",
             BYTES_FMT(md_path), md_line(node), md_column(node));
       }
-      if (!lang_is_known(lang)) {
+      if (!hl_lang_find(lang)) {
         return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
                           md_line(node), md_column(node));
       }
@@ -1974,7 +1948,8 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
         return blog_error("code block without a language: position=%d:%d",
                           md_line(node), md_column(node));
       }
-      if (!lang_is_known(lang)) {
+      const HlLang *const hl_lang = hl_lang_find(lang);
+      if (!hl_lang) {
         return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
                           md_line(node), md_column(node));
       }
@@ -1990,21 +1965,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append(sb, S("\">"));
 
       const Bytes value = md_block_value(node);
-      Bytes rest = value;
-      Bytes line = {0};
-      // Each line in a span, numbered by CSS, even without JavaScript.
-      // main.js wraps them again after highlighting.
-      for (usize i = 0; i <= value.len; i++) {
-        if (!bytes_next_line(&rest, &line)) {
-          break;
-        }
-        if (i > 0) {
-          sb_append_byte(sb, '\n');
-        }
-        sb_append(sb, S("<span class=\"code-line\">"));
-        sb_append_html_escaped(sb, line, false);
-        sb_append(sb, S("</span>"));
-      }
+      hl_render(sb, value, hl_lex(hl_lang, value, r->scratch));
       sb_append(sb, S("</code></pre>\n</div>\n"));
       break;
     }
@@ -4036,30 +3997,6 @@ file_sync_options(void) {
   return FileSyncKeepOpen;
 }
 
-// The integrity of the two language lists, checked before anything renders.
-static void check_langs(Arena *scratch) {
-  assert(scratch);
-
-  for (usize i = 0; i < ARRAY_LEN(STANDARD_LANGS); i++) {
-    const Bytes lang = STANDARD_LANGS[i];
-    // Sorted, hence no duplicates.
-    assert(0 == i || bytes_order(STANDARD_LANGS[i - 1], lang) < 0);
-    for (usize j = 0; j < ARRAY_LEN(CUSTOM_LANGS); j++) {
-      assert(!bytes_eq(lang, CUSTOM_LANGS[j]));
-    }
-  }
-  for (usize i = 1; i < ARRAY_LEN(CUSTOM_LANGS); i++) {
-    assert(bytes_order(CUSTOM_LANGS[i - 1], CUSTOM_LANGS[i]) < 0);
-  }
-
-  // A language highlight.js does not ship with is loaded from our own file.
-  static const Bytes own[] = {S_INIT("cmake.min.js"), S_INIT("scheme.min.js"),
-                              S_INIT("x86asm.min.js"),
-                              S_INIT("dockerfile.min.js")};
-  for (usize i = 0; i < ARRAY_LEN(own); i++) {
-    assert(0 == access(bytes_to_cstr(own[i], scratch), F_OK));
-  }
-}
 
 // The hashes of what this build wrote, in place of the last build's. Replaced
 // in one step: a reader never sees half of it.
@@ -4702,7 +4639,7 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  check_langs(&scratch);
+  hl_check_langs();
 
   // The limit is raised for the watch too, which follows every file of the
   // directory; but a session builds many times, so nothing is left open.
