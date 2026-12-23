@@ -4286,6 +4286,30 @@ fn hl_check_lang(lang: &HlLang) {
     assert!(!lang.name.is_empty());
     assert!(lang.block_open.is_empty() || !lang.block_close.is_empty());
     assert!(lang.long_string_open.is_empty() || !lang.long_string_close.is_empty());
+    // The second line comment only with a first one.
+    assert!(!lang.line_comments[0].is_empty() || lang.line_comments[1].is_empty());
+
+    // Only the code family reads the other fields.
+    if lang.family != HlFamily::Code {
+        assert_eq!(lang.flags, 0);
+        assert!(lang.line_comments[0].is_empty());
+        assert!(lang.block_open.is_empty());
+        assert!(lang.quotes.is_empty());
+        assert!(lang.keywords.is_empty() && lang.types.is_empty() && lang.literals.is_empty());
+    }
+
+    // A byte of a name, a quote and a meta prefix are told apart by the byte.
+    for &c in lang.quotes.as_bytes() {
+        assert!(matches!(c, b'"' | b'\'' | b'`'));
+        assert!(!lang.ident_extra.as_bytes().contains(&c));
+    }
+    for &c in lang.ident_extra.as_bytes() {
+        assert!(c > b' ' && c < 0x80);
+        assert!(!(c.is_ascii_alphanumeric() || c == b'_'));
+        assert_ne!(c, lang.meta_prefix);
+    }
+    let meta = lang.meta_prefix;
+    assert!(meta == 0 || (meta > b' ' && meta < 0x80 && !meta.is_ascii_alphanumeric()));
     let lowercase = 0 != lang.flags & HL_FLAG_CASE_INSENSITIVE;
     hl_check_words(lang.keywords, lowercase);
     hl_check_words(lang.types, lowercase);
@@ -4335,10 +4359,12 @@ fn hl_is_ident_start(lang: &HlLang, c: u8) -> bool {
 
 // The length of the line at the start of `input`, without its `\n`.
 fn hl_line_len(input: &[u8]) -> usize {
-    input
+    let res = input
         .iter()
         .position(|&c| c == b'\n')
-        .unwrap_or(input.len())
+        .unwrap_or(input.len());
+    assert!(res == input.len() || input[res] == b'\n');
+    res
 }
 
 // The previous byte of the block, or `\n` at its start.
@@ -4463,11 +4489,14 @@ fn hl_quoted_len(input: &[u8], quote: u8) -> usize {
             1
         };
     }
+    // A backtick string, or one ended by the block.
+    assert!(backtick || !input.contains(&b'\n'));
     input.len()
 }
 
 // `r"..."`, `r#"..."#`, `br"..."`: zero if `input` starts with none.
 fn hl_rust_raw_len(input: &[u8]) -> usize {
+    assert!(!input.is_empty());
     let mut i = usize::from(input[0] == b'b');
     if i >= input.len() || input[i] != b'r' {
         return 0;
@@ -4761,6 +4790,11 @@ pub fn hl_lex(lang: &HlLang, block: &str) -> Vec<HlToken> {
         HlFamily::Shell => hl_lex_shell(&mut lx),
     }
     assert!(lx.tokens.len() <= block.len());
+    for (i, token) in lx.tokens.iter().enumerate() {
+        assert!(token.len > 0);
+        assert!(token.start + token.len <= block.len());
+        assert!(i == 0 || lx.tokens[i - 1].start + lx.tokens[i - 1].len <= token.start);
+    }
     lx.tokens
 }
 
@@ -4790,6 +4824,7 @@ pub fn hl_render(out: &mut Vec<u8>, block: &str, tokens: &[HlToken]) {
 
         let line_start = line.as_ptr() as usize - block.as_ptr() as usize;
         let line_end = line_start + line.len();
+        assert!(line_end <= block.len());
         let mut pos = line_start;
         // Each token is passed once, here or in a later line.
         while t < tokens.len() {
@@ -4814,6 +4849,7 @@ pub fn hl_render(out: &mut Vec<u8>, block: &str, tokens: &[HlToken]) {
                 out.extend_from_slice(b"</span>");
             }
             pos = end;
+            assert!(pos <= line_end);
             // Still open: the next line goes on with it.
             if token_end > line_end {
                 break;

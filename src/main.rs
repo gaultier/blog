@@ -4701,6 +4701,8 @@ mod tests {
 
     #[test]
     fn code_is_highlighted() {
+        crate::highlight::hl_check_langs();
+
         let cases: Vec<(&str, &str, String)> = vec![
             // A token across lines is closed and opened again.
             (

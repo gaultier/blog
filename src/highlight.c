@@ -3894,6 +3894,8 @@ static const HlLang HL_LANG_SH = {.name = S_INIT("sh"),
 
 __attribute__((warn_unused_result)) static const HlLang *
 hl_lang_find(Bytes name) {
+  assert(name.data || 0 == name.len);
+
   usize lo = 0;
   usize hi = ARRAY_LEN(HL_LANGS);
   // Halves each turn.
@@ -3901,6 +3903,7 @@ hl_lang_find(Bytes name) {
     const usize mid = lo + (hi - lo) / 2;
     const i32 order = bytes_order(name, HL_LANGS[mid].name);
     if (0 == order) {
+      assert(bytes_eq(name, HL_LANGS[mid].name));
       return &HL_LANGS[mid];
     }
     if (order < 0) {
@@ -3914,6 +3917,9 @@ hl_lang_find(Bytes name) {
 
 __attribute__((warn_unused_result)) static bool
 hl_words_contain(const Bytes *words, usize words_len, Bytes word) {
+  assert(words || 0 == words_len);
+  assert(word.len > 0);
+
   usize lo = 0;
   usize hi = words_len;
   // Halves each turn.
@@ -3934,6 +3940,7 @@ hl_words_contain(const Bytes *words, usize words_len, Bytes word) {
 
 static void hl_check_words(const Bytes *words, usize words_len,
                            bool lowercase) {
+  assert(words || 0 == words_len);
   for (usize i = 0; i < words_len; i++) {
     assert(words[i].len > 0);
     assert(words[i].len <= HL_WORD_MAX);
@@ -3946,9 +3953,40 @@ static void hl_check_words(const Bytes *words, usize words_len,
 }
 
 static void hl_check_lang(const HlLang *lang) {
+  assert(lang);
   assert(lang->name.len > 0);
   assert(0 == lang->block_open.len || lang->block_close.len > 0);
   assert(0 == lang->long_string_open.len || lang->long_string_close.len > 0);
+  // The second line comment only with a first one.
+  assert(lang->line_comments[0].len > 0 || 0 == lang->line_comments[1].len);
+
+  // Only the code family reads the other fields.
+  if (HlFamilyCode != lang->family) {
+    assert(0 == lang->flags);
+    assert(0 == lang->line_comments[0].len);
+    assert(0 == lang->block_open.len);
+    assert(0 == lang->quotes.len);
+    assert(0 == lang->keywords_len + lang->types_len + lang->literals_len);
+  }
+
+  // A byte of a name, a quote and a meta prefix are told apart by the byte.
+  for (usize i = 0; i < lang->quotes.len; i++) {
+    const u8 c = lang->quotes.data[i];
+    assert('"' == c || '\'' == c || '`' == c);
+    assert(!bytes_contains_byte(lang->ident_extra, c));
+  }
+  for (usize i = 0; i < lang->ident_extra.len; i++) {
+    const u8 c = lang->ident_extra.data[i];
+    assert(c > ' ' && c < 0x80);
+    assert(!(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') ||
+             char_is_digit_ascii(c) || '_' == c));
+    assert(c != lang->meta_prefix);
+  }
+  assert(0 == lang->meta_prefix ||
+         (lang->meta_prefix > ' ' && lang->meta_prefix < 0x80 &&
+          !char_is_digit_ascii(lang->meta_prefix) &&
+          !char_is_ascii_alphabetic(lang->meta_prefix)));
+
   const bool lowercase = 0 != (lang->flags & HlFlagCaseInsensitive);
   hl_check_words(lang->keywords, lang->keywords_len, lowercase);
   hl_check_words(lang->types, lang->types_len, lowercase);
@@ -3968,7 +4006,9 @@ static void hl_check_langs(void) {
 static void hl_push(HlTokens *tokens, Bytes block, const u8 *start, usize len,
                     HlKind kind) {
   assert(tokens);
+  assert(tokens->data);
   assert(len > 0);
+  assert(block.data);
   assert(start >= block.data);
   const usize offset = (usize)(start - block.data);
   assert(offset + len <= block.len);
@@ -3986,13 +4026,17 @@ static void hl_push(HlTokens *tokens, Bytes block, const u8 *start, usize len,
 // Consumes `len` bytes of `*input` as one token.
 static void hl_take(HlTokens *tokens, Bytes block, Bytes *input, usize len,
                     HlKind kind) {
+  assert(input);
   assert(len <= input->len);
+  const usize input_len_before = input->len;
   hl_push(tokens, block, input->data, len, kind);
   bytes_advance(input, len);
+  assert(input->len + len == input_len_before);
 }
 
 __attribute__((warn_unused_result)) static bool hl_is_ident(const HlLang *lang,
                                                             u8 c) {
+  assert(lang);
   return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') ||
          ('0' <= c && c <= '9') || '_' == c || c >= 0x80 ||
          bytes_contains_byte(lang->ident_extra, c);
@@ -4005,13 +4049,23 @@ hl_is_ident_start(const HlLang *lang, u8 c) {
 
 // The length of the line at the start of `input`, without its `\n`.
 __attribute__((warn_unused_result)) static usize hl_line_len(Bytes input) {
+  assert(input.data || 0 == input.len);
+  if (0 == input.len) {
+    return 0;
+  }
   const u8 *const nl = memchr(input.data, '\n', input.len);
-  return nl ? (usize)(nl - input.data) : input.len;
+  const usize res = nl ? (usize)(nl - input.data) : input.len;
+  assert(res <= input.len);
+  assert(res == input.len || '\n' == input.data[res]);
+  return res;
 }
 
 // The previous byte of the block, or `\n` at its start.
 __attribute__((warn_unused_result)) static u8 hl_byte_before(Bytes block,
                                                              Bytes input) {
+  assert(block.data);
+  assert(input.data >= block.data);
+  assert(input.data + input.len <= block.data + block.len);
   return input.data > block.data ? input.data[-1] : '\n';
 }
 
@@ -4019,6 +4073,10 @@ __attribute__((warn_unused_result)) static u8 hl_byte_before(Bytes block,
 __attribute__((warn_unused_result)) static bool
 hl_lex_comment(const HlLang *lang, Bytes block, Bytes *input,
                HlTokens *tokens) {
+  assert(lang);
+  assert(input);
+  assert(input->len > 0);
+  assert(tokens);
   if (lang->block_open.len > 0 && bytes_starts_with(*input, lang->block_open)) {
     const bool nested = 0 != (lang->flags & HlFlagNestedComments);
     usize depth = 1;
@@ -4063,6 +4121,10 @@ hl_lex_comment(const HlLang *lang, Bytes block, Bytes *input,
 __attribute__((warn_unused_result)) static bool
 hl_lex_meta(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
             HlTokens *tokens) {
+  assert(lang);
+  assert(input);
+  assert(input->len > 0);
+  assert(tokens);
   const u8 c = input->data[0];
   if (0 != (lang->flags & HlFlagHashLineMeta) && line_start && '#' == c) {
     hl_take(tokens, block, input, hl_line_len(*input), HlKindMeta);
@@ -4074,6 +4136,7 @@ hl_lex_meta(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
 
   const usize line_len = hl_line_len(*input);
   const usize bracket = ('!' == input->data[1] && input->len > 2) ? 2 : 1;
+  assert(bracket < input->len);
   if ('[' == input->data[bracket]) {
     const Bytes line = bytes_take(*input, line_len);
     const u8 *const close = memchr(line.data, ']', line.len);
@@ -4115,11 +4178,14 @@ __attribute__((warn_unused_result)) static usize hl_quoted_len(Bytes input,
              ? 2
              : 1;
   }
+  // A backtick string, or one ended by the block.
+  assert(backtick || !memchr(input.data, '\n', input.len));
   return input.len;
 }
 
 // `r"..."`, `r#"..."#`, `br"..."`: zero if `input` starts with none.
 __attribute__((warn_unused_result)) static usize hl_rust_raw_len(Bytes input) {
+  assert(input.len > 0);
   usize i = ('b' == input.data[0]) ? 1 : 0;
   if (i >= input.len || 'r' != input.data[i]) {
     return 0;
@@ -4142,6 +4208,7 @@ __attribute__((warn_unused_result)) static usize hl_rust_raw_len(Bytes input) {
     for (; matched < hashes && '#' == input.data[i + 1 + matched]; matched++) {
     }
     if (matched == hashes) {
+      assert(i + 1 + hashes <= input.len);
       return i + 1 + hashes;
     }
   }
@@ -4150,6 +4217,7 @@ __attribute__((warn_unused_result)) static usize hl_rust_raw_len(Bytes input) {
 
 // A Rust char: `'a'`, `'\n'`, `'é'`. Zero for a lifetime, `'a`.
 __attribute__((warn_unused_result)) static usize hl_rust_char_len(Bytes input) {
+  assert(input.len > 0);
   assert('\'' == input.data[0]);
   if (input.len < 3) {
     return 0;
@@ -4179,6 +4247,10 @@ __attribute__((warn_unused_result)) static usize hl_rust_char_len(Bytes input) {
 
 __attribute__((warn_unused_result)) static bool
 hl_lex_string(const HlLang *lang, Bytes block, Bytes *input, HlTokens *tokens) {
+  assert(lang);
+  assert(input);
+  assert(input->len > 0);
+  assert(tokens);
   const u8 c = input->data[0];
 
   if (lang->long_string_open.len > 0 &&
@@ -4235,6 +4307,9 @@ hl_lex_string(const HlLang *lang, Bytes block, Bytes *input, HlTokens *tokens) {
 // `1`, `0x1f`, `1.5e3`, `10u64`; `1..2` is two numbers.
 __attribute__((warn_unused_result)) static bool
 hl_lex_number(Bytes block, Bytes *input, HlTokens *tokens) {
+  assert(input);
+  assert(input->len > 0);
+  assert(tokens);
   if (!char_is_digit_ascii(input->data[0])) {
     return false;
   }
@@ -4249,6 +4324,7 @@ hl_lex_number(Bytes block, Bytes *input, HlTokens *tokens) {
       break;
     }
   }
+  assert(len <= input->len);
   hl_take(tokens, block, input, len, HlKindString);
   return true;
 }
@@ -4258,12 +4334,17 @@ hl_lex_number(Bytes block, Bytes *input, HlTokens *tokens) {
 __attribute__((warn_unused_result)) static bool
 hl_lex_word(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
             bool after_paren, HlTokens *tokens) {
+  assert(lang);
+  assert(input);
+  assert(input->len > 0);
+  assert(tokens);
   if (!hl_is_ident_start(lang, input->data[0])) {
     return false;
   }
   usize len = 1;
   for (; len < input->len && hl_is_ident(lang, input->data[len]); len++) {
   }
+  assert(len <= input->len);
   const Bytes word = bytes_take(*input, len);
   const u8 next = len < input->len ? input->data[len] : 0;
 
@@ -4275,6 +4356,7 @@ hl_lex_word(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
     }
     key = bytes_make(lower_data, word.len);
   }
+  assert(key.len == word.len);
 
   bool has_lower = false;
   for (usize i = 0; i < word.len; i++) {
@@ -4296,6 +4378,7 @@ hl_lex_word(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
     hl_take(tokens, block, input, len, HlKindFunction);
   } else if (0 != (lang->flags & HlFlagLabelMeta) && line_start &&
              ':' == next) {
+    assert(len + 1 <= input->len);
     hl_take(tokens, block, input, len + 1, HlKindMeta);
   } else if (0 != (lang->flags & HlFlagUpperIsType) && 'A' <= word.data[0] &&
              word.data[0] <= 'Z' && has_lower) {
@@ -4309,7 +4392,12 @@ hl_lex_word(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
 // The code family, over `input`, a part of `block`.
 static void hl_lex_code(const HlLang *lang, Bytes block, Bytes input,
                         HlTokens *tokens) {
+  assert(lang);
   assert(HlFamilyCode == lang->family);
+  assert(tokens);
+  assert(block.data || 0 == input.len);
+  assert(0 == input.len || (input.data >= block.data &&
+                            input.data + input.len <= block.data + block.len));
 
   // Only spaces since the last newline.
   bool line_start = true;
@@ -4347,6 +4435,8 @@ static void hl_lex_code(const HlLang *lang, Bytes block, Bytes input,
 }
 
 static void hl_lex_diff(Bytes block, HlTokens *tokens) {
+  assert(block.len > 0);
+  assert(tokens);
   Bytes rest = block;
   // Each turn takes a line.
   for (usize turn = 0; turn < block.len && rest.len > 0; turn++) {
@@ -4367,14 +4457,18 @@ static void hl_lex_diff(Bytes block, HlTokens *tokens) {
     } else {
       marked = false;
     }
+    assert(!marked || line.len > 0);
     if (marked) {
       hl_push(tokens, block, line.data, line.len, kind);
     }
     bytes_advance(&rest, line_len < rest.len ? line_len + 1 : line_len);
   }
+  assert(0 == rest.len);
 }
 
 static void hl_lex_shell(Bytes block, HlTokens *tokens) {
+  assert(block.len > 0);
+  assert(tokens);
   const bool session =
       bytes_starts_with(block, S("$ ")) ||
       bytes_find(block, S("\n$ "), FindOptionsIndexAtNeedleStart).found;
@@ -4397,18 +4491,26 @@ static void hl_lex_shell(Bytes block, HlTokens *tokens) {
   }
 }
 
-// The tokens of the whole block, in order and not overlapping.
-__attribute__((warn_unused_result)) static HlTokens
-hl_lex(const HlLang *lang, Bytes block, Arena *arena) {
+// The tokens of the whole block, in order and not overlapping. The tokens live
+// in `arena`. An error when it is full: the room is the block's size times a
+// token's.
+__attribute__((warn_unused_result)) static Error
+hl_lex(const HlLang *lang, Bytes block, Arena *arena, HlTokens *dst) {
   assert(lang);
   assert(arena);
+  assert(dst);
+  assert(block.data || 0 == block.len);
 
   HlTokens tokens = {.cap = block.len};
   if (0 == block.len) {
-    return tokens;
+    *dst = tokens;
+    return (Error){.kind = ErrKindNone};
   }
   tokens.data =
       arena_alloc(arena, __alignof__(HlToken), sizeof(HlToken), block.len);
+  if (!tokens.data) {
+    return (Error){.kind = ErrKindOOM};
+  }
 
   switch (lang->family) {
   case HlFamilyPlain:
@@ -4426,10 +4528,20 @@ hl_lex(const HlLang *lang, Bytes block, Arena *arena) {
     assert(0 && "unreachable");
   }
   assert(tokens.len <= tokens.cap);
-  return tokens;
+  for (usize i = 0; i < tokens.len; i++) {
+    const HlToken token = tokens.data[i];
+    assert(token.len > 0);
+    assert(token.start + token.len <= block.len);
+    assert(0 == i ||
+           tokens.data[i - 1].start + tokens.data[i - 1].len <= token.start);
+  }
+  *dst = tokens;
+  return (Error){.kind = ErrKindNone};
 }
 
 static void hl_append_span(Sb *sb, Bytes text, HlKind kind) {
+  assert(sb);
+  assert(text.len > 0);
   static const Bytes classes[] = {
       [HlKindComment] = S_INIT("c"),  [HlKindKeyword] = S_INIT("k"),
       [HlKindString] = S_INIT("s"),   [HlKindType] = S_INIT("t"),
@@ -4449,6 +4561,9 @@ static void hl_append_span(Sb *sb, Bytes text, HlKind kind) {
 // the next. A `\r` before a newline is dropped.
 static void hl_render(Sb *sb, Bytes block, HlTokens tokens) {
   assert(sb);
+  assert(block.data || 0 == block.len);
+  assert(tokens.len <= tokens.cap);
+  assert(tokens.data || 0 == tokens.len);
 
   usize t = 0;
   Bytes rest = block;
@@ -4462,8 +4577,10 @@ static void hl_render(Sb *sb, Bytes block, HlTokens tokens) {
     }
     sb_append(sb, S("<span class=\"code-line\">"));
 
+    assert(line.data >= block.data);
     const usize line_start = (usize)(line.data - block.data);
     const usize line_end = line_start + line.len;
+    assert(line_end <= block.len);
     usize pos = line_start;
     // Each token is passed once, here or in a later line.
     for (; t < tokens.len; t++) {
@@ -4483,6 +4600,7 @@ static void hl_render(Sb *sb, Bytes block, HlTokens tokens) {
         hl_append_span(sb, bytes_subslice(block, start, end), token.kind);
       }
       pos = end;
+      assert(pos <= line_end);
       // Still open: the next line goes on with it.
       if (token_end > line_end) {
         break;

@@ -1965,7 +1965,13 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append(sb, S("\">"));
 
       const Bytes value = md_block_value(node);
-      hl_render(sb, value, hl_lex(hl_lang, value, r->scratch));
+      HlTokens tokens = {0};
+      const Error err = hl_lex(hl_lang, value, r->scratch, &tokens);
+      if (ErrKindNone != err.kind) {
+        return blog_error("code block too big to highlight: position=%d:%d",
+                          md_line(node), md_column(node));
+      }
+      hl_render(sb, value, tokens);
       sb_append(sb, S("</code></pre>\n</div>\n"));
       break;
     }
@@ -3996,7 +4002,6 @@ file_sync_options(void) {
   assert(limit.rlim_cur >= OPEN_FILES_NEEDED);
   return FileSyncKeepOpen;
 }
-
 
 // The hashes of what this build wrote, in place of the last build's. Replaced
 // in one step: a reader never sees half of it.

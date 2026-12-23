@@ -895,7 +895,9 @@ static Bytes test_highlight(Bytes lang_name, Bytes code) {
   const HlLang *const lang = hl_lang_find(lang_name);
   assert(lang);
   Sb sb = sb_make(test_arena, 1024);
-  hl_render(&sb, code, hl_lex(lang, code, test_scratch));
+  HlTokens tokens = {0};
+  assert(ErrKindNone == hl_lex(lang, code, test_scratch, &tokens).kind);
+  hl_render(&sb, code, tokens);
   return sb_bytes(&sb);
 }
 
@@ -903,6 +905,8 @@ static Bytes test_highlight(Bytes lang_name, Bytes code) {
 #define HL(kind, s) "<span class=\"hl-" kind "\">" s "</span>"
 
 static void test_code_is_highlighted(void) {
+  hl_check_langs();
+
   static const struct {
     Bytes lang;
     Bytes code;
@@ -966,6 +970,18 @@ static void test_code_is_highlighted(void) {
     }
     assert(bytes_eq(html, cases[i].html));
   }
+}
+
+// The tokens take the block's size times a token's: more than this arena.
+static void test_a_code_block_too_big_for_the_arena_is_an_error(void) {
+  u8 mem[64] = {0};
+  Arena small = arena_from_mem(mem, sizeof(mem));
+  const HlLang *const lang = hl_lang_find(S("c"));
+  assert(lang);
+  HlTokens tokens = {0};
+  assert(ErrKindOOM ==
+         hl_lex(lang, S("int x = 1; // A comment."), &small, &tokens).kind);
+  assert(0 == tokens.len);
 }
 
 #undef HL_LINE
@@ -1802,6 +1818,8 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
       {S_INIT("link_and_code_lint"), test_link_and_code_lint},
       {S_INIT("code_block_renders_lines"), test_code_block_renders_lines},
       {S_INIT("code_is_highlighted"), test_code_is_highlighted},
+      {S_INIT("a_code_block_too_big_for_the_arena_is_an_error"),
+       test_a_code_block_too_big_for_the_arena_is_an_error},
       {S_INIT("anchors_are_deduplicated_on_the_slug"),
        test_anchors_are_deduplicated_on_the_slug},
       {S_INIT("malformed_git_log_is_an_error_not_a_panic"),
