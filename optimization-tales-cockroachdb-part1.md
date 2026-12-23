@@ -110,7 +110,7 @@ In any event: time to fix it.
 
 The CTO actually included in their original message a link to the SQL statement in the CockroachDB dashboard, which shows very surprising statistics:
 
-![Statement statistics](crdb_recovery_addresses_1.png)
+![Statement statistics](crdb_recovery_addresses_1.webp)
 
 
 | Metric | Value |
@@ -311,7 +311,7 @@ So even if it's a small win, it is still a win.
 
 Let's observe the latency of this query in production during the deployment of the fix as a histogram:
 
-![Results](crdb_recovery_addresses_3.png)
+![Results](crdb_recovery_addresses_3.webp)
 
 It went from a consistent 1-2s to typically < 0.5s. All of the time is spent waiting on the network (due to cross-region latency).
 

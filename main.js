@@ -1,39 +1,36 @@
 location.origin.includes("github") || (new EventSource("/blog/live-reload").onmessage = () => location.reload());
 
-// The stored theme is applied by a script in the head, before the first paint.
+// The stored theme is set by a script in the head, before the first paint. The
+// CSS shows it, and draws the button's icon.
 const root = document.documentElement;
 const darkLightModeButton = document.getElementById('dark-light-mode');
 // With no theme chosen, the system's.
-const isDark = () => (root.style.colorScheme ||
+const isDark = () => (root.dataset.theme ||
   (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-// The emoji is what a click turns on; the label and state say the same to
-// screen readers.
+// For screen readers.
 const showTheme = () => {
-  darkLightModeButton.textContent = isDark() ? '🔆' : '🌙';
   darkLightModeButton.setAttribute('aria-pressed', String(isDark()));
 };
 showTheme();
 darkLightModeButton.addEventListener('click', function(e) {
   e.preventDefault();
 
-  root.style.colorScheme = isDark() ? 'light' : 'dark';
+  root.dataset.theme = isDark() ? 'light' : 'dark';
   showTheme();
-  localStorage.setItem('colorScheme', root.style.colorScheme);
+  localStorage.setItem('colorScheme', root.dataset.theme);
 });
 
-// A heading's `#` copies the link to its section, then goes there.
 document.addEventListener('click', (e) => {
+  // A heading's `#` copies the link to its section, then goes there.
   const anchor = e.target.closest('.hash-anchor');
   if (anchor) {
     navigator.clipboard.writeText(anchor.href);
+    return;
   }
-});
-
-document.querySelectorAll('.copy-code').forEach(el => {
-  el.addEventListener('click', function(e){
-    const codeBlock = el.closest('.code-block').querySelector('code');
-    navigator.clipboard.writeText(codeBlock.innerText);
-  });
+  const copy = e.target.closest('.copy-code');
+  if (copy) {
+    navigator.clipboard.writeText(copy.closest('.code-block').querySelector('code').innerText);
+  }
 });
 
 // Search the articles' titles and text, from the index the generator writes.
@@ -50,7 +47,7 @@ let articles = null;
 let loading = null;
 
 function load_articles() {
-  loading ??= fetch("search.json")
+  loading ??= fetch("/blog/search.json")
     .then((r) => {
       if (!r.ok) {
         throw new Error(`search.json: ${r.status}`);
@@ -154,7 +151,7 @@ function search_and_display_results() {
       continue;
     }
     // Straight to the first match in the text, if there is one.
-    const href = path + (first === null ? "" : text_fragment(text, first));
+    const href = "/blog/" + path + (first === null ? "" : text_fragment(text, first));
     items.push(
       `<li><a href="${escape_html(href)}">${highlight_html(title, regex)}</a>` +
         (first === null ? "" : `<p><small>${excerpt_html(text, first, regex)}</small></p>`) +

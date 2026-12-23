@@ -256,9 +256,44 @@ body {
   background-color: var(--color-main-bg);
 }
 
+/* The theme the reader chose, else the system's. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 #dark-light-mode {
   width: 2rem;
   background-color: var(--color-main);
+}
+
+/* What a click turns on: the moon in light mode, the sun in dark mode. */
+#dark-light-mode::before {
+  content: "\1F319";
+}
+
+@media (prefers-color-scheme: dark) {
+  #dark-light-mode::before {
+    content: "\1F506";
+  }
+}
+
+:root[data-theme="light"] #dark-light-mode::before {
+  content: "\1F319";
+}
+
+:root[data-theme="dark"] #dark-light-mode::before {
+  content: "\1F506";
+}
+
+/* These need JavaScript. */
+@media (scripting: none) {
+  #search-box, #dark-light-mode, .copy-code {
+    display: none;
+  }
 }
 
 li {
@@ -287,6 +322,10 @@ blockquote {
   min-width: 50%;
   max-width: 95%;
   margin: 1rem auto;
+  /* Laid out only near the screen: long articles have many blocks. The size
+     until then is a guess, and the last one seen after. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 80ch auto 20rem;
 }
 
 /* The code is laid out as an item of the block. */
@@ -348,6 +387,12 @@ h1 {
 }
 
 h2, h3, h4, h5, h6 {
+  margin: 3rem 2rem 1rem 0;
+}
+
+/* The home page's only title, shown as the others' sections. */
+.articles > h1 {
+  font-size: 1.5em;
   margin: 3rem 2rem 1rem 0;
 }
 

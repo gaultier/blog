@@ -52,6 +52,15 @@ static const Bytes BACK_LINK =
     S_INIT("<p><a href=\"/blog\"> " SYMBOL_TRIANGLE_LEFT
            " Back to all articles</a></p>");
 static const Bytes BASE_URL = S_INIT("https://gaultier.github.io/blog");
+static const Bytes BLOG_TITLE = S_INIT("Philippe Gaultier's blog");
+static const Bytes BLOG_DESCRIPTION =
+    S_INIT("Articles by Philippe Gaultier on software engineering: "
+           "performance, debugging, Go, Rust, C, databases and more.");
+static const Bytes TAGS_DESCRIPTION =
+    S_INIT("The articles of Philippe Gaultier's blog, by tag.");
+// What search engines show of a page.
+#define DESCRIPTION_LEN_MIN 60
+#define DESCRIPTION_LEN_MAX 160
 static const Uuid FEED_UUID = {{0x9c, 0x06, 0x5c, 0x53, 0x31, 0xbc, 0x40, 0x49,
                                 0xa7, 0x95, 0x93, 0x68, 0x02, 0xa6, 0xb1,
                                 0xdf}};
@@ -703,9 +712,13 @@ static char *const GIT_LOG_ARGV[] = {
     (char *)"*.md",
     NULL,
 };
-static char *const GIT_LS_FILES_ARGV[] = {(char *)"git",    (char *)"ls-files",
-                                          (char *)"*.html", (char *)"*.png",
-                                          (char *)"*.svg",  NULL};
+static char *const GIT_LS_FILES_ARGV[] = {(char *)"git",
+                                          (char *)"ls-files",
+                                          (char *)"*.html",
+                                          (char *)"*.png",
+                                          (char *)"*.svg",
+                                          (char *)"*.webp",
+                                          NULL};
 
 // Every markdown article has its HTML page committed next to it.
 __attribute__((warn_unused_result)) static Error
@@ -1601,6 +1614,44 @@ __attribute__((warn_unused_result)) static bool image_size_png(Bytes data,
          dst->height <= IMAGE_SIDE_MAX;
 }
 
+// A WebP is a RIFF file with one of three first chunks: `VP8 ` (lossy),
+// `VP8L` (lossless), or `VP8X` (extended, with the canvas size).
+__attribute__((warn_unused_result)) static bool
+image_size_webp(Bytes data, ImageSize *dst) {
+  assert(dst);
+  if (data.len < 30 || !bytes_starts_with(data, S("RIFF")) ||
+      !bytes_eq(bytes_subslice(data, 8, 12), S("WEBP"))) {
+    return false;
+  }
+  const u8 *const p = data.data;
+  const Bytes chunk = bytes_subslice(data, 12, 16);
+  if (bytes_eq(chunk, S("VP8 "))) {
+    // A key frame: 3 bytes of tag, then its start code.
+    if (0x9d != p[23] || 0x01 != p[24] || 0x2a != p[25]) {
+      return false;
+    }
+    dst->width = ((u32)p[26] | (u32)p[27] << 8) & 0x3fff;
+    dst->height = ((u32)p[28] | (u32)p[29] << 8) & 0x3fff;
+  } else if (bytes_eq(chunk, S("VP8L"))) {
+    if (0x2f != p[20]) {
+      return false;
+    }
+    // Two sides minus one, of 14 bits each.
+    const u32 bits =
+        (u32)p[21] | (u32)p[22] << 8 | (u32)p[23] << 16 | (u32)p[24] << 24;
+    dst->width = (bits & 0x3fff) + 1;
+    dst->height = (bits >> 14 & 0x3fff) + 1;
+  } else if (bytes_eq(chunk, S("VP8X"))) {
+    // Two sides minus one, of 24 bits each.
+    dst->width = ((u32)p[24] | (u32)p[25] << 8 | (u32)p[26] << 16) + 1;
+    dst->height = ((u32)p[27] | (u32)p[28] << 8 | (u32)p[29] << 16) + 1;
+  } else {
+    return false;
+  }
+  return dst->width > 0 && dst->width <= IMAGE_SIDE_MAX && dst->height > 0 &&
+         dst->height <= IMAGE_SIDE_MAX;
+}
+
 // A length of SVG, in thousandths of a pixel: a number, then `px`, `pt` or
 // nothing. Eats it from `s`.
 __attribute__((warn_unused_result)) static bool svg_length_milli_px(Bytes *s,
@@ -1726,7 +1777,7 @@ __attribute__((warn_unused_result)) static bool image_local_path(Bytes url,
   return true;
 }
 
-// The size of the PNG or SVG file at `path`, if it can be read.
+// The size of the PNG, SVG or WebP file at `path`, if it can be read.
 __attribute__((warn_unused_result)) static bool
 image_size(Bytes path, Arena *scratch, ImageSize *dst) {
   assert(path.len > 0);
@@ -1750,6 +1801,9 @@ image_size(Bytes path, Arena *scratch, ImageSize *dst) {
   }
   if (bytes_ends_with(path, S(".svg"))) {
     return image_size_svg(data, dst);
+  }
+  if (bytes_ends_with(path, S(".webp"))) {
+    return image_size_webp(data, dst);
   }
   return false;
 }
@@ -1915,7 +1969,7 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       ImageSize size = {0};
       if (!image_size(path, r->scratch, &size)) {
         return blog_error("failed to read the size of the image `%.*s`, "
-                          "missing or not a PNG or SVG: position=%d:%d",
+                          "missing or not a PNG, SVG or WebP: position=%d:%d",
                           BYTES_FMT(md_url(node)), md_line(node),
                           md_column(node));
       }
@@ -3082,6 +3136,135 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   return (Error){.kind = ErrKindNone};
 }
 
+// The first line of an article's text that reads as its summary, for search
+// engines and link previews: not a heading or a short line, nor the links to
+// discussions. Cut at a space when long. The title when there is none.
+__attribute__((warn_unused_result)) static Bytes
+article_description(Bytes search_text, Bytes title, Arena *arena) {
+  assert(title.len > 0);
+  assert(arena);
+
+  Bytes rest = search_text;
+  Bytes line = {0};
+  for (usize i = 0; i <= search_text.len && bytes_next_line(&rest, &line);
+       i++) {
+    line = bytes_trim_ascii_whitespace(line);
+    if (line.len < DESCRIPTION_LEN_MIN ||
+        bytes_starts_with(line, S("Discussion")) ||
+        bytes_starts_with(line, S("Comments:"))) {
+      continue;
+    }
+    if (line.len <= DESCRIPTION_LEN_MAX) {
+      return line;
+    }
+    // Room for the `...`.
+    const usize limit = DESCRIPTION_LEN_MAX - 3;
+    usize cut = limit;
+    while (cut > 0 && ' ' != line.data[cut]) {
+      cut -= 1;
+    }
+    // One long word: cut it, between two characters.
+    if (0 == cut) {
+      cut = limit;
+      while (cut > 0 && 0x80 == (line.data[cut] & 0xc0)) {
+        cut -= 1;
+      }
+    }
+    assert(cut > 0 && cut <= limit);
+    Sb sb = sb_make(arena, DESCRIPTION_LEN_MAX);
+    sb_append(&sb, bytes_trim_ascii_whitespace(bytes_subslice(line, 0, cut)));
+    sb_append(&sb, S("..."));
+    assert(sb.len <= DESCRIPTION_LEN_MAX);
+    assert(utf8_is_valid(sb_bytes(&sb)));
+    return sb_bytes(&sb);
+  }
+  return title;
+}
+
+// A JSON string inside a `<script>`: a `<` could close it, so it is escaped.
+static void sb_append_json_script_string(Sb *sb, Bytes s, Arena *scratch) {
+  assert(sb);
+  assert(scratch);
+  Sb json = sb_make(scratch, s.len + 16);
+  sb_append_json_string(&json, s);
+  usize run = 0;
+  for (usize i = 0; i < json.len; i++) {
+    if ('<' == json.data[i]) {
+      sb_append(sb, bytes_subslice(sb_bytes(&json), run, i));
+      sb_append(sb, S("\\u003c"));
+      run = i + 1;
+    }
+  }
+  sb_append(sb, bytes_subslice(sb_bytes(&json), run, json.len));
+}
+
+typedef struct {
+  // As text, escaped here.
+  Bytes title;
+  Bytes description;
+  // From the blog's root: empty for the home page.
+  Bytes path;
+  // Of an article, else empty.
+  Bytes creation_date;
+  Bytes modification_date;
+} PageHead;
+
+// What search engines and link previews read of a page, after its `<title>`.
+static void page_head_append(Sb *sb, const PageHead *head, Arena *scratch) {
+  assert(sb);
+  assert(head);
+  assert(head->title.len > 0);
+  assert(head->description.len > 0);
+  assert(head->creation_date.len == 0 || head->modification_date.len > 0);
+  const bool article = head->creation_date.len > 0;
+
+  Sb url = sb_make(scratch, BASE_URL.len + 1 + head->path.len);
+  sb_append(&url, BASE_URL);
+  sb_append_byte(&url, '/');
+  sb_append(&url, head->path);
+
+  sb_append(sb, S("<meta name=\"description\" content=\""));
+  sb_append_html_escaped(sb, head->description, false);
+  sb_append(sb, S("\">\n<link rel=\"canonical\" href=\""));
+  sb_append_html_escaped(sb, sb_bytes(&url), false);
+  sb_append(sb, S("\">\n<meta property=\"og:site_name\" content=\""));
+  sb_append_html_escaped(sb, BLOG_TITLE, false);
+  sb_append(sb, S("\">\n<meta property=\"og:type\" content=\""));
+  sb_append(sb, article ? S("article") : S("website"));
+  sb_append(sb, S("\">\n<meta property=\"og:title\" content=\""));
+  sb_append_html_escaped(sb, head->title, false);
+  sb_append(sb, S("\">\n<meta property=\"og:description\" content=\""));
+  sb_append_html_escaped(sb, head->description, false);
+  sb_append(sb, S("\">\n<meta property=\"og:url\" content=\""));
+  sb_append_html_escaped(sb, sb_bytes(&url), false);
+  sb_append(sb, S("\">\n<meta property=\"og:image\" content=\""));
+  sb_append(sb, BASE_URL);
+  sb_append(sb, S("/me.jpeg\">\n"));
+  if (!article) {
+    return;
+  }
+  sb_append(sb, S("<meta property=\"article:published_time\" content=\""));
+  sb_append_html_escaped(sb, head->creation_date, false);
+  sb_append(sb, S("\">\n<meta property=\"article:modified_time\" content=\""));
+  sb_append_html_escaped(sb, head->modification_date, false);
+  sb_append(sb, S("\">\n<script type=\"application/ld+json\">"
+                  "{\"@context\":\"https://schema.org\","
+                  "\"@type\":\"BlogPosting\",\"headline\":"));
+  sb_append_json_script_string(sb, head->title, scratch);
+  sb_append(sb, S(",\"description\":"));
+  sb_append_json_script_string(sb, head->description, scratch);
+  sb_append(sb, S(",\"url\":"));
+  sb_append_json_script_string(sb, sb_bytes(&url), scratch);
+  sb_append(sb, S(",\"datePublished\":"));
+  sb_append_json_script_string(sb, head->creation_date, scratch);
+  sb_append(sb, S(",\"dateModified\":"));
+  sb_append_json_script_string(sb, head->modification_date, scratch);
+  sb_append(sb, S(",\"author\":{\"@type\":\"Person\","
+                  "\"name\":\"Philippe Gaultier\",\"url\":\""));
+  sb_append(sb, BASE_URL);
+  sb_append(sb, S("/\"}}</script>\n"));
+}
+
 // The page around a draft, now that its dates are known. Cannot fail.
 static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
                            GitStat git_stat, Article *dst) {
@@ -3098,11 +3281,21 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
   Sb sb = sb_make(ctx->arena, draft->body_html.len + ctx->html_header.len +
                                   ctx->html_footer.len + 4096);
   sb_append(&sb, AUTOGENERATED_COMMENT);
-  sb_append(&sb, S("\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>"));
+  sb_append(&sb, S("\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta "
+                   "charset=\"utf-8\">\n<title>"));
   sb_append_html_escaped(&sb, draft->text_title, false);
   sb_append(&sb, S("</title>\n"));
+  const PageHead head = {
+      .title = draft->text_title,
+      .description = article_description(draft->search_text, draft->text_title,
+                                         ctx->scratch),
+      .path = draft->html_path,
+      .creation_date = git_stat.creation_date,
+      .modification_date = git_stat.modification_date,
+  };
+  page_head_append(&sb, &head, ctx->scratch);
   sb_append(&sb, ctx->html_header);
-  sb_append(&sb, S("\n<div class=\"article-prelude\">\n"));
+  sb_append(&sb, S("\n<article>\n<div class=\"article-prelude\">\n"));
 
   const Bytes creation_day = date_day(git_stat.creation_date);
   const Bytes modification_day = date_day(git_stat.modification_date);
@@ -3112,11 +3305,17 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
   assert(10 == modification_day.len);
 
   sb_append(&sb, BACK_LINK);
-  sb_append(&sb, S("\n\n<p class=\"publication-date\">Published on "));
+  sb_append(&sb, S("\n\n<p class=\"publication-date\">Published on <time "
+                   "datetime=\""));
+  sb_append_html_escaped(&sb, git_stat.creation_date, false);
+  sb_append(&sb, S("\">"));
   sb_append(&sb, creation_day);
-  sb_append(&sb, S(". Last modified on "));
+  sb_append(&sb, S("</time>. Last modified on <time datetime=\""));
+  sb_append_html_escaped(&sb, git_stat.modification_date, false);
+  sb_append(&sb, S("\">"));
   sb_append(&sb, modification_day);
-  sb_append(&sb, S(".</p>\n</div>\n<div class=\"article-title\">\n  <h1>"));
+  sb_append(&sb,
+            S("</time>.</p>\n</div>\n<div class=\"article-title\">\n  <h1>"));
   sb_append(&sb, draft->html_title);
   sb_append(&sb, S("</h1>\n<div class=\"tags\"> "));
   for (usize i = 0; i < draft->metadata.tags_len; i++) {
@@ -3129,6 +3328,7 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
   }
   sb_append(&sb, S("</div>\n</div>\n"));
   sb_append(&sb, draft->body_html);
+  sb_append(&sb, S("</article>\n"));
   sb_append(&sb, BACK_LINK);
   sb_append_byte(&sb, '\n');
   sb_append(&sb, ctx->html_footer);
@@ -3268,9 +3468,13 @@ tags_page_build(const Article *articles, usize articles_len, Bytes html_header,
   }
 
   Sb sb = sb_make(arena, 64000);
-  sb_append(&sb,
-            S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Articles by "
-              "tag</title>\n"));
+  sb_append(&sb, S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta "
+                   "charset=\"utf-8\">\n<title>Articles by "
+                   "tag</title>\n"));
+  const PageHead head = {.title = S("Articles by tag"),
+                         .description = TAGS_DESCRIPTION,
+                         .path = S("articles-by-tag.html")};
+  page_head_append(&sb, &head, arena);
   sb_append(&sb, html_header);
   sb_append(&sb, BACK_LINK);
   sb_append(&sb, S("\n<h1>Articles by tag</h1>\n<ul>\n"));
@@ -3409,8 +3613,8 @@ rss_build(Article *articles, usize articles_len, Arena *arena, Bytes *dst) {
 #define OUTPUT_CACHE_PATH ".blog-output-cache"
 #define OUTPUT_CACHE_PATH_TMP ".blog-output-cache.tmp"
 #define OUTPUT_CACHE_MAGIC "blog-output-cache 1"
-// The articles and the four pages made from all of them.
-#define OUTPUTS_MAX (ARTICLES_MAX + 4)
+// The articles, and the six pages made from all of them or none.
+#define OUTPUTS_MAX (ARTICLES_MAX + 6)
 
 typedef struct {
   Bytes path;
@@ -3588,12 +3792,15 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
   }
 
   Sb sb = sb_make(ctx->arena, 64 * KiB);
-  sb_append(&sb,
-            S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Philippe "
-              "Gaultier's blog</title>\n"));
+  sb_append(&sb, S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta "
+                   "charset=\"utf-8\">\n<title>"));
+  sb_append_html_escaped(&sb, BLOG_TITLE, false);
+  sb_append(&sb, S("</title>\n"));
+  const PageHead head = {.title = BLOG_TITLE, .description = BLOG_DESCRIPTION};
+  page_head_append(&sb, &head, ctx->scratch);
   sb_append(&sb, ctx->html_header);
-  sb_append(&sb, S("\n<div class=\"articles\">\n  <h2 "
-                   "id=\"articles\">Articles</h2>\n  <ul>\n"));
+  sb_append(&sb, S("\n<div class=\"articles\">\n  <h1 "
+                   "id=\"articles\">Articles</h1>\n  <ul>\n"));
 
   for (usize i = 0; i < articles_len; i++) {
     const Article *const a = &articles[i];
@@ -3601,10 +3808,12 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
       continue;
     }
 
-    sb_append(&sb, S("\n  <li>\n    <div class=\"home-link\">\n      <span "
-                     "class=\"date\">"));
+    sb_append(&sb, S("\n  <li>\n    <div class=\"home-link\">\n      <time "
+                     "class=\"date\" datetime=\""));
+    sb_append_html_escaped(&sb, a->git_stat.creation_date, false);
+    sb_append(&sb, S("\">"));
     sb_append(&sb, date_day(a->git_stat.creation_date));
-    sb_append(&sb, S("</span>\n      <a href=\"/blog/"));
+    sb_append(&sb, S("</time>\n      <a href=\"/blog/"));
     sb_append(&sb, a->html_path);
     sb_append(&sb, S("\">"));
     sb_append(&sb, a->html_title);
@@ -3694,6 +3903,73 @@ generate_rss(const Ctx *ctx, Article *articles, usize articles_len) {
   printf(EMOJI_GEAR " generated feed.xml: %" PRIu64 " us\n",
          (now_ns() - start) / Microsecond);
   return (Error){.kind = ErrKindNone};
+}
+
+// Every page to index, newest article first, with the day it last changed.
+__attribute__((warn_unused_result)) static Bytes
+sitemap_build(Article *articles, usize articles_len, Arena *arena) {
+  // The feed, built before, refuses no articles.
+  assert(articles && articles_len > 0);
+  articles_sort_by_creation_date(articles, articles_len, true);
+  Bytes last_modification_date = articles[0].git_stat.modification_date;
+  for (usize i = 1; i < articles_len; i++) {
+    if (date_order(articles[i].git_stat.modification_date,
+                   last_modification_date) > 0) {
+      last_modification_date = articles[i].git_stat.modification_date;
+    }
+  }
+
+  Sb sb = sb_make(arena, 256 * (articles_len + 2));
+  sb_append(&sb, S("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset "
+                   "xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"));
+  // The pages made from all articles change with the last of them.
+  const Bytes pages[] = {S(""), S("articles-by-tag.html")};
+  for (usize i = 0; i < ARRAY_LEN(pages) + articles_len; i++) {
+    const bool page = i < ARRAY_LEN(pages);
+    const Bytes path =
+        page ? pages[i] : articles[i - ARRAY_LEN(pages)].html_path;
+    const Bytes date =
+        page ? last_modification_date
+             : articles[i - ARRAY_LEN(pages)].git_stat.modification_date;
+    sb_append(&sb, S("<url><loc>"));
+    sb_append(&sb, BASE_URL);
+    sb_append_byte(&sb, '/');
+    sb_append_html_escaped(&sb, path, false);
+    sb_append(&sb, S("</loc><lastmod>"));
+    sb_append_html_escaped(&sb, date, false);
+    sb_append(&sb, S("</lastmod></url>\n"));
+  }
+  sb_append(&sb, S("</urlset>\n"));
+  return sb_bytes(&sb);
+}
+
+__attribute__((warn_unused_result)) static Error
+generate_sitemap(const Ctx *ctx, Article *articles, usize articles_len) {
+  assert(ctx);
+  assert(articles_len <= ARTICLES_MAX);
+  const Bytes sitemap = sitemap_build(articles, articles_len, ctx->arena);
+  return output_write_page(ctx, S("sitemap.xml"), sitemap);
+}
+
+// Served by GitHub Pages for any missing page, at its path: every link in it,
+// and in the header, is absolute.
+__attribute__((warn_unused_result)) static Error
+generate_not_found_page(const Ctx *ctx) {
+  assert(ctx);
+  assert(ctx->html_header.len > 0);
+  assert(ctx->html_footer.len > 0);
+  Sb sb =
+      sb_make(ctx->arena, ctx->html_header.len + ctx->html_footer.len + 1024);
+  sb_append(&sb, S("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta "
+                   "charset=\"utf-8\">\n<title>Page "
+                   "not found</title>\n<meta name=\"robots\" "
+                   "content=\"noindex\">\n"));
+  sb_append(&sb, ctx->html_header);
+  sb_append(&sb, S("\n<h1>Page not found</h1>\n<p>This page does not exist. "
+                   "See <a href=\"/blog/\">all articles</a>, or search them "
+                   "above.</p>\n"));
+  sb_append(&sb, ctx->html_footer);
+  return output_write_page(ctx, S("404.html"), sb_bytes(&sb));
 }
 
 // The articles' titles and text, newest first, for search.js: one small file
@@ -3960,6 +4236,14 @@ generate_build_with(Ctx *ctx, UnixProcess *git_log, UnixProcess *git_ls_files) {
   }
 
   err = generate_search_index(ctx, articles, articles_len);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  err = generate_sitemap(ctx, articles, articles_len);
+  if (ErrKindNone != err.kind) {
+    return err;
+  }
+  err = generate_not_found_page(ctx);
   if (ErrKindNone != err.kind) {
     return err;
   }
@@ -4450,7 +4734,8 @@ static const Bytes WATCH_ASSET_EXTENSIONS[] = {
     S_INIT(".js"),   S_INIT(".css"), S_INIT(".webm"), S_INIT(".mp4"),
     S_INIT(".jpeg"), S_INIT(".ico"), S_INIT(".gif")};
 // Their sizes are in the pages that show them.
-static const Bytes WATCH_IMAGE_EXTENSIONS[] = {S_INIT(".svg"), S_INIT(".png")};
+static const Bytes WATCH_IMAGE_EXTENSIONS[] = {S_INIT(".svg"), S_INIT(".png"),
+                                               S_INIT(".webp")};
 
 // The pages, `feed.xml`, `search.json` and the git cache are ours: a build
 // reacting to them would start the next one.

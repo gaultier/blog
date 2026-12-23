@@ -31,7 +31,7 @@ Thus I did something very simple: I put a breakpoint in one test, right after al
 
 And this is what I saw: a 7x speed-up!
 
-![Result](golden_db_test.png)
+![Result](golden_db_test.webp)
 
 
 Alright, it's confirmed that this optimization is worth it!

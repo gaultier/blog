@@ -64,12 +64,12 @@ Since the database now picks the id, we need `RETURNING id` for the application 
 
 So, the best example of this optimization taking place is this change, where a very frequent `INSERT` went from ~250 ms (typical latency between regions) to ~5ms, simply by moving the UUID generation from the application to the database:
 
-![Latency histogram](crdb_opt_5.png)
+![Latency histogram](crdb_opt_5.webp)
 
 And then I started using it everywhere, and every time, the `INSERT` went from a stable ~250ms to ~5ms, even when we insert several values at once:
 
 
-![Other case](crdb_opt_5_1.png)
+![Other case](crdb_opt_5_1.webp)
 
 And more. Essentially, if a `REGIONAL BY ROW` table has no unique constraint, apart from the primary key, which is a UUID, it is eligible for this optimization.
 

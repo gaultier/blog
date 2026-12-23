@@ -158,15 +158,15 @@ There is one downside: there is a component that sometimes deletes rows in this 
 ## Final results
 
 p99 was halved (from ~2.2s to 1.1s) 
-![p99](crdb_logout_result2.png)
+![p99](crdb_logout_result2.webp)
 
 p95 went from ~1.6s to 1s:
 
-![p95](crdb_logout_result1.png)
+![p95](crdb_logout_result1.webp)
 
 Overall all latencies decreased and the extremes are less extreme (as expected):
 
-![Latencies](crdb_logout_result3.png)
+![Latencies](crdb_logout_result3.webp)
 
 There are two interesting things on this histogram:
 

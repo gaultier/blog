@@ -68,11 +68,11 @@ Interestingly, the `SELECT DISTINCT` query had very little CPU time. Perhaps it'
 
 p95 goes from 1-10s to <1s:
 
-![p95](crdb_optimization_part4-1.png)
+![p95](crdb_optimization_part4-1.webp)
 
 In fact, all latencies > 1s disappeared:
 
-![Latencies](crdb_optimization_part4-2.png)
+![Latencies](crdb_optimization_part4-2.webp)
 
 
 x10 speed-up by simply omitting `DISTINCT`, just a few lines of [diff](https://github.com/ory/kratos/commit/3f4c8503e6ad990cb7515e332f24e8cf2c1fe99c). Not bad.

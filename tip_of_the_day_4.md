@@ -190,4 +190,4 @@ error[E0271]: type mismatch resolving `<[u8; 33] as TryFrom<&[u8]>>::Error == bo
 
 So...it *does* actually know the type of `err`... You naughty compiler, playing games with me! It reminds me of this picture:
 
-<img style="max-width: 50%; margin: 0 auto; display: block" src="coffee_or_tea.png" alt="Coffee or tea?">Coffee or tea?
+<img style="max-width: 50%; margin: 0 auto; display: block" src="coffee_or_tea.webp" alt="Coffee or tea?" width="1270" height="1676" loading="lazy" decoding="async">Coffee or tea?

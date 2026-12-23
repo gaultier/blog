@@ -6,7 +6,7 @@ After fixing [too many rows scanned](/blog/optimization-tales-cockroachdb-part1.
 
 This one piqued my curiosity: 12s runtime, 1.8 million rows read, SQL CPU time of 442 ms:
 
-![Problem](crdb_optimization_part3-1.png)
+![Problem](crdb_optimization_part3-1.webp)
 
 Which is weird given that there is a `LIMIT` there. I don't remember what the actual limit is in the code, I think it is `LIMIT 100`. In any case: we are reading millions of rows and throwing them nearly all away, in a very slow manner. 
 

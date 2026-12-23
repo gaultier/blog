@@ -6,7 +6,7 @@ Tags: Odin, Musl, ARM, Cross-compilation
 
 I have purchased some time ago a Raspberry Pi Zero 2, and I found myself wanting to write command-line Odin programs for it. Here it is in all its beauty:
 
-![Raspberry Pi Zero 2](zero2.png)
+![Raspberry Pi Zero 2](zero2.webp)
 
 Here's the story of how I did it. If you do not work with Odin but do work a lot with cross-compilation, like I do at work, all of these techniques will be, I believe, very valuable anyway.
 
