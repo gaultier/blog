@@ -2395,9 +2395,61 @@ images_hash(const Bytes *images, usize images_len, Arena *scratch) {
 
 // Append the rendered body `md` to `sb`: headings anchored, footnotes at the
 // end. An article is linted first and opens with its table of contents.
+// A paragraph that is only emphasis, as `*Discussions: ...*`: a note about
+// the article, not a part of it.
+__attribute__((warn_unused_result)) static bool
+md_paragraph_is_emphasis(cmark_node *paragraph) {
+  assert(MdKindParagraph == md_kind(paragraph));
+  usize emphasis = 0;
+  usize other = 0;
+  cmark_node *child = cmark_node_first_child(paragraph);
+  for (usize i = 0; child && i < MD_EVENTS_MAX; i++) {
+    if (MdKindEmphasis == md_kind(child)) {
+      emphasis += 1;
+    } else if (MdKindText != md_kind(child) ||
+               bytes_trim_ascii_whitespace(md_literal(child)).len > 0) {
+      other += 1;
+    }
+    child = cmark_node_next(child);
+  }
+  return 1 == emphasis && 0 == other;
+}
+
+// The text of the first paragraph at the top that reads as a summary: long
+// enough, and not a note in emphasis. Nothing when there is none.
+__attribute__((warn_unused_result)) static Error
+md_summary_append(cmark_node *root, Sb *out, Arena *scratch) {
+  assert(MdKindRoot == md_kind(root));
+  assert(out);
+  assert(scratch);
+  cmark_node *child = cmark_node_first_child(root);
+  for (usize i = 0; child && i < MD_EVENTS_MAX; i++) {
+    if (MdKindParagraph == md_kind(child) && !md_paragraph_is_emphasis(child)) {
+      Sb text = sb_make(scratch, 256);
+      const Error err = md_text_append(child, MdTextAlt, &text);
+      if (ErrKindNone != err.kind) {
+        return err;
+      }
+      // Soft breaks are spaces, in one line.
+      for (usize j = 0; j < text.len; j++) {
+        if ('\n' == text.data[j]) {
+          text.data[j] = ' ';
+        }
+      }
+      const Bytes summary = bytes_trim_ascii_whitespace(sb_bytes(&text));
+      if (summary.len >= DESCRIPTION_LEN_MIN) {
+        sb_append(out, summary);
+        return (Error){.kind = ErrKindNone};
+      }
+    }
+    child = cmark_node_next(child);
+  }
+  return (Error){.kind = ErrKindNone};
+}
+
 __attribute__((warn_unused_result)) static Error
 md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
-               Sb *search_text, Images *images) {
+               Sb *search_text, Sb *summary, Images *images) {
   assert(bytes_ends_with(md_path, S(".md")));
   assert(sb);
   assert(scratch);
@@ -2428,6 +2480,9 @@ md_body_append(Bytes md, Bytes md_path, bool article, Sb *sb, Arena *scratch,
     }
     if (ErrKindNone == err.kind && search_text) {
       err = md_text_append(doc.root, MdTextSearch, search_text);
+    }
+    if (ErrKindNone == err.kind && summary) {
+      err = md_summary_append(doc.root, summary, scratch);
     }
     if (ErrKindNone == err.kind && images) {
       err = md_images_collect(doc.root, images);
@@ -2907,6 +2962,8 @@ typedef struct {
   // The table of contents, the body and the footnotes.
   Bytes body_html;
   Bytes search_text;
+  // For search engines and link previews.
+  Bytes description;
   Images images;
   u64 duration_ns;
   // Of the whole markdown file.
@@ -3013,6 +3070,7 @@ draft_cache_put(DraftCache *cache, Bytes md, const ArticleDraft *draft) {
   copy.text_title = bytes_clone(draft->text_title, arena);
   copy.body_html = bytes_clone(draft->body_html, arena);
   copy.search_text = bytes_clone(draft->search_text, arena);
+  copy.description = bytes_clone(draft->description, arena);
   copy.images.data =
       bytes_array_clone(draft->images.data, draft->images.len, arena);
   // Collecting is over.
@@ -3046,6 +3104,40 @@ draft_cache_get(DraftCache *cache, Bytes path, Bytes md, Arena *scratch) {
     return draft_cache_put(cache, md, draft);
   }
   return NULL;
+}
+
+// An article's summary, cut at a space when long, for search engines and link
+// previews. The title when there is none.
+__attribute__((warn_unused_result)) static Bytes
+article_description(Bytes summary, Bytes title, Arena *arena) {
+  assert(title.len > 0);
+  assert(arena);
+  if (0 == summary.len) {
+    return title;
+  }
+  if (summary.len <= DESCRIPTION_LEN_MAX) {
+    return bytes_clone(summary, arena);
+  }
+  // Room for the `...`.
+  const usize limit = DESCRIPTION_LEN_MAX - 3;
+  usize cut = limit;
+  while (cut > 0 && ' ' != summary.data[cut]) {
+    cut -= 1;
+  }
+  // One long word: cut it, between two characters.
+  if (0 == cut) {
+    cut = limit;
+    while (cut > 0 && 0x80 == (summary.data[cut] & 0xc0)) {
+      cut -= 1;
+    }
+  }
+  assert(cut > 0 && cut <= limit);
+  Sb sb = sb_make(arena, DESCRIPTION_LEN_MAX);
+  sb_append(&sb, bytes_trim_ascii_whitespace(bytes_subslice(summary, 0, cut)));
+  sb_append(&sb, S("..."));
+  assert(sb.len <= DESCRIPTION_LEN_MAX);
+  assert(utf8_is_valid(sb_bytes(&sb)));
+  return sb_bytes(&sb);
 }
 
 __attribute__((warn_unused_result)) static Error
@@ -3104,8 +3196,9 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
   Sb sb = sb_make(ctx->arena, md.len * 8 + 4096);
   Sb search_text = sb_make(ctx->arena, md.len);
   Images images = images_make(ctx->arena);
+  Sb summary = sb_make(ctx->scratch, 512);
   err = md_body_append(body, path, true, &sb, ctx->scratch, &search_text,
-                       &images);
+                       &summary, &images);
   if (ErrKindNone != err.kind) {
     return blog_error("path=%.*s", BYTES_FMT(path));
   }
@@ -3123,6 +3216,8 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
       .text_title = text_title,
       .body_html = sb_bytes(&sb),
       .search_text = sb_bytes(&search_text),
+      .description =
+          article_description(sb_bytes(&summary), text_title, ctx->arena),
       .images = images,
       .duration_ns = now_ns() - start,
       .md_hash = fnv1a(FNV1A_OFFSET, md),
@@ -3134,51 +3229,6 @@ article_draft(const Ctx *ctx, Bytes path, ArticleDraft *dst) {
     (void)draft_cache_put(ctx->draft_cache, md, dst);
   }
   return (Error){.kind = ErrKindNone};
-}
-
-// The first line of an article's text that reads as its summary, for search
-// engines and link previews: not a heading or a short line, nor the links to
-// discussions. Cut at a space when long. The title when there is none.
-__attribute__((warn_unused_result)) static Bytes
-article_description(Bytes search_text, Bytes title, Arena *arena) {
-  assert(title.len > 0);
-  assert(arena);
-
-  Bytes rest = search_text;
-  Bytes line = {0};
-  for (usize i = 0; i <= search_text.len && bytes_next_line(&rest, &line);
-       i++) {
-    line = bytes_trim_ascii_whitespace(line);
-    if (line.len < DESCRIPTION_LEN_MIN ||
-        bytes_starts_with(line, S("Discussion")) ||
-        bytes_starts_with(line, S("Comments:"))) {
-      continue;
-    }
-    if (line.len <= DESCRIPTION_LEN_MAX) {
-      return line;
-    }
-    // Room for the `...`.
-    const usize limit = DESCRIPTION_LEN_MAX - 3;
-    usize cut = limit;
-    while (cut > 0 && ' ' != line.data[cut]) {
-      cut -= 1;
-    }
-    // One long word: cut it, between two characters.
-    if (0 == cut) {
-      cut = limit;
-      while (cut > 0 && 0x80 == (line.data[cut] & 0xc0)) {
-        cut -= 1;
-      }
-    }
-    assert(cut > 0 && cut <= limit);
-    Sb sb = sb_make(arena, DESCRIPTION_LEN_MAX);
-    sb_append(&sb, bytes_trim_ascii_whitespace(bytes_subslice(line, 0, cut)));
-    sb_append(&sb, S("..."));
-    assert(sb.len <= DESCRIPTION_LEN_MAX);
-    assert(utf8_is_valid(sb_bytes(&sb)));
-    return sb_bytes(&sb);
-  }
-  return title;
 }
 
 // A JSON string inside a `<script>`: a `<` could close it, so it is escaped.
@@ -3287,8 +3337,7 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
   sb_append(&sb, S("</title>\n"));
   const PageHead head = {
       .title = draft->text_title,
-      .description = article_description(draft->search_text, draft->text_title,
-                                         ctx->scratch),
+      .description = draft->description,
       .path = draft->html_path,
       .creation_date = git_stat.creation_date,
       .modification_date = git_stat.modification_date,
@@ -3840,7 +3889,7 @@ generate_home_page(const Ctx *ctx, Article *articles, usize articles_len) {
     return blog_error("failed to read index.md: invalid utf8");
   }
   err = md_body_append(index_md, S("index.md"), false, &sb, ctx->scratch, NULL,
-                       NULL);
+                       NULL, NULL);
   if (ErrKindNone != err.kind) {
     return err;
   }

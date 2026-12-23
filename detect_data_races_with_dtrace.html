@@ -7,17 +7,17 @@ Do not edit it by hand.
 <head>
 <meta charset="utf-8">
 <title>Detect data races with DTrace in any language</title>
-<meta name="description" content="For a gentle introduction to DTrace especially in conjunction with Go, see my past article: An optimization and debugging story with Go and DTrace, or my...">
+<meta name="description" content="I recently fixed a data race in Go at work. Well, I fixed a number of them, but this one is easy to understand so I'll use it to talk about race detectors....">
 <link rel="canonical" href="https://gaultier.github.io/blog/detect_data_races_with_dtrace.html">
 <meta property="og:site_name" content="Philippe Gaultier's blog">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Detect data races with DTrace in any language">
-<meta property="og:description" content="For a gentle introduction to DTrace especially in conjunction with Go, see my past article: An optimization and debugging story with Go and DTrace, or my...">
+<meta property="og:description" content="I recently fixed a data race in Go at work. Well, I fixed a number of them, but this one is easy to understand so I'll use it to talk about race detectors....">
 <meta property="og:url" content="https://gaultier.github.io/blog/detect_data_races_with_dtrace.html">
 <meta property="og:image" content="https://gaultier.github.io/blog/me.jpeg">
 <meta property="article:published_time" content="2026-03-11T13:35:11+01:00">
 <meta property="article:modified_time" content="2026-05-11T17:54:47+02:00">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Detect data races with DTrace in any language","description":"For a gentle introduction to DTrace especially in conjunction with Go, see my past article: An optimization and debugging story with Go and DTrace, or my...","url":"https://gaultier.github.io/blog/detect_data_races_with_dtrace.html","datePublished":"2026-03-11T13:35:11+01:00","dateModified":"2026-05-11T17:54:47+02:00","author":{"@type":"Person","name":"Philippe Gaultier","url":"https://gaultier.github.io/blog/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Detect data races with DTrace in any language","description":"I recently fixed a data race in Go at work. Well, I fixed a number of them, but this one is easy to understand so I'll use it to talk about race detectors....","url":"https://gaultier.github.io/blog/detect_data_races_with_dtrace.html","datePublished":"2026-03-11T13:35:11+01:00","dateModified":"2026-05-11T17:54:47+02:00","author":{"@type":"Person","name":"Philippe Gaultier","url":"https://gaultier.github.io/blog/"}}</script>
 <script>
   // The theme the reader chose, before the first paint.
   { const colorScheme = localStorage.getItem('colorScheme');

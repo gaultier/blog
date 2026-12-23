@@ -1870,12 +1870,47 @@ fn md_images_collect(root: NodeRef, images: &mut Vec<String>) -> anyhow::Result<
 
 // Render a body: an article's, linted and with a table of contents, or
 // index.md's.
+// A paragraph that is only emphasis, as `*Discussions: ...*`: a note about
+// the article, not a part of it.
+fn md_paragraph_is_emphasis(paragraph: NodeRef) -> anyhow::Result<bool> {
+    let (mut emphasis, mut other) = (0usize, 0usize);
+    for child in paragraph.children() {
+        match child.get()? {
+            Node::Emphasis => emphasis += 1,
+            Node::Text(text) if text.trim_ascii().is_empty() => {}
+            _ => other += 1,
+        }
+    }
+    Ok(emphasis == 1 && other == 0)
+}
+
+// The text of the first paragraph at the top that reads as a summary: long
+// enough, and not a note in emphasis. Nothing when there is none.
+fn md_summary_append(root: NodeRef, out: &mut String) -> anyhow::Result<()> {
+    for child in root.children() {
+        if !matches!(child.get()?, Node::Paragraph) || md_paragraph_is_emphasis(child)? {
+            continue;
+        }
+        let mut text = String::with_capacity(256);
+        md_text_append(child, MdText::Alt, &mut text)?;
+        // Soft breaks are spaces, in one line.
+        let text = text.replace('\n', " ");
+        let summary = text.trim_ascii();
+        if summary.len() >= DESCRIPTION_LEN_MIN {
+            out.push_str(summary);
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
 fn md_body_append(
     md_content: &str,
     md_path: &Path,
     article: bool,
     html_content: &mut Vec<u8>,
     search_text: Option<&mut String>,
+    summary: Option<&mut String>,
     images: Option<&mut Vec<String>>,
 ) -> anyhow::Result<()> {
     let len_before = html_content.len();
@@ -1892,6 +1927,9 @@ fn md_body_append(
         md_render_footnote_definitions(html_content, &footnote_defs)?;
         if let Some(search_text) = search_text {
             md_text_append(root, MdText::Search, search_text)?;
+        }
+        if let Some(summary) = summary {
+            md_summary_append(root, summary)?;
         }
         if let Some(images) = images {
             md_images_collect(root, images)?;
@@ -2498,42 +2536,34 @@ fn md_render_toc(content: &mut Vec<u8>, titles: &[Title]) -> anyhow::Result<()> 
     Ok(())
 }
 
-// The first line of an article's text that reads as its summary, for search
-// engines and link previews: not a heading or a short line, nor the links to
-// discussions. Cut at a space when long. The title when there is none.
-fn article_description(search_text: &str, title: &str) -> String {
+// An article's summary, cut at a space when long, for search engines and link
+// previews. The title when there is none.
+fn article_description(summary: &str, title: &str) -> String {
     assert!(!title.is_empty());
-    for line in search_text.lines() {
-        let line = line.trim_ascii();
-        if line.len() < DESCRIPTION_LEN_MIN
-            || line.starts_with("Discussion")
-            || line.starts_with("Comments:")
-        {
-            continue;
-        }
-        if line.len() <= DESCRIPTION_LEN_MAX {
-            return line.to_owned();
-        }
-        // Room for the `...`.
-        let limit = DESCRIPTION_LEN_MAX - 3;
-        let bytes = line.as_bytes();
-        let mut cut = limit;
-        while cut > 0 && bytes[cut] != b' ' {
+    if summary.is_empty() {
+        return title.to_owned();
+    }
+    if summary.len() <= DESCRIPTION_LEN_MAX {
+        return summary.to_owned();
+    }
+    // Room for the `...`.
+    let limit = DESCRIPTION_LEN_MAX - 3;
+    let bytes = summary.as_bytes();
+    let mut cut = limit;
+    while cut > 0 && bytes[cut] != b' ' {
+        cut -= 1;
+    }
+    // One long word: cut it, between two characters.
+    if cut == 0 {
+        cut = limit;
+        while cut > 0 && !summary.is_char_boundary(cut) {
             cut -= 1;
         }
-        // One long word: cut it, between two characters.
-        if cut == 0 {
-            cut = limit;
-            while cut > 0 && !line.is_char_boundary(cut) {
-                cut -= 1;
-            }
-        }
-        assert!(cut > 0 && cut <= limit);
-        let description = format!("{}...", line[..cut].trim_ascii());
-        assert!(description.len() <= DESCRIPTION_LEN_MAX);
-        return description;
     }
-    title.to_owned()
+    assert!(cut > 0 && cut <= limit);
+    let description = format!("{}...", summary[..cut].trim_ascii());
+    assert!(description.len() <= DESCRIPTION_LEN_MAX);
+    description
 }
 
 // A JSON string inside a `<script>`: a `<` could close it, so it is escaped.
@@ -2685,6 +2715,7 @@ fn md_render_article(
     // The body first: the head holds a summary of its text.
     let mut body: Vec<u8> = Vec::with_capacity(md_content_bytes_len * 8);
     let mut search_text = String::with_capacity(md_content_article.len());
+    let mut summary = String::new();
     let mut images = Vec::new();
     md_body_append(
         md_content_article,
@@ -2692,6 +2723,7 @@ fn md_render_article(
         true,
         &mut body,
         Some(&mut search_text),
+        Some(&mut summary),
         Some(&mut images),
     )
     .with_context(|| format!("path={}", &git_stat.path_from_git_root))?;
@@ -2703,7 +2735,7 @@ fn md_render_article(
         AUTOGENERATED_COMMENT,
         text_sanitize_for_html(&text_root_title, false),
     )?;
-    let description = article_description(&search_text, &text_root_title);
+    let description = article_description(&summary, &text_root_title);
     page_head_append(
         &mut sb,
         &PageHead {
@@ -3197,6 +3229,7 @@ fn generate_home_page(
         Path::new("index.md"),
         false,
         &mut sb,
+        None,
         None,
         None,
     )?;
@@ -4022,7 +4055,7 @@ mod tests {
 
     fn render_md(md: &str) -> anyhow::Result<String> {
         let mut out = Vec::new();
-        md_body_append(md, Path::new("test.md"), false, &mut out, None, None)?;
+        md_body_append(md, Path::new("test.md"), false, &mut out, None, None, None)?;
         Ok(String::from_utf8(out).unwrap())
     }
 
@@ -4477,18 +4510,43 @@ mod tests {
 
     #[test]
     fn an_article_is_described_by_its_first_paragraph() {
-        // A short line, a heading, or the links to discussions are skipped.
-        let para = "This paragraph is the first one long enough to say what the article is about.";
-        let text = format!(
-            "Discussions: HN, /r/programming, lobsters, and a few more places too.\n\
-             Comments: there, and over there, and in other places as well.\n\
-             Introduction\n  {}  \nThe next one.",
-            para
+        // A note in emphasis, a short paragraph, a heading and a quote are
+        // skipped.
+        let md = "*Discussions: [HN](https://example.com), and other places, long enough.*\n\n\
+                  Short one.\n\n\
+                  ## A heading long enough to be a summary if headings counted\n\n\
+                  > A quote long enough to be a summary, if quotes at the top counted.\n\n\
+                  *Some* emphasis and text: a paragraph that is the summary,\n\
+                  over two lines with `code` and a [link](https://example.com).\n\n\
+                  The next paragraph, long enough to be a summary too, but second.\n";
+        let summarize = |md: &str| {
+            let (mut html, mut summary) = (Vec::new(), String::new());
+            md_body_append(
+                md,
+                Path::new("test.md"),
+                false,
+                &mut html,
+                None,
+                Some(&mut summary),
+                None,
+            )
+            .unwrap();
+            summary
+        };
+        let summary = summarize(md);
+        assert_eq!(
+            "Some emphasis and text: a paragraph that is the summary, over two lines with code and a link.",
+            summary
         );
-        assert_eq!(para, article_description(&text, "T"));
+        assert_eq!(summary, article_description(&summary, "T"));
+
+        // Only notes: no summary.
+        assert_eq!(
+            "",
+            summarize("*A note long enough to be a summary, but only emphasis.*\n\nShort.\n")
+        );
 
         // None: the title.
-        assert_eq!("T", article_description("Short.\nAlso short.", "T"));
         assert_eq!("T", article_description("", "T"));
 
         // Long: cut at the last space that leaves room for the `...`.
@@ -5360,6 +5418,7 @@ mod tests {
             false,
             &mut html,
             Some(&mut text),
+            None,
             None,
         )
         .unwrap();

@@ -23,8 +23,8 @@ __attribute__((warn_unused_result)) static bool test_contains(Bytes haystack,
 __attribute__((warn_unused_result)) static Error test_render_md(Bytes md,
                                                                 Bytes *dst) {
   Sb sb = sb_make(test_arena, 1024);
-  const Error err =
-      md_body_append(md, S("test.md"), false, &sb, test_scratch, NULL, NULL);
+  const Error err = md_body_append(md, S("test.md"), false, &sb, test_scratch,
+                                   NULL, NULL, NULL);
   *dst = sb_bytes(&sb);
   return err;
 }
@@ -1137,21 +1137,38 @@ static void test_render_article_end_to_end(void) {
 
 static void test_an_article_is_described_by_its_first_paragraph(void) {
   const Bytes title = S("T");
-  // A short line, a heading, or the links to discussions are skipped.
-  const Bytes para = S("This paragraph is the first one long enough to say "
-                       "what the article is about.");
-  Sb text = sb_make(test_arena, 512);
-  sb_append(&text, S("Discussions: HN, /r/programming, lobsters, and a few "
-                     "more places too.\nComments: there, and over there, "
-                     "and in other places as well.\nIntroduction\n  "));
-  sb_append(&text, para);
-  sb_append(&text, S("  \nThe next one."));
-  assert(bytes_eq(para,
-                  article_description(sb_bytes(&text), title, test_scratch)));
+  // A note in emphasis, a short paragraph, a heading and a quote are skipped.
+  const Bytes md =
+      S("*Discussions: [HN](https://example.com), and other places, long "
+        "enough.*\n\nShort one.\n\n## A heading long enough to be a summary "
+        "if headings counted\n\n> A quote long enough to be a summary, if "
+        "quotes at the top counted.\n\n*Some* emphasis and text: a paragraph "
+        "that is the summary,\nover two lines with `code` and a "
+        "[link](https://example.com).\n\nThe next paragraph, long enough to "
+        "be a summary too, but second.\n");
+  Sb html = sb_make(test_scratch, 4096);
+  Sb summary = sb_make(test_scratch, 512);
+  assert(ErrKindNone == md_body_append(md, S("test.md"), false, &html,
+                                       test_scratch, NULL, &summary, NULL)
+                            .kind);
+  assert(bytes_eq(sb_bytes(&summary),
+                  S("Some emphasis and text: a paragraph that is the summary, "
+                    "over two lines with code and a link.")));
+  assert(
+      bytes_eq(sb_bytes(&summary),
+               article_description(sb_bytes(&summary), title, test_scratch)));
+
+  // Only notes: no summary.
+  Sb none = sb_make(test_scratch, 512);
+  assert(ErrKindNone ==
+         md_body_append(S("*A note long enough to be a summary, but only "
+                          "emphasis.*\n\nShort.\n"),
+                        S("test.md"), false, &html, test_scratch, NULL, &none,
+                        NULL)
+             .kind);
+  assert(0 == none.len);
 
   // None: the title.
-  assert(bytes_eq(title, article_description(S("Short.\nAlso short."), title,
-                                             test_scratch)));
   assert(bytes_eq(title, article_description(S(""), title, test_scratch)));
 
   // Long: cut at the last space that leaves room for the `...`.
@@ -1619,8 +1636,8 @@ static void test_search_text_and_json(void) {
         "| a | b |\n|---|---|\n| 1 | 2 |\n\nOne\ntwo.\n");
   Sb html = sb_make(test_scratch, 1024);
   Sb text = sb_make(test_scratch, 64);
-  const Error err =
-      md_body_append(md, S("test.md"), false, &html, test_scratch, &text, NULL);
+  const Error err = md_body_append(md, S("test.md"), false, &html, test_scratch,
+                                   &text, NULL, NULL);
   assert(ErrKindNone == err.kind);
   assert(bytes_eq(sb_bytes(&text),
                   S("Title\nSome code and more.\na\nb\n1\n2\nOne\ntwo.\n")));
