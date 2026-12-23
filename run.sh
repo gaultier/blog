@@ -8,6 +8,9 @@ set -e
 # `lib.c` and the other shared files come from `LIBC_DIR`, by default the
 # `vendor/pg_std` submodule (`git submodule update --init`). libcmark-gfm
 # is built from `vendor/cmark-gfm` into `target/c/<mode>/`, once.
+#
+# Only the commands that do the work are echoed: each runs in a subshell with
+# `set -x`, which leaves out the assignments.
 
 usage() {
   echo "usage: $0 debug|debug_asan|coverage|release [test [filter]]" >&2
@@ -89,20 +92,20 @@ if [ ! -f "$LIB" ] || [ -n "$(find "$CMARK_DIR" -newer "$LIB" -name '*.[ch]' | h
   # vendored. Compiled in parallel.
   for f in "$CMARK_DIR"/src/*.c "$CMARK_DIR"/extensions/*.c; do
     obj="$OUT/cmark/$(echo "$f" | tr '/.' '__').o"
-    "$CC" $CMARK_CFLAGS $MODE_CFLAGS -c "$f" -o "$obj" &
+    (set -x; time "$CC" $CMARK_CFLAGS $MODE_CFLAGS -c "$f" -o "$obj") &
   done
   wait
   rm -f "$LIB"
   # With `-flto` the objects are LLVM bitcode, whose symbols GNU `ar` cannot
   # index without the LLVM plugin.
   AR="${AR:-$(command -v llvm-ar || echo ar)}"
-  "$AR" crs "$LIB" "$OUT"/cmark/*.o
+  (set -x; "$AR" crs "$LIB" "$OUT"/cmark/*.o)
 fi
 
 BIN="$OUT/blog"
-"$CC" $CFLAGS $MODE_CFLAGS -o "$BIN" src/main.c "$LIB" -lpthread
+(set -x; time "$CC" $CFLAGS $MODE_CFLAGS -o "$BIN" src/main.c "$LIB" -lpthread)
 
 if [ -n "$CMD" ]; then
   shift
-  "./$BIN" test "$@"
+  (set -x; "./$BIN" test "$@")
 fi
