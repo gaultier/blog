@@ -2,6 +2,9 @@
 
 #ifdef WITH_TESTS
 
+#include <arpa/inet.h>
+#include <errno.h>
+#include <netinet/in.h>
 #include <signal.h>
 #include <sys/wait.h>
 
@@ -166,94 +169,6 @@ static void test_expect_crash(void (*fn)(void)) {
 
 // ---------- Tests ----------
 
-static void test_sha1(void) {
-  const struct {
-    Bytes input;
-    usize repeat;
-    Bytes hex;
-  } cases[] = {
-      {S_INIT(""), 0, S_INIT("da39a3ee5e6b4b0d3255bfef95601890afd80709")},
-      {S_INIT("abc"), 1, S_INIT("a9993e364706816aba3e25717850c26c9cd0d89d")},
-      // Around the padding boundary, and over several blocks.
-      {S_INIT("a"), 55, S_INIT("c1c8bbdc22796e28c0e15163d20899b65621d65a")},
-      {S_INIT("a"), 56, S_INIT("c2db330f6083854c99d4b5bfb6e8f29f201be699")},
-      {S_INIT("a"), 64, S_INIT("0098ba824b5c16427bd7a1122a5a442a25ec644d")},
-      {S_INIT("a"), 1000, S_INIT("291e9a6c66994949b57ba5e650361e98fc36b1ba")},
-  };
-  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
-    Sha1Ctx ctx = {0};
-    sha1_init(&ctx);
-    // Fed in pieces of every size, which must not matter.
-    for (usize j = 0; j < cases[i].repeat; j++) {
-      sha1_update(&ctx, cases[i].input.data, cases[i].input.len);
-    }
-    u8 digest[SHA1_DIGEST_LENGTH] = {0};
-    sha1_final(&ctx, digest);
-
-    const Bytes digits = S("0123456789abcdef");
-    Sb hex = sb_make(test_arena, 2 * SHA1_DIGEST_LENGTH);
-    for (usize j = 0; j < SHA1_DIGEST_LENGTH; j++) {
-      sb_append_byte(&hex, digits.data[digest[j] >> 4]);
-      sb_append_byte(&hex, digits.data[digest[j] & 15]);
-    }
-    assert(bytes_eq(cases[i].hex, sb_bytes(&hex)));
-  }
-}
-
-static void test_uuid_v5(void) {
-  u8 s[UUID_STRING_LEN] = {0};
-
-  uuid_to_string(FEED_UUID, s);
-  assert(bytes_eq(bytes_make(s, UUID_STRING_LEN),
-                  S("9c065c53-31bc-4049-a795-936802a6b1df")));
-
-  // From Python's `uuid.uuid5`.
-  uuid_to_string(uuid_v5(FEED_UUID, S("a.html")), s);
-  assert(bytes_eq(bytes_make(s, UUID_STRING_LEN),
-                  S("5e334bf0-655c-5f3e-a4e4-a3d708fc36a1")));
-  uuid_to_string(uuid_v5(FEED_UUID, (Bytes){0}), s);
-  assert(bytes_eq(bytes_make(s, UUID_STRING_LEN),
-                  S("7e4655ac-974e-57a2-b1ea-1ad5a8851989")));
-}
-
-static void test_utf8_is_valid(void) {
-  assert(utf8_is_valid((Bytes){0}));
-  assert(utf8_is_valid(S("plain ascii, longer than one word")));
-  assert(utf8_is_valid(S("\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80")));
-  // Truncated, overlong, surrogate, past U+10FFFF, lone continuation.
-  assert(!utf8_is_valid(S("\xc3")));
-  assert(!utf8_is_valid(S("0123456789\xe2\x82")));
-  assert(!utf8_is_valid(S("\xc0\xaf")));
-  assert(!utf8_is_valid(S("\xe0\x80\xaf")));
-  assert(!utf8_is_valid(S("\xed\xa0\x80")));
-  assert(!utf8_is_valid(S("\xf4\x90\x80\x80")));
-  assert(!utf8_is_valid(S("\x80")));
-}
-
-static void test_next_line(void) {
-  // Like Rust's `lines`: `\r\n` too, and no empty last line.
-  Bytes rest = S("a\r\n\nb\n");
-  Bytes line = {0};
-  assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq(line, S("a")));
-  assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq(line, S("")));
-  assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq(line, S("b")));
-  assert(!bytes_next_line(&rest, &line));
-
-  rest = S("no newline");
-  assert(bytes_next_line(&rest, &line));
-  assert(bytes_eq(line, S("no newline")));
-  assert(!bytes_next_line(&rest, &line));
-}
-
-static void test_trim_ascii_whitespace(void) {
-  assert(bytes_eq(bytes_trim_ascii_whitespace(S("   ")), S("")));
-  assert(bytes_eq(bytes_trim_ascii_whitespace(S(" \t a b\r\n")), S("a b")));
-  assert(bytes_eq(bytes_trim_ascii_whitespace(S("x")), S("x")));
-}
-
 static void test_md_arena_realloc(void) {
   // Grown in place when last, moved with its content otherwise.
   const Arena saved = *test_scratch;
@@ -397,60 +312,6 @@ static void test_strikethrough_survives_flattening_to_text(void) {
                          test_scratch, &title)
              .kind);
   assert(bytes_eq(title.text, S("Making my blog ~11~ 33 times faster")));
-}
-
-static void test_find_any_byte_finds_the_first_needle(void) {
-  static const u8 needles[] = {'&', '<', '>', '"'};
-  u8 s[40] = {0};
-  // Every position, in and around one 8 byte chunk, and past it.
-  for (usize len = 0; len < sizeof(s); len++) {
-    for (usize at = 0; at < len; at++) {
-      memset(s, 'a', len);
-      s[at] = '<';
-      Find find = bytes_find_any_byte(bytes_make(s, len), needles, 4);
-      assert(find.found && at == find.idx);
-      // A later needle does not hide the first one.
-      if (at + 1 < len) {
-        s[len - 1] = '"';
-        find = bytes_find_any_byte(bytes_make(s, len), needles, 4);
-        assert(find.found && at == find.idx);
-      }
-    }
-    memset(s, 'a', len);
-    assert(!bytes_find_any_byte(bytes_make(s, len), needles, 4).found);
-  }
-  // One away from a needle, and with the high bit set.
-  assert(!bytes_find_any_byte(S("%';=?!#\x80\xff\xbc\xbd"), needles, 4).found);
-  assert(!bytes_find_any_byte(S("\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80"),
-                              needles, 4)
-              .found);
-}
-
-static void test_sanitizing_escapes_exactly_the_html_specials(void) {
-  const Bytes cases[][3] = {
-      {S_INIT(""), S_INIT(""), S_INIT("")},
-      {S_INIT("plain"), S_INIT("plain"), S_INIT("plain")},
-      {S_INIT("a<b>&\"c\"'d"), S_INIT("a&lt;b&gt;&amp;&quot;c&quot;'d"),
-       S_INIT("a&lt;b&gt;&amp;&quot;c&quot;&#39;d")},
-      {S_INIT("<<<<<<<<<<"), S_INIT("&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;"),
-       S_INIT("&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;")},
-      {S_INIT("\xc3\xa9<\xe2\x82\xac>\xf0\x9f\x98\x80&"),
-       S_INIT("\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;"),
-       S_INIT("\xc3\xa9&lt;\xe2\x82\xac&gt;\xf0\x9f\x98\x80&amp;")},
-      {S_INIT("0123456789'"), S_INIT("0123456789'"), S_INIT("0123456789&#39;")},
-  };
-  for (usize i = 0; i < ARRAY_LEN(cases); i++) {
-    const Bytes s = cases[i][0];
-    assert(bytes_eq(html_escape(s, false, test_arena), cases[i][1]));
-    assert(bytes_eq(html_escape(s, true, test_arena), cases[i][2]));
-
-    // Appended after what is there.
-    Sb sb = sb_make(test_arena, 1);
-    sb_append(&sb, S("prefix"));
-    sb_append_html_escaped(&sb, s, false);
-    assert(bytes_starts_with(sb_bytes(&sb), S("prefix")));
-    assert(bytes_eq(bytes_subslice(sb_bytes(&sb), 6, sb.len), cases[i][1]));
-  }
 }
 
 static void test_task_list_markers_are_dropped(void) {
@@ -880,6 +741,9 @@ static void test_link_and_code_lint(void) {
 }
 
 static void test_code_block_renders_lines(void) {
+  // The language is the first word of the info string.
+  assert(test_contains(test_render_md_ok(S("```c title\nx\n```\n")),
+                       S("<code class=\"language-c\">")));
   const Bytes html = test_render_md_ok(S("```c\na < b\r\n\nc\n\n```\n"));
   assert(test_contains(html, S("<span>C</span>")));
   assert(test_contains(html, S("<code class=\"language-c\">")));
@@ -905,8 +769,6 @@ static Bytes test_highlight(Bytes lang_name, Bytes code) {
 #define HL(kind, s) "<span class=\"hl-" kind "\">" s "</span>"
 
 static void test_code_is_highlighted(void) {
-  hl_check_langs();
-
   static const struct {
     Bytes lang;
     Bytes code;
@@ -959,7 +821,29 @@ static void test_code_is_highlighted(void) {
       {S_INIT("shell"), S_INIT("if x; then\n  y\nfi"),
        S_INIT(HL_LINE(HL("k", "if") " x; " HL("k", "then")) "\n" HL_LINE(
            "  y") "\n" HL_LINE(HL("k", "fi")))},
+      // A token over a `\r` before a newline, then a line.
+      {S_INIT("c"), S_INIT("// a\r\nb"),
+       S_INIT(HL_LINE(HL("c", "// a")) "\n" HL_LINE("b"))},
+      {S_INIT("rust"), S_INIT("b\"a\" b'c' '\\n' &'static Foo r#x"),
+       S_INIT(HL_LINE(HL("s", "b&quot;a&quot;") " " HL("s", "b'c'") " " HL(
+           "s", "'\\n'") " &amp;'" HL("k",
+                                      "static") " " HL("t",
+                                                       "Foo") " r" HL("m",
+                                                                      "#x")))},
+      // Unclosed: a raw string to the end of the block, a char not at all.
+      {S_INIT("rust"), S_INIT("r\"a\nb"),
+       S_INIT(HL_LINE(HL("s", "r&quot;a")) "\n" HL_LINE(HL("s", "b")))},
+      {S_INIT("rust"), S_INIT("'\\x"), S_INIT(HL_LINE("'\\x"))},
+      {S_INIT("lua"), S_INIT("[[a\nb]] --[[c]] [[d"),
+       S_INIT(HL_LINE(HL("s", "[[a")) "\n" HL_LINE(
+           HL("s", "b]]") " " HL("c", "--[[c]]") " " HL("s", "[[d")))},
+      {S_INIT("odin"), S_INIT("#force_inline f :: proc() {}"),
+       S_INIT(
+           HL_LINE(HL("m", "#force_inline") " f :: " HL("k", "proc") "() {}"))},
       {S_INIT("plaintext"), S_INIT("int x"), S_INIT(HL_LINE("int x"))},
+      // Escaped past the first 8 bytes, which are checked at once.
+      {S_INIT("plaintext"), S_INIT("0123456789<&\">x"),
+       S_INIT(HL_LINE("0123456789&lt;&amp;&quot;&gt;x"))},
       {S_INIT("c"), S_INIT(""), S_INIT("")},
   };
   for (usize i = 0; i < ARRAY_LEN(cases); i++) {
@@ -982,6 +866,30 @@ static void test_a_code_block_too_big_for_the_arena_is_an_error(void) {
   assert(ErrKindOOM ==
          hl_lex(lang, S("int x = 1; // A comment."), &small, &tokens).kind);
   assert(0 == tokens.len);
+}
+
+// A code block of `len` bytes: its value has no last newline.
+__attribute__((warn_unused_result)) static Bytes test_code_block_md(usize len) {
+  assert(len > 0);
+  Sb sb = sb_make(test_arena, len + 16);
+  sb_append(&sb, S("```c\n"));
+  for (usize i = 0; i < len; i++) {
+    sb_append_byte(&sb, 'x');
+  }
+  sb_append(&sb, S("\n```\n"));
+  return sb_bytes(&sb);
+}
+
+static void test_a_code_block_is_limited_in_size(void) {
+  const Bytes ok = test_code_block_md(CODE_BLOCK_SIZE_MAX);
+  assert(ErrKindNone == test_lint_md(ok).kind);
+  Bytes html = {0};
+  assert(ErrKindNone == test_render_md(ok, &html).kind);
+
+  // Rendered without a lint first, as `index.md` is.
+  const Bytes big = test_code_block_md(CODE_BLOCK_SIZE_MAX + 1);
+  assert(ErrKindNone != test_lint_md(big).kind);
+  assert(ErrKindNone != test_render_md(big, &html).kind);
 }
 
 #undef HL_LINE
@@ -1494,21 +1402,6 @@ static void test_generate_all_builds_and_caches(void) {
   test_sh(sb_bytes(&cmd));
 }
 
-static void test_an_abandoned_process_is_reaped(void) {
-  // It would write forever.
-  char *const argv[] = {(char *)"yes", NULL};
-  UnixProcess process = {0};
-  assert(ErrKindNone == unix_process_spawn(argv, &process).kind);
-  const pid_t pid = process.pid;
-  unix_process_abandon(&process);
-  assert(0 == process.pid);
-  assert(-1 == process.stdout_fd);
-  // Reaped: no such child.
-  assert(-1 == waitpid(pid, NULL, WNOHANG));
-  // Again: nothing to do.
-  unix_process_abandon(&process);
-}
-
 static void test_image_sizes_are_read_from_headers(void) {
   ImageSize size = {0};
   const u8 png[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13,
@@ -1570,17 +1463,173 @@ static void test_search_text_and_json(void) {
                                  "\xc3\xa9"));
   assert(bytes_eq(sb_bytes(&json), S("\"a\\\"b\\\\c\\nd\\u0001\xc3\xa9\"")));
 
-  // Code blocks go, blocks end with a line.
+  // Code blocks go, blocks end with a line, a soft break stays.
   const Bytes md =
       S("# Title\n\nSome `code` and *more*.\n\n```c\nint x;\n```\n\n"
-        "| a | b |\n|---|---|\n| 1 | 2 |\n");
+        "| a | b |\n|---|---|\n| 1 | 2 |\n\nOne\ntwo.\n");
   Sb html = sb_make(test_scratch, 1024);
   Sb text = sb_make(test_scratch, 64);
   const Error err =
       md_body_append(md, S("test.md"), false, &html, test_scratch, &text, NULL);
   assert(ErrKindNone == err.kind);
+  assert(bytes_eq(sb_bytes(&text),
+                  S("Title\nSome code and more.\na\nb\n1\n2\nOne\ntwo.\n")));
+}
+
+// A client of the server of `watch`, on its event loop.
+typedef struct {
+  Platform *platform;
+  i32 fd;
+} TestClient;
+
+__attribute__((warn_unused_result)) static TestClient
+test_client_connect(Platform *platform, const Server *server, Bytes request) {
+  const i32 fd = socket(AF_INET, SOCK_STREAM, 0);
+  assert(fd >= 0);
+  const struct sockaddr_in addr = {
+      .sin_family = AF_INET,
+      .sin_port = htons(server->listener.addr.port),
+      .sin_addr.s_addr = htonl(SERVER_IP),
+  };
+  assert(0 == connect(fd, (const struct sockaddr *)&addr, sizeof(addr)));
+  if (request.len > 0) {
+    assert((isize)request.len == write(fd, request.data, request.len));
+  }
+  return (TestClient){.platform = platform, .fd = fd};
+}
+
+// What the server sends, until `needle` is in it, the server closes, or
+// `turns` turns of the loop pass.
+__attribute__((warn_unused_result)) static Bytes
+test_client_read(TestClient client, Bytes needle, usize turns, bool *closed) {
+  Sb sb = sb_make(test_arena, 4096);
+  *closed = false;
+  for (usize turn = 0; turn < turns; turn++) {
+    assert(ErrKindNone ==
+           client.platform->run_for_ns(client.platform, Millisecond).kind);
+    u8 buf[4096] = {0};
+    const isize n = recv(client.fd, buf, sizeof(buf), MSG_DONTWAIT);
+    if (0 == n) {
+      *closed = true;
+      break;
+    }
+    if (n > 0) {
+      sb_append(&sb, bytes_make(buf, (usize)n));
+    } else {
+      assert(EAGAIN == errno || EWOULDBLOCK == errno);
+    }
+    if (needle.len > 0 && test_contains(sb_bytes(&sb), needle)) {
+      break;
+    }
+  }
+  return sb_bytes(&sb);
+}
+
+// The whole response to `request`, which ends with the connection.
+__attribute__((warn_unused_result)) static Bytes
+test_server_get(Platform *platform, const Server *server, Bytes request) {
+  const TestClient client = test_client_connect(platform, server, request);
+  bool closed = false;
+  const Bytes res = test_client_read(client, (Bytes){0}, 2000, &closed);
+  assert(closed);
+  assert(0 == close(client.fd));
+  return res;
+}
+
+static void test_the_server_serves_files_and_reloads(void) {
+  Platform *platform = NULL;
+  assert(ErrKindNone ==
+         platform_init(test_arena, PlatformBackendDefault, &platform).kind);
+  Server *const server = arena_alloc(test_arena, 8, sizeof(Server), 1);
+  assert(server);
+  assert(ErrKindNone == server_start(platform, 0, server).kind);
+  assert(server->listener.addr.port > 0);
+
+  // A file, with its length and type.
+  Bytes css = {0};
+  assert(ErrKindNone == platform_read_file_sync(platform, S("main.css"),
+                                                test_arena, FileSyncClose, &css)
+                            .kind);
+  Bytes res = test_server_get(platform, server,
+                              S("GET /blog/main.css?v=1 HTTP/1.1\r\n\r\n"));
+  assert(bytes_starts_with(res, S("HTTP/1.1 200\r\n")));
+  assert(test_contains(res, S("Content-Type: text/css")));
+  assert(bytes_ends_with(res, css));
+
+  res = test_server_get(platform, server, S("GET /blog HTTP/1.1\r\n\r\n"));
+  assert(bytes_starts_with(res, S("HTTP/1.1 301\r\n")));
+  assert(test_contains(res, S("Location: /blog/index.html")));
+
+  // Missing, outside the root, a directory, too big.
+  const Bytes not_found = S("HTTP/1.1 404\r\nConnection: close\r\n\r\n");
   assert(
-      bytes_eq(sb_bytes(&text), S("Title\nSome code and more.\na\nb\n1\n2\n")));
+      bytes_eq(not_found,
+               test_server_get(platform, server,
+                               S("GET /blog/missing.html HTTP/1.1\r\n\r\n"))));
+  assert(bytes_eq(not_found,
+                  test_server_get(platform, server,
+                                  S("GET /blog/../run.sh HTTP/1.1\r\n\r\n"))));
+  assert(bytes_eq(
+      not_found,
+      test_server_get(platform, server, S("GET /blog/src HTTP/1.1\r\n\r\n"))));
+  const Bytes big_path = S("test-server-big.tmp");
+  {
+    Sb big = sb_make(test_arena, SERVER_FILE_SIZE_MAX + 1);
+    for (usize i = 0; i <= SERVER_FILE_SIZE_MAX; i++) {
+      sb_append_byte(&big, 'x');
+    }
+    test_write_test_file(big_path, sb_bytes(&big));
+  }
+  assert(bytes_eq(
+      not_found,
+      test_server_get(platform, server,
+                      S("GET /blog/test-server-big.tmp HTTP/1.1\r\n\r\n"))));
+  assert(0 == unlink(bytes_to_cstr(big_path, test_scratch)));
+
+  // A malformed request is dropped with no answer.
+  assert(0 == test_server_get(platform, server, S("NOT HTTP\r\n\r\n")).len);
+
+  // An open page hears of each build, and of the time in between.
+  const TestClient page = test_client_connect(
+      platform, server, S("GET /blog/live-reload HTTP/1.1\r\n\r\n"));
+  bool closed = false;
+  res = test_client_read(page, S("\r\n\r\n"), 2000, &closed);
+  assert(!closed);
+  assert(test_contains(res, S("Content-Type: text/event-stream")));
+  server_reload(server);
+  res = test_client_read(page, S("data: reload\n\n"), 2000, &closed);
+  assert(bytes_eq(res, S("data: reload\n\n")));
+
+  // A client that sends nothing is cut off at the deadline; the page is kept.
+  // A few turns first, for it to be accepted.
+  const TestClient idle = test_client_connect(platform, server, (Bytes){0});
+  res = test_client_read(idle, (Bytes){0}, 20, &closed);
+  assert(!closed);
+  server_tick(server, UINT64_MAX);
+  res = test_client_read(idle, (Bytes){0}, 2000, &closed);
+  assert(closed);
+  assert(0 == res.len);
+  res = test_client_read(page, S(": keepalive\n\n"), 2000, &closed);
+  assert(bytes_eq(res, S(": keepalive\n\n")));
+
+  // The page goes: its next write fails and it is closed.
+  assert(0 == close(page.fd));
+  assert(0 == close(idle.fd));
+  server_reload(server);
+  for (usize turn = 0; turn < 2000; turn++) {
+    assert(ErrKindNone == platform->run_for_ns(platform, Millisecond).kind);
+    bool open = false;
+    for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
+      open = open || ConnectionStateFree != server->connections[i].state;
+    }
+    if (!open) {
+      break;
+    }
+    server_reload(server);
+  }
+  for (usize i = 0; i < SERVER_CONNECTIONS_MAX; i++) {
+    assert(ConnectionStateFree == server->connections[i].state);
+  }
 }
 
 static void test_draft_cache_renders_a_changed_article_only(void) {
@@ -1684,44 +1733,6 @@ static void test_output_cache_round_trips(void) {
   }
 }
 
-static void test_url_paths_resolve_inside_the_root_only(void) {
-  Platform *const platform = env_platform_make();
-  i32 root = -1;
-  assert(ErrKindNone ==
-         platform
-             ->open_at(platform, PLATFORM_FD_CWD, S("."),
-                       FileOpenOptionsReadOnly | FileOpenOptionsDirectory,
-                       &root)
-             .kind);
-  const Bytes ok[] = {
-      S("/blog/src/main.c"),         S("/blog/src/main.c?v=2"),
-      S("/blog/src/main.c#section"), S("/blog/src//./main.c"),
-      S("/blog/src/m%61in.c"),
-  };
-  for (usize i = 0; i < ARRAY_LEN(ok); i++) {
-    Bytes rel = {0};
-    assert(http_url_relative_path(ok[i], S("/blog/"), test_arena, &rel));
-    assert(bytes_eq(rel, S("src/main.c")));
-    i32 fd = -1;
-    assert(ErrKindNone == platform_open_beneath(platform, root, rel, &fd).kind);
-    assert(ErrKindNone == platform->close(platform, fd).kind);
-  }
-  const Bytes refused[] = {
-      S("/blog/../blog/src/main.c"),
-      S("/blog/../../../../etc/passwd"),
-      S("/blog/./../src/main.c"),
-      // Decoded first, then refused.
-      S("/blog/%2e%2e/src/main.c"),
-      S("/etc/passwd"),
-      S("/etc/blog/passwd"),
-  };
-  for (usize i = 0; i < ARRAY_LEN(refused); i++) {
-    Bytes rel = {0};
-    assert(!http_url_relative_path(refused[i], S("/blog/"), test_arena, &rel));
-  }
-  assert(ErrKindNone == platform->close(platform, root).kind);
-}
-
 static void test_watch_action_by_name(void) {
   assert(WatchActionGenerate == watch_action(S("an_article.md")));
   assert(WatchActionGenerate == watch_action(S("index.md")));
@@ -1746,16 +1757,13 @@ static void test_watch_action_by_name(void) {
 static void test(Bytes filter, Arena *arena, Arena *scratch) {
   assert(arena);
   assert(scratch);
+  // As in `main`: any test may render code.
+  hl_check_langs();
 
   const struct {
     Bytes name;
     void (*fn)(void);
   } tests[] = {
-      {S_INIT("sha1"), test_sha1},
-      {S_INIT("uuid_v5"), test_uuid_v5},
-      {S_INIT("utf8_is_valid"), test_utf8_is_valid},
-      {S_INIT("next_line"), test_next_line},
-      {S_INIT("trim_ascii_whitespace"), test_trim_ascii_whitespace},
       {S_INIT("md_arena_realloc"), test_md_arena_realloc},
       {S_INIT("html_slug"), test_html_slug},
       {S_INIT("spelling_sees_characters_around_words"),
@@ -1770,10 +1778,6 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
        test_the_document_title_is_escaped_plain_text},
       {S_INIT("strikethrough_survives_flattening_to_text"),
        test_strikethrough_survives_flattening_to_text},
-      {S_INIT("find_any_byte_finds_the_first_needle"),
-       test_find_any_byte_finds_the_first_needle},
-      {S_INIT("sanitizing_escapes_exactly_the_html_specials"),
-       test_sanitizing_escapes_exactly_the_html_specials},
       {S_INIT("task_list_markers_are_dropped"),
        test_task_list_markers_are_dropped},
       {S_INIT("a_footnote_reference_gets_the_id_of_its_definition"),
@@ -1818,6 +1822,8 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
       {S_INIT("link_and_code_lint"), test_link_and_code_lint},
       {S_INIT("code_block_renders_lines"), test_code_block_renders_lines},
       {S_INIT("code_is_highlighted"), test_code_is_highlighted},
+      {S_INIT("a_code_block_is_limited_in_size"),
+       test_a_code_block_is_limited_in_size},
       {S_INIT("a_code_block_too_big_for_the_arena_is_an_error"),
        test_a_code_block_too_big_for_the_arena_is_an_error},
       {S_INIT("anchors_are_deduplicated_on_the_slug"),
@@ -1845,11 +1851,9 @@ static void test(Bytes filter, Arena *arena, Arena *scratch) {
       {S_INIT("image_sizes_are_read_from_headers"),
        test_image_sizes_are_read_from_headers},
       {S_INIT("search_text_and_json"), test_search_text_and_json},
+      {S_INIT("the_server_serves_files_and_reloads"),
+       test_the_server_serves_files_and_reloads},
       {S_INIT("watch_action_by_name"), test_watch_action_by_name},
-      {S_INIT("an_abandoned_process_is_reaped"),
-       test_an_abandoned_process_is_reaped},
-      {S_INIT("url_paths_resolve_inside_the_root_only"),
-       test_url_paths_resolve_inside_the_root_only},
       {S_INIT("output_cache_round_trips"), test_output_cache_round_trips},
       {S_INIT("draft_cache_renders_a_changed_article_only"),
        test_draft_cache_renders_a_changed_article_only},

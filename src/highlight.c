@@ -3892,6 +3892,75 @@ static const HlLang HL_LANG_SH = {.name = S_INIT("sh"),
                                   .literals = HL_SH_LITERALS,
                                   .literals_len = ARRAY_LEN(HL_SH_LITERALS)};
 
+// Of each language, by the first byte of a word: bit `len - 1` is set when a
+// word of its lists starts with that byte and has that length. A word not in
+// it is in no list, and most names are not: it spares the searches. Filled by
+// `hl_check_langs`, then only read.
+static u32 hl_filters[ARRAY_LEN(HL_LANGS) + 1][256];
+static bool hl_filters_ready = false;
+
+__attribute__((warn_unused_result)) static usize
+hl_lang_index(const HlLang *lang) {
+  if (&HL_LANG_SH == lang) {
+    return ARRAY_LEN(HL_LANGS);
+  }
+  assert(lang >= HL_LANGS && lang < HL_LANGS + ARRAY_LEN(HL_LANGS));
+  return (usize)(lang - HL_LANGS);
+}
+
+static void hl_filter_add(u32 filter[256], const Bytes *words,
+                          usize words_len) {
+  for (usize i = 0; i < words_len; i++) {
+    assert(words[i].len >= 1 && words[i].len <= 32);
+    filter[words[i].data[0]] |= 1u << (words[i].len - 1);
+  }
+}
+
+static void hl_filter_fill(const HlLang *lang) {
+  u32 *const filter = hl_filters[hl_lang_index(lang)];
+  hl_filter_add(filter, lang->keywords, lang->keywords_len);
+  hl_filter_add(filter, lang->types, lang->types_len);
+  hl_filter_add(filter, lang->literals, lang->literals_len);
+}
+
+// The helpers below are inline loops, not `memchr` or `memcmp`: the bytes are
+// few, and a call per byte of the block costs more than the work.
+
+__attribute__((warn_unused_result)) static bool hl_byte_in(Bytes set, u8 c) {
+  for (usize i = 0; i < set.len; i++) {
+    if (c == set.data[i]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The first byte first: most tries fail on it.
+__attribute__((warn_unused_result)) static bool hl_starts_with(Bytes s,
+                                                               Bytes prefix) {
+  assert(prefix.len > 0);
+  if (s.len < prefix.len || s.data[0] != prefix.data[0]) {
+    return false;
+  }
+  for (usize i = 1; i < prefix.len; i++) {
+    if (s.data[i] != prefix.data[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// As `bytes_order`.
+__attribute__((warn_unused_result)) static i32 hl_order(Bytes a, Bytes b) {
+  const usize len = a.len < b.len ? a.len : b.len;
+  for (usize i = 0; i < len; i++) {
+    if (a.data[i] != b.data[i]) {
+      return a.data[i] < b.data[i] ? -1 : 1;
+    }
+  }
+  return (a.len > b.len) - (a.len < b.len);
+}
+
 __attribute__((warn_unused_result)) static const HlLang *
 hl_lang_find(Bytes name) {
   assert(name.data || 0 == name.len);
@@ -3925,7 +3994,7 @@ hl_words_contain(const Bytes *words, usize words_len, Bytes word) {
   // Halves each turn.
   for (usize turn = 0; turn < 64 && lo < hi; turn++) {
     const usize mid = lo + (hi - lo) / 2;
-    const i32 order = bytes_order(word, words[mid]);
+    const i32 order = hl_order(word, words[mid]);
     if (0 == order) {
       return true;
     }
@@ -3945,6 +4014,10 @@ static void hl_check_words(const Bytes *words, usize words_len,
     assert(words[i].len > 0);
     assert(words[i].len <= HL_WORD_MAX);
     assert(0 == i || bytes_order(words[i - 1], words[i]) < 0);
+    // The lookup's order is the same.
+    assert(0 == i || hl_order(words[i - 1], words[i]) < 0);
+    assert(0 == i || hl_order(words[i], words[i - 1]) > 0);
+    assert(0 == hl_order(words[i], words[i]));
     for (usize j = 0; j < words[i].len; j++) {
       assert(!lowercase ||
              words[i].data[j] == char_ascii_to_lower(words[i].data[j]));
@@ -4001,6 +4074,14 @@ static void hl_check_langs(void) {
     assert(&HL_LANGS[i] == hl_lang_find(HL_LANGS[i].name));
   }
   hl_check_lang(&HL_LANG_SH);
+
+  if (!hl_filters_ready) {
+    for (usize i = 0; i < ARRAY_LEN(HL_LANGS); i++) {
+      hl_filter_fill(&HL_LANGS[i]);
+    }
+    hl_filter_fill(&HL_LANG_SH);
+    hl_filters_ready = true;
+  }
 }
 
 static void hl_push(HlTokens *tokens, Bytes block, const u8 *start, usize len,
@@ -4039,7 +4120,7 @@ __attribute__((warn_unused_result)) static bool hl_is_ident(const HlLang *lang,
   assert(lang);
   return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') ||
          ('0' <= c && c <= '9') || '_' == c || c >= 0x80 ||
-         bytes_contains_byte(lang->ident_extra, c);
+         hl_byte_in(lang->ident_extra, c);
 }
 
 __attribute__((warn_unused_result)) static bool
@@ -4049,10 +4130,8 @@ hl_is_ident_start(const HlLang *lang, u8 c) {
 
 // The length of the line at the start of `input`, without its `\n`.
 __attribute__((warn_unused_result)) static usize hl_line_len(Bytes input) {
-  assert(input.data || 0 == input.len);
-  if (0 == input.len) {
-    return 0;
-  }
+  assert(input.len > 0);
+  assert(input.data);
   const u8 *const nl = memchr(input.data, '\n', input.len);
   const usize res = nl ? (usize)(nl - input.data) : input.len;
   assert(res <= input.len);
@@ -4077,7 +4156,7 @@ hl_lex_comment(const HlLang *lang, Bytes block, Bytes *input,
   assert(input);
   assert(input->len > 0);
   assert(tokens);
-  if (lang->block_open.len > 0 && bytes_starts_with(*input, lang->block_open)) {
+  if (lang->block_open.len > 0 && hl_starts_with(*input, lang->block_open)) {
     const bool nested = 0 != (lang->flags & HlFlagNestedComments);
     usize depth = 1;
     usize i = lang->block_open.len;
@@ -4085,11 +4164,11 @@ hl_lex_comment(const HlLang *lang, Bytes block, Bytes *input,
     for (usize turn = 0; turn < input->len && i < input->len && depth > 0;
          turn++) {
       const Bytes rest = bytes_subslice(*input, i, input->len);
-      if (bytes_starts_with(rest, lang->block_close)) {
+      if (hl_starts_with(rest, lang->block_close)) {
         depth -= 1;
         i += lang->block_close.len;
       } else if (nested && depth < HL_COMMENT_DEPTH_MAX &&
-                 bytes_starts_with(rest, lang->block_open)) {
+                 hl_starts_with(rest, lang->block_open)) {
         depth += 1;
         i += lang->block_open.len;
       } else {
@@ -4103,7 +4182,7 @@ hl_lex_comment(const HlLang *lang, Bytes block, Bytes *input,
 
   for (usize i = 0; i < ARRAY_LEN(lang->line_comments); i++) {
     const Bytes prefix = lang->line_comments[i];
-    if (0 == prefix.len || !bytes_starts_with(*input, prefix)) {
+    if (0 == prefix.len || !hl_starts_with(*input, prefix)) {
       continue;
     }
     // `#` starts a word in a shell: `a#b` and `/#x` are not comments.
@@ -4254,7 +4333,7 @@ hl_lex_string(const HlLang *lang, Bytes block, Bytes *input, HlTokens *tokens) {
   const u8 c = input->data[0];
 
   if (lang->long_string_open.len > 0 &&
-      bytes_starts_with(*input, lang->long_string_open)) {
+      hl_starts_with(*input, lang->long_string_open)) {
     const Bytes rest =
         bytes_subslice(*input, lang->long_string_open.len, input->len);
     const Find find = bytes_find(rest, lang->long_string_close,
@@ -4297,7 +4376,7 @@ hl_lex_string(const HlLang *lang, Bytes block, Bytes *input, HlTokens *tokens) {
     }
   }
 
-  if (!bytes_contains_byte(lang->quotes, c)) {
+  if (!hl_byte_in(lang->quotes, c)) {
     return false;
   }
   hl_take(tokens, block, input, hl_quoted_len(*input, c), HlKindString);
@@ -4368,11 +4447,16 @@ hl_lex_word(const HlLang *lang, Bytes block, Bytes *input, bool line_start,
                      len + 1 < input->len &&
                      bytes_contains_byte(S("([{"), input->data[len + 1]);
 
-  if (hl_words_contain(lang->keywords, lang->keywords_len, key)) {
+  assert(hl_filters_ready);
+  const bool listed = key.len <= HL_WORD_MAX &&
+                      0 != (hl_filters[hl_lang_index(lang)][key.data[0]] &
+                            (1u << (key.len - 1)));
+  if (listed && hl_words_contain(lang->keywords, lang->keywords_len, key)) {
     hl_take(tokens, block, input, len, HlKindKeyword);
-  } else if (hl_words_contain(lang->types, lang->types_len, key)) {
+  } else if (listed && hl_words_contain(lang->types, lang->types_len, key)) {
     hl_take(tokens, block, input, len, HlKindType);
-  } else if (hl_words_contain(lang->literals, lang->literals_len, key)) {
+  } else if (listed &&
+             hl_words_contain(lang->literals, lang->literals_len, key)) {
     hl_take(tokens, block, input, len, HlKindString);
   } else if (call_after_paren ? after_paren : ('(' == next || macro)) {
     hl_take(tokens, block, input, len, HlKindFunction);
@@ -4539,20 +4623,73 @@ hl_lex(const HlLang *lang, Bytes block, Arena *arena, HlTokens *dst) {
   return (Error){.kind = ErrKindNone};
 }
 
+// Whether a byte of the 8 in `x` is `c`: the lane's top bit, as in "Bit
+// Twiddling Hacks". A lane above it can be wrong, never the first one.
+__attribute__((warn_unused_result)) static u64 hl_swar_eq(u64 x, u8 c) {
+  const u64 ones = 0x0101010101010101ULL;
+  const u64 v = x ^ (ones * c);
+  return (v - ones) & ~v & (ones << 7);
+}
+
+// HTML escaping without `'`, as `sb_append_html_escaped`. Most pieces have
+// nothing to escape: 8 bytes are checked at once, then copied as they are.
+static void hl_append_escaped(Sb *sb, Bytes text) {
+  assert(sb);
+  const usize len_before = sb->len;
+
+  usize clean = 0;
+  for (; clean + 8 <= text.len; clean += 8) {
+    u64 x = 0;
+    memcpy(&x, text.data + clean, 8);
+    if (0 != (hl_swar_eq(x, '&') | hl_swar_eq(x, '<') | hl_swar_eq(x, '>') |
+              hl_swar_eq(x, '"'))) {
+      break;
+    }
+  }
+  usize run = 0;
+  for (usize i = clean; i < text.len; i++) {
+    Bytes entity = {0};
+    switch (text.data[i]) {
+    case '&':
+      entity = S("&amp;");
+      break;
+    case '<':
+      entity = S("&lt;");
+      break;
+    case '>':
+      entity = S("&gt;");
+      break;
+    case '"':
+      entity = S("&quot;");
+      break;
+    default:
+      continue;
+    }
+    sb_append(sb, bytes_subslice(text, run, i));
+    sb_append(sb, entity);
+    run = i + 1;
+  }
+  sb_append(sb, bytes_subslice(text, run, text.len));
+  assert(sb->len >= len_before + text.len);
+}
+
 static void hl_append_span(Sb *sb, Bytes text, HlKind kind) {
+  // Whole, for one append.
+  static const Bytes opens[] = {
+      [HlKindComment] = S_INIT("<span class=\"hl-c\">"),
+      [HlKindKeyword] = S_INIT("<span class=\"hl-k\">"),
+      [HlKindString] = S_INIT("<span class=\"hl-s\">"),
+      [HlKindType] = S_INIT("<span class=\"hl-t\">"),
+      [HlKindFunction] = S_INIT("<span class=\"hl-f\">"),
+      [HlKindMeta] = S_INIT("<span class=\"hl-m\">"),
+      [HlKindAddition] = S_INIT("<span class=\"hl-a\">"),
+      [HlKindDeletion] = S_INIT("<span class=\"hl-d\">"),
+  };
   assert(sb);
   assert(text.len > 0);
-  static const Bytes classes[] = {
-      [HlKindComment] = S_INIT("c"),  [HlKindKeyword] = S_INIT("k"),
-      [HlKindString] = S_INIT("s"),   [HlKindType] = S_INIT("t"),
-      [HlKindFunction] = S_INIT("f"), [HlKindMeta] = S_INIT("m"),
-      [HlKindAddition] = S_INIT("a"), [HlKindDeletion] = S_INIT("d"),
-  };
-  assert((usize)kind < ARRAY_LEN(classes));
-  sb_append(sb, S("<span class=\"hl-"));
-  sb_append(sb, classes[kind]);
-  sb_append(sb, S("\">"));
-  sb_append_html_escaped(sb, text, false);
+  assert((usize)kind < ARRAY_LEN(opens));
+  sb_append(sb, opens[kind]);
+  hl_append_escaped(sb, text);
   sb_append(sb, S("</span>"));
 }
 
@@ -4595,7 +4732,7 @@ static void hl_render(Sb *sb, Bytes block, HlTokens tokens) {
       const usize start = token.start > line_start ? token.start : line_start;
       const usize end = token_end < line_end ? token_end : line_end;
       assert(pos <= start);
-      sb_append_html_escaped(sb, bytes_subslice(block, pos, start), false);
+      hl_append_escaped(sb, bytes_subslice(block, pos, start));
       if (start < end) {
         hl_append_span(sb, bytes_subslice(block, start, end), token.kind);
       }
@@ -4606,7 +4743,7 @@ static void hl_render(Sb *sb, Bytes block, HlTokens tokens) {
         break;
       }
     }
-    sb_append_html_escaped(sb, bytes_subslice(block, pos, line_end), false);
+    hl_append_escaped(sb, bytes_subslice(block, pos, line_end));
     sb_append(sb, S("</span>"));
   }
 }

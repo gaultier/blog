@@ -73,6 +73,8 @@ static const Bytes INCORRECT_SPELLINGS[] = {
 #define MD_EVENTS_MAX (1u << 25)
 // Bounds on the inputs.
 #define GIT_OUTPUT_MAX (256 * MiB)
+// Far above any article's, and it bounds the highlighting's memory.
+#define CODE_BLOCK_SIZE_MAX (500 * KiB)
 #define ARTICLES_MAX 4096
 #define TAGS_PER_ARTICLE_MAX 64
 
@@ -1491,6 +1493,10 @@ md_scan(cmark_node *root, Bytes md_path, bool lint, Titles *titles,
         return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
                           md_line(node), md_column(node));
       }
+      if (md_block_value(node).len > CODE_BLOCK_SIZE_MAX) {
+        return blog_error("code block too big: position=%d:%d", md_line(node),
+                          md_column(node));
+      }
       break;
     }
 
@@ -1953,6 +1959,11 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
         return blog_error("unknown lang: %.*s position=%d:%d", BYTES_FMT(lang),
                           md_line(node), md_column(node));
       }
+      const Bytes value = md_block_value(node);
+      if (value.len > CODE_BLOCK_SIZE_MAX) {
+        return blog_error("code block too big: position=%d:%d", md_line(node),
+                          md_column(node));
+      }
 
       sb_append(sb, CODE_BLOCK_HEADER_START);
       // Capitalized. The languages are ASCII.
@@ -1964,7 +1975,6 @@ md_html_render(MdRender *r, cmark_node *root, bool skip_root) {
       sb_append(sb, lang);
       sb_append(sb, S("\">"));
 
-      const Bytes value = md_block_value(node);
       HlTokens tokens = {0};
       const Error err = hl_lex(hl_lang, value, r->scratch, &tokens);
       if (ErrKindNone != err.kind) {
@@ -4356,11 +4366,10 @@ static void server_on_accept(Platform *platform, void *cb_ctx, Ipv4Addr addr,
   connection_read_next(conn);
 }
 
-// `*server` and `arena` live as long as the server.
+// Port 0 lets the system pick one.
 __attribute__((warn_unused_result)) static Error
-server_start(Platform *platform, Arena *arena, Server *server) {
+server_start(Platform *platform, u16 port, Server *server) {
   assert(platform);
-  assert(arena);
   assert(server);
 
   // A closed tab must fail a write, not end the program.
@@ -4381,13 +4390,13 @@ server_start(Platform *platform, Arena *arena, Server *server) {
   const Logger logger = logger_make(LogLevelError, (Bytes){0});
   const Error err = platform_listen_and_serve_tcp_ipv4(
       platform, &server->listener, server,
-      (Ipv4Addr){.ip = SERVER_IP, .port = SERVER_PORT}, &logger,
-      server_on_accept);
+      (Ipv4Addr){.ip = SERVER_IP, .port = port}, &logger, server_on_accept);
   if (ErrKindNone != err.kind) {
-    return blog_error("failed to serve on port %d: %.*s", SERVER_PORT,
+    return blog_error("failed to serve on port %d: %.*s", port,
                       BYTES_FMT(error_kind_to_bytes(err.kind)));
   }
-  printf("Open: http://127.0.0.1:%d/blog\n", SERVER_PORT);
+  assert(0 == port || port == server->listener.addr.port);
+  printf("Open: http://127.0.0.1:%d/blog\n", server->listener.addr.port);
   return (Error){.kind = ErrKindNone};
 }
 
@@ -4569,7 +4578,7 @@ __attribute__((warn_unused_result)) static Error watch(Ctx *ctx) {
   // Large: not on the stack.
   Server *const server = arena_alloc(&arena, 8, sizeof(Server), 1);
   assert(server && "oom");
-  err = server_start(watcher.platform, &arena, server);
+  err = server_start(watcher.platform, SERVER_PORT, server);
   if (ErrKindNone != err.kind) {
     return err;
   }

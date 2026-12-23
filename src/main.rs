@@ -605,7 +605,7 @@ fn md_lint_node(
             return Ok(());
         }
 
-        Node::Code { lang, .. } => {
+        Node::Code { lang, value } => {
             match lang {
                 None => {
                     bail!(
@@ -617,6 +617,9 @@ fn md_lint_node(
                 Some(lang) => {
                     if hl_lang_find(lang).is_none() {
                         bail!("unknown lang: {} position={:?}", lang, node.position());
+                    }
+                    if value.len() > CODE_BLOCK_SIZE_MAX {
+                        bail!("code block too big: position={:?}", node.position());
                     }
                 }
             }
@@ -1918,6 +1921,8 @@ fn capitalize_first(s: &str) -> Cow<'_, str> {
 }
 
 // Enough for the header of a PNG, and the root element of an SVG.
+// Far above any article's, and it bounds the highlighting's memory.
+const CODE_BLOCK_SIZE_MAX: usize = 500 * 1024;
 const IMAGE_HEADER_MAX: u64 = 4096;
 const IMAGE_SIDE_MAX: u64 = 100_000;
 
@@ -2179,6 +2184,9 @@ fn md_html_render<'a>(
                 });
                 let hl_lang =
                     hl_lang_find(lang).unwrap_or_else(|| panic!("unknown lang: {}", lang));
+                if value.len() > CODE_BLOCK_SIZE_MAX {
+                    bail!("code block too big: position={:?}", node.position());
+                }
                 write!(
                     content,
                     r#"<div class="code-block">
@@ -4838,7 +4846,57 @@ mod tests {
                     + "\n"
                     + &hl_line(&hl("k", "fi")),
             ),
+            // A token over a `\r` before a newline, then a line.
+            (
+                "c",
+                "// a\r\nb",
+                hl_line(&hl("c", "// a")) + "\n" + &hl_line("b"),
+            ),
+            (
+                "rust",
+                "b\"a\" b'c' '\\n' &'static Foo r#x",
+                hl_line(
+                    &(hl("s", "b&quot;a&quot;")
+                        + " "
+                        + &hl("s", "b'c'")
+                        + " "
+                        + &hl("s", "'\\n'")
+                        + " &amp;'"
+                        + &hl("k", "static")
+                        + " "
+                        + &hl("t", "Foo")
+                        + " r"
+                        + &hl("m", "#x")),
+                ),
+            ),
+            // Unclosed: a raw string to the end of the block, a char not at all.
+            (
+                "rust",
+                "r\"a\nb",
+                hl_line(&hl("s", "r&quot;a")) + "\n" + &hl_line(&hl("s", "b")),
+            ),
+            ("rust", "'\\x", hl_line("'\\x")),
+            (
+                "lua",
+                "[[a\nb]] --[[c]] [[d",
+                hl_line(&hl("s", "[[a"))
+                    + "\n"
+                    + &hl_line(
+                        &(hl("s", "b]]") + " " + &hl("c", "--[[c]]") + " " + &hl("s", "[[d")),
+                    ),
+            ),
+            (
+                "odin",
+                "#force_inline f :: proc() {}",
+                hl_line(&(hl("m", "#force_inline") + " f :: " + &hl("k", "proc") + "() {}")),
+            ),
             ("plaintext", "int x", hl_line("int x")),
+            // Escaped past the first 8 bytes, which C checks at once.
+            (
+                "plaintext",
+                "0123456789<&\">x",
+                hl_line("0123456789&lt;&amp;&quot;&gt;x"),
+            ),
             ("c", "", String::new()),
         ];
         for (lang, code, html) in cases {
@@ -4847,7 +4905,27 @@ mod tests {
     }
 
     #[test]
+    fn a_code_block_is_limited_in_size() {
+        // Its value has no last newline.
+        let md = |len: usize| format!("```c\n{}\n```\n", "x".repeat(len));
+        let ok = md(CODE_BLOCK_SIZE_MAX);
+        lint_md(&ok).unwrap();
+        render_md(&ok).unwrap();
+
+        // Rendered without a lint first, as `index.md` is.
+        let big = md(CODE_BLOCK_SIZE_MAX + 1);
+        assert!(lint_md(&big).is_err());
+        assert!(render_md(&big).is_err());
+    }
+
+    #[test]
     fn code_block_lines_are_spans() {
+        // The language is the first word of the info string.
+        assert!(
+            render_md("```c title\nx\n```\n")
+                .unwrap()
+                .contains(r#"<code class="language-c">"#)
+        );
         let html = render_md("```c\na < b\r\n\nc\n\n```\n").unwrap();
         assert!(html.contains("<span>C</span>"));
         // The `\r` dropped, and the last blank line too.
@@ -4867,8 +4945,8 @@ mod tests {
         json_string_append(&mut json, "a\"b\\c\nd\x01é");
         assert_eq!(r#""a\"b\\c\nd\u0001é""#.as_bytes(), json);
 
-        // Code blocks go, blocks end with a line.
-        let md = "# Title\n\nSome `code` and *more*.\n\n```c\nint x;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n";
+        // Code blocks go, blocks end with a line, a soft break stays.
+        let md = "# Title\n\nSome `code` and *more*.\n\n```c\nint x;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nOne\ntwo.\n";
         let mut html = Vec::new();
         let mut text = String::new();
         md_body_append(
@@ -4880,7 +4958,7 @@ mod tests {
             None,
         )
         .unwrap();
-        assert_eq!("Title\nSome code and more.\na\nb\n1\n2\n", text);
+        assert_eq!("Title\nSome code and more.\na\nb\n1\n2\nOne\ntwo.\n", text);
     }
 
     #[test]
