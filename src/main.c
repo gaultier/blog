@@ -3153,8 +3153,10 @@ static void article_finish(const Ctx *ctx, const ArticleDraft *draft,
   assert(dst->html_output.len > 0);
   assert(utf8_is_valid(dst->html_output));
 
+  // A watch renders again only what changed: then this is a miss of the
+  // draft cache. Else every article is rendered.
   if (!draft->cached) {
-    printf(EMOJI_HOURGLASS " cache miss: generated %.*s in %" PRIu64 " us\n",
+    printf(EMOJI_HOURGLASS " rendered %.*s in %" PRIu64 " us\n",
            BYTES_FMT(git_stat.path_from_git_root),
            (draft->duration_ns + now_ns() - start) / Microsecond);
   }

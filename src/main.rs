@@ -2612,8 +2612,10 @@ fn md_render_article(
     article.assert_invariants();
     assert!(!article.html_output.is_empty());
 
+    // A watch renders again only what changed: then this is a miss of the
+    // cache. Else every article is rendered.
     println!(
-        "⏳ cache miss: generated {} in {} us",
+        "⏳ rendered {} in {} us",
         &article.git_stat.path_from_git_root,
         Instant::now().duration_since(start).as_micros()
     );
